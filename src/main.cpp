@@ -9,6 +9,10 @@
 #include <HalGPIO.h>
 #include <SDCardManager.h>
 #include <SPI.h>
+#include <esp_system.h>
+#ifndef SIMULATOR
+#include <HalFrontlight.h>
+#endif
 
 #include <cstring>
 #include <new>
@@ -34,6 +38,10 @@
 #include "system/FontManager.h"
 #include "system/Fonts.h"
 #include "system/MappedInputManager.h"
+#ifndef SIMULATOR
+#include "system/QuickSettingsDrawer.h"
+#endif
+#include "system/UiTheme.h"
 #include "util/StringUtils.h"
 
 #ifdef SIMULATOR
@@ -46,12 +54,28 @@ HalGPIO gpio;
 MappedInputManager input(gpio);
 GfxRenderer renderer(display);
 GfxRenderer& render = renderer;
+#ifndef SIMULATOR
+QuickSettingsDrawer quickSettings(renderer, input);
+#endif
 
 Activity* currentActivity = nullptr;
 bool sdCardAvailable = false;
 
 unsigned long t1 = 0;
 unsigned long t2 = 0;
+// A wake press must be released before long-press-to-sleep is armed again.
+// Some X4 Pro power controllers briefly report an unpressed sample while the
+// user is still holding the wake button, so require a stable release window.
+bool powerSleepArmed = true;
+unsigned long powerReleaseStableSince = 0;
+
+#ifndef SIMULATOR
+namespace {
+constexpr unsigned long X4PRO_POWER_DOUBLE_CLICK_MS = 500;
+constexpr unsigned long X4PRO_POWER_CLICK_MAX_HOLD_MS = 300;
+unsigned long lastX4ProPowerClickAt = 0;
+}  // namespace
+#endif
 
 void verifyPowerButtonDuration();
 void waitForPowerRelease();
@@ -68,6 +92,10 @@ void setupDisplayAndFonts();
 void onNetworkModeSelected(NetworkMode mode);
 void openReaderFromCallback(const std::string& path);
 bool handleGlobalPowerRefresh();
+bool handleScreenTouch();
+#ifndef SIMULATOR
+bool handleX4ProFrontlightDoubleClick();
+#endif
 
 /**
  * @brief Switches the current activity using standard heap allocation.
@@ -108,9 +136,6 @@ bool isExportedNoteImage(const std::string& path) {
  * @brief Opens the reader activity and returns to the library when closed.
  */
 void openReaderFromCallback(const std::string& path) {
-  // Defensive copy: `path` is typically a reference into the calling activity's own state (e.g.
-  // LibraryActivity's currentPageItems), but switchTo() deletes that activity before this function's
-  // arguments are used to construct the new one - passing `path` itself through would dangle.
   const std::string pathCopy = path;
   if (isExportedNoteImage(pathCopy)) {
     switchTo<ImageViewerActivity>(render, input, pathCopy, [pathCopy]() {
@@ -127,26 +152,14 @@ void openReaderFromCallback(const std::string& path) {
   });
 }
 
-/**
- * @brief Callback wrapper for selecting a book to read.
- */
 void onSelectBook(const std::string& path) { onGoToReader(path); }
 
-/**
- * @brief Navigates to the statistics activity.
- */
 void onGoToStatistics() { switchTo<StatisticActivity>(render, input, onGoToRecent, onGoToFileTransfer); }
 
-/**
- * @brief Navigates to the recent books activity.
- */
 void onGoToRecent() {
   switchTo<RecentActivity>(render, input, []() { onGoToLibrary("/"); }, onGoToStatistics, onSelectBook, onGoToRecent);
 }
 
-/**
- * @brief Handles network mode selection and navigates to appropriate activity.
- */
 void onNetworkModeSelected(NetworkMode mode) {
   switch (mode) {
     case NetworkMode::JOIN_NETWORK:
@@ -164,31 +177,19 @@ void onNetworkModeSelected(NetworkMode mode) {
   }
 }
 
-/**
- * @brief Navigates to the file transfer/sync activity.
- */
 void onGoToFileTransfer() {
   switchTo<SyncActivity>(render, input, onNetworkModeSelected, onGoToRecent, onGoToStatistics, onGoToSettings);
 }
 
-/**
- * @brief Navigates to the settings activity.
- */
 void onGoToSettings() {
   switchTo<SettingsActivity>(
       render, input, onGoToRecent, []() { onGoToLibrary("/"); }, onGoToFileTransfer, onGoToStatistics);
 }
 
-/**
- * @brief Navigates to the library activity.
- */
 void onGoToLibrary(const std::string& path) {
   switchTo<LibraryActivity>(render, input, onGoToRecent, openReaderFromCallback, onGoToRecent, onGoToSettings, path);
 }
 
-/**
- * @brief Set up application.
- */
 void verifyPowerButtonDuration() {
   if (SETTINGS.shortPwrBtn == SystemSetting::SHORT_PWRBTN::SLEEP) return;
   const auto start = millis();
@@ -213,15 +214,23 @@ void verifyPowerButtonDuration() {
 }
 
 void waitForPowerRelease() {
-  gpio.update();
-  while (gpio.isPressed(HalGPIO::BTN_POWER)) {
-    delay(50);
+  constexpr unsigned long kStableReleaseMs = 350;
+  unsigned long releasedSince = 0;
+  while (true) {
     gpio.update();
+    if (gpio.isPressed(HalGPIO::BTN_POWER)) {
+      releasedSince = 0;
+    } else if (releasedSince == 0) {
+      releasedSince = millis();
+    } else if (millis() - releasedSince >= kStableReleaseMs) {
+      break;
+    }
+    delay(20);
   }
 }
 
 void normalizeUnavailableClockSettings() {
-  if (gpio.deviceIsX3()) {
+  if (gpio.hasRtc()) {
     return;
   }
 
@@ -241,6 +250,9 @@ void normalizeUnavailableClockSettings() {
 
 void enterDeepSleep() {
   normalizeUnavailableClockSettings();
+#ifndef SIMULATOR
+  frontlight.setOn(false);
+#endif
   switchTo<SleepActivity>(render, input);
   display.deepSleep();
   gpio.startDeepSleep();
@@ -251,6 +263,29 @@ void setupDisplayAndFonts() {
   render.begin();
   FontManager::initialize(render);
 }
+
+#ifndef SIMULATOR
+bool handleX4ProFrontlightDoubleClick() {
+  if (!gpio.deviceIsX4() || !gpio.wasReleased(HalGPIO::BTN_POWER)) {
+    return false;
+  }
+
+  const unsigned long now = millis();
+  if (gpio.getHeldTime() > X4PRO_POWER_CLICK_MAX_HOLD_MS) {
+    lastX4ProPowerClickAt = 0;
+    return false;
+  }
+
+  if (lastX4ProPowerClickAt == 0 || now - lastX4ProPowerClickAt > X4PRO_POWER_DOUBLE_CLICK_MS) {
+    lastX4ProPowerClickAt = now;
+    return false;
+  }
+
+  lastX4ProPowerClickAt = 0;
+  frontlight.toggle();
+  return true;
+}
+#endif
 
 bool handleGlobalPowerRefresh() {
   if (!currentActivity || !currentActivity->allowGlobalPowerRefresh()) {
@@ -268,8 +303,74 @@ bool handleGlobalPowerRefresh() {
 }
 
 /**
- * @brief Set up application.
+ * Dispatch one completed tap in logical screen coordinates.
+ *
+ * Main tabs are global chrome; everything else belongs to the active activity.
+ * Activities hit-test the exact rectangles they render. This mirrors the
+ * CrossPoint/FreeInk touch contract and keeps the HAL free of fake buttons.
  */
+bool handleScreenTouch() {
+  if (!currentActivity) {
+    return false;
+  }
+
+  int x = 0;
+  int y = 0;
+  if (!input.wasScreenTapped(x, y)) {
+    return false;
+  }
+
+  // Modal/activity-owned surfaces (reader selection, thumbnail controls) get
+  // first refusal, even when their bottom action row overlaps the global tab bar.
+  if (currentActivity->prioritizesScreenTouch() && currentActivity->handleTouchTap(x, y)) {
+    Serial.printf("[%lu] [TOUCH] %s priority handled x=%d y=%d\n", millis(), currentActivity->getName(), x, y);
+    return true;
+  }
+
+  const int tabY = INX_THEME.mainTabBarY(renderer);
+  const int tabH = INX_THEME.mainTabBarHeight();
+  const int width = renderer.getScreenWidth();
+  if (x >= 0 && x < width && y >= tabY && y < tabY + tabH) {
+    constexpr int tabCount = 5;
+    const int tabButtonWidth = (width / tabCount) - 1;
+    int tab = tabButtonWidth > 0 ? x / tabButtonWidth : 0;
+    if (tab < 0) tab = 0;
+    if (tab >= tabCount) tab = tabCount - 1;
+
+    Serial.printf("[%lu] [TOUCH] main tab=%d x=%d y=%d\n", millis(), tab, x, y);
+    switch (tab) {
+      case 0:
+        onGoToRecent();
+        break;
+      case 1:
+        onGoToLibrary("/");
+        break;
+      case 2:
+        onGoToSettings();
+        break;
+      case 3:
+        onGoToFileTransfer();
+        break;
+      case 4:
+        onGoToStatistics();
+        break;
+      default:
+        return false;
+    }
+    return true;
+  }
+
+  if (currentActivity->handleTouchTap(x, y)) {
+    Serial.printf("[%lu] [TOUCH] %s handled x=%d y=%d\n", millis(), currentActivity->getName(), x, y);
+    return true;
+  }
+
+  // Do not return true here. Legacy components such as HomeMenuDrawer still
+  // inspect the same latched FreeInk tap from their normal loop until they are
+  // migrated to Activity::handleTouchTap().
+  return false;
+}
+
 void setup() {
   t1 = millis();
   gpio.begin();
@@ -279,7 +380,15 @@ void setup() {
     Serial.begin(115200);
     unsigned long start = millis();
     while (!Serial && (millis() - start) < 3000) delay(10);
+    Serial.printf("[%lu] [BOOT] reset_reason=%d free=%u largest=%u\n", millis(), static_cast<int>(esp_reset_reason()),
+                  static_cast<unsigned>(ESP.getFreeHeap()), static_cast<unsigned>(ESP.getMaxAllocHeap()));
   }
+
+#ifndef SIMULATOR
+  // Initialize after Serial so X4 Pro hardware-validation messages are visible.
+  // FreeInk owns PWM polarity, frequency, resolution and warm/cool pin mapping.
+  frontlight.begin(60, 50, false);
+#endif
 
   sdCardAvailable = SdMan.begin();
 
@@ -290,7 +399,9 @@ void setup() {
   }
   normalizeUnavailableClockSettings();
 
-  switch (gpio.getWakeupReason()) {
+  const HalGPIO::WakeupReason wakeReason = gpio.getWakeupReason();
+  powerSleepArmed = wakeReason != HalGPIO::WakeupReason::PowerButton;
+  switch (wakeReason) {
     case HalGPIO::WakeupReason::PowerButton:
       verifyPowerButtonDuration();
       break;
@@ -303,16 +414,25 @@ void setup() {
 
   switchTo<BootActivity>(render, input);
   waitForPowerRelease();
+  powerReleaseStableSince = millis();
 }
 
-/**
- * @brief All activity loop.
- */
 void loop() {
   gpio.update();
   static unsigned long lastActivityTime = millis();
 
-  if (gpio.wasAnyPressed() || gpio.wasAnyReleased() || (currentActivity && currentActivity->preventAutoSleep())) {
+  if (!powerSleepArmed) {
+    if (gpio.isPressed(HalGPIO::BTN_POWER)) {
+      powerReleaseStableSince = 0;
+    } else if (powerReleaseStableSince == 0) {
+      powerReleaseStableSince = millis();
+    } else if (millis() - powerReleaseStableSince >= 350) {
+      powerSleepArmed = true;
+    }
+  }
+
+  if (gpio.wasAnyPressed() || gpio.wasAnyReleased() || gpio.wasTouchActivity() ||
+      (currentActivity && currentActivity->preventAutoSleep())) {
     lastActivityTime = millis();
   }
 
@@ -321,12 +441,40 @@ void loop() {
     return;
   }
 
-  if (gpio.isPressed(HalGPIO::BTN_POWER) && gpio.getHeldTime() > SETTINGS.getPowerButtonDuration()) {
+  if (powerSleepArmed && gpio.isPressed(HalGPIO::BTN_POWER) &&
+      gpio.getHeldTime() > SETTINGS.getPowerButtonDuration()) {
     enterDeepSleep();
     return;
   }
 
+#ifndef SIMULATOR
+  // CrossPoint control-center gesture: swipe down from the top edge. While the
+  // overlay is open the underlying Activity stays alive but paused, so reader
+  // page/list state cannot be destroyed by opening quick settings.
+  if (quickSettings.isOpen()) {
+    quickSettings.loop();
+    delay(10);
+    return;
+  }
+
+  if (input.wasMenuGesture()) {
+    if (quickSettings.open()) lastActivityTime = millis();
+    delay(10);
+    return;
+  }
+
+  if (handleX4ProFrontlightDoubleClick()) {
+    delay(10);
+    return;
+  }
+#endif
+
   if (handleGlobalPowerRefresh()) {
+    delay(10);
+    return;
+  }
+
+  if (handleScreenTouch()) {
     delay(10);
     return;
   }

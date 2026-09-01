@@ -6,9 +6,13 @@
 #include "../page/SyncActivity.h"
 
 #include <GfxRenderer.h>
+#ifndef SIMULATOR
+#include <HalFrontlight.h>
+#endif
 
 #include "activity/network/BackupRestoreActivity.h"
 #include "activity/reader/ImageViewerActivity.h"
+#include "activity/tarot/TarotActivity.h"
 #include "activity/settings/DictionaryPickerActivity.h"
 #include "activity/settings/KOReaderSettingsActivity.h"
 #include "activity/settings/OtaUpdateActivity.h"
@@ -19,11 +23,14 @@
 #include "system/UiTheme.h"
 
 namespace {
-constexpr int MENU_ITEM_COUNT = 9;
+constexpr int MENU_ITEM_COUNT = 10;
 const char* MENU_ITEMS[MENU_ITEM_COUNT] = {"Manage via wifi",   "Connect to calibre", "Create hotspot",
                                            "OPDS Browser",      "Backup and restore", "KOReader Sync",
-                                           "Check for updates", "Choose dictionary",  "Device"};
-constexpr int LIST_ITEM_HEIGHT = UiTheme::DRAWER_LIST_ITEM_HEIGHT;
+                                           "Check for updates", "Choose dictionary",  "Tarot",
+                                           "Frontlight"};
+// Ten rows still fit the X4 Pro portrait content area while retaining a large
+// finger-sized touch target. The previous theme row height only fit nine rows.
+constexpr int LIST_ITEM_HEIGHT = 58;
 }  // namespace
 
 /**
@@ -36,6 +43,124 @@ void SyncActivity::onEnter() {
 
   render();
   SETTINGS.runHalfRefreshOnLoadIfEnabled(renderer, SystemSetting::RefreshOnLoadPage::Sync);
+}
+
+void SyncActivity::activateSelected() {
+  NetworkMode mode = NetworkMode::JOIN_NETWORK;
+
+  if (selectedIndex == 1) {
+    mode = NetworkMode::CONNECT_CALIBRE;
+  }
+
+  if (selectedIndex == 2) {
+    mode = NetworkMode::CREATE_HOTSPOT;
+  }
+
+  if (selectedIndex == 3) {
+    mode = NetworkMode::OPDS_BROWSER;
+  }
+
+  if (selectedIndex == 4) {
+    enterNewActivity(new BackupRestoreActivity(renderer, mappedInput, [this] {
+      exitActivity();
+      updateRequired = true;
+    }));
+    return;
+  }
+
+  if (selectedIndex == 5) {
+    enterNewActivity(new KOReaderSettingsActivity(renderer, mappedInput, [this] {
+      exitActivity();
+      updateRequired = true;
+    }));
+    return;
+  }
+
+  if (selectedIndex == 6) {
+    enterNewActivity(new OtaUpdateActivity(renderer, mappedInput, [this] {
+      exitActivity();
+      updateRequired = true;
+    }));
+    return;
+  }
+
+  if (selectedIndex == 7) {
+    enterNewActivity(new DictionaryPickerActivity(renderer, mappedInput, [this] {
+      exitActivity();
+      updateRequired = true;
+    }));
+    return;
+  }
+
+  if (selectedIndex == 8) {
+    enterNewActivity(new TarotActivity(renderer, mappedInput, [this] {
+      exitActivity();
+      updateRequired = true;
+    }));
+    return;
+  }
+
+  if (selectedIndex == 9) {
+#ifndef SIMULATOR
+    frontlight.toggle();
+#endif
+    updateRequired = true;
+    return;
+  }
+
+  if (onModeSelected) {
+    onModeSelected(mode);
+  }
+}
+
+bool SyncActivity::handleTouchTap(const int x, const int y) {
+  if (subActivity) {
+    return subActivity->handleTouchTap(x, y);
+  }
+
+  const int screenWidth = renderer.getScreenWidth();
+  const int screenHeight = renderer.getScreenHeight();
+  if (x < 0 || x >= screenWidth || y < 0 || y >= screenHeight) {
+    return false;
+  }
+
+  const int listStartY = mainContentTop() + mainHeaderHeight();
+  const int contentBottom = mainContentBottom(renderer);
+  const int visibleBottom = INX_THEME.mainTabsAtBottom() ? contentBottom : screenHeight - 80;
+  if (y >= listStartY && y < visibleBottom) {
+    const int index = (y - listStartY) / LIST_ITEM_HEIGHT;
+    if (index >= 0 && index < MENU_ITEM_COUNT) {
+      selectedIndex = index;
+      updateRequired = true;
+      activateSelected();
+      return true;
+    }
+  }
+
+  // The classic bottom hints are visible controls too. Keep the exact same
+  // button rectangles as UiRender::buttonHints.
+  if (!INX_THEME.mainTabsAtBottom() && y >= screenHeight - 40) {
+    const auto labels = mappedInput.mapLabels("« Recent", "Select", "", "");
+    const char* slots[] = {labels.btn1, labels.btn2, labels.btn3, labels.btn4};
+    constexpr int positions[] = {25, 130, 245, 350};
+    constexpr int buttonWidth = 106;
+    for (int slot = 0; slot < 4; ++slot) {
+      if (x < positions[slot] || x >= positions[slot] + buttonWidth || !slots[slot] || slots[slot][0] == '\0') {
+        continue;
+      }
+      const std::string label = slots[slot];
+      if (label == "« Recent") {
+        if (onRecentOpen) onRecentOpen();
+        return true;
+      }
+      if (label == "Select") {
+        activateSelected();
+        return true;
+      }
+    }
+  }
+
+  return false;
 }
 
 /**
@@ -82,63 +207,7 @@ void SyncActivity::loop() {
   }
 
   if (confirmPressed) {
-    NetworkMode mode = NetworkMode::JOIN_NETWORK;
-
-    if (selectedIndex == 1) {
-      mode = NetworkMode::CONNECT_CALIBRE;
-    }
-
-    if (selectedIndex == 2) {
-      mode = NetworkMode::CREATE_HOTSPOT;
-    }
-
-    if (selectedIndex == 3) {
-      mode = NetworkMode::OPDS_BROWSER;
-    }
-
-    if (selectedIndex == 4) {
-      enterNewActivity(new BackupRestoreActivity(renderer, mappedInput, [this] {
-        exitActivity();
-        updateRequired = true;
-      }));
-      return;
-    }
-
-    if (selectedIndex == 5) {
-      enterNewActivity(new KOReaderSettingsActivity(renderer, mappedInput, [this] {
-        exitActivity();
-        updateRequired = true;
-      }));
-      return;
-    }
-
-    if (selectedIndex == 6) {
-      enterNewActivity(new OtaUpdateActivity(renderer, mappedInput, [this] {
-        exitActivity();
-        updateRequired = true;
-      }));
-      return;
-    }
-
-    if (selectedIndex == 7) {
-      enterNewActivity(new DictionaryPickerActivity(renderer, mappedInput, [this] {
-        exitActivity();
-        updateRequired = true;
-      }));
-      return;
-    }
-
-    if (selectedIndex == 8) {
-      enterNewActivity(new ImageViewerActivity(renderer, mappedInput, "/sleep/device-identity.jpg", [this] {
-        exitActivity();
-        updateRequired = true;
-      }));
-      return;
-    }
-
-    if (onModeSelected) {
-      onModeSelected(mode);
-    }
+    activateSelected();
     return;
   }
 
@@ -196,8 +265,19 @@ void SyncActivity::render() const {
       const int titleY = itemY + (LIST_ITEM_HEIGHT - renderer.text.getLineHeight(ATKINSON_HYPERLEGIBLE_10_FONT_ID)) / 2;
 
       renderer.text.render(ATKINSON_HYPERLEGIBLE_10_FONT_ID, textX, titleY, MENU_ITEMS[i], !isSelected);
-      const int caretW = renderer.text.getWidth(ATKINSON_HYPERLEGIBLE_10_FONT_ID, "›");
-      renderer.text.render(ATKINSON_HYPERLEGIBLE_10_FONT_ID, screenWidth - caretW - 30, titleY, "›", !isSelected);
+      if (i == 9) {
+#ifndef SIMULATOR
+        const char* state = frontlight.isOn() ? "ON" : "OFF";
+#else
+        const char* state = "OFF";
+#endif
+        const int stateW = renderer.text.getWidth(ATKINSON_HYPERLEGIBLE_10_FONT_ID, state);
+        renderer.text.render(ATKINSON_HYPERLEGIBLE_10_FONT_ID, screenWidth - stateW - 30, titleY, state, !isSelected,
+                             EpdFontFamily::BOLD);
+      } else {
+        const int caretW = renderer.text.getWidth(ATKINSON_HYPERLEGIBLE_10_FONT_ID, "›");
+        renderer.text.render(ATKINSON_HYPERLEGIBLE_10_FONT_ID, screenWidth - caretW - 30, titleY, "›", !isSelected);
+      }
 
       if (i < MENU_ITEM_COUNT - 1) {
         renderer.line.render(0, itemY + LIST_ITEM_HEIGHT - 1, screenWidth, itemY + LIST_ITEM_HEIGHT - 1, true,
