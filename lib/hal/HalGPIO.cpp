@@ -1,42 +1,28 @@
-/**
- * @file HalGPIO.cpp
- * @brief Definitions for HalGPIO.
- */
-
+#include <DevInputInjector.h>
 #include <HalGPIO.h>
+#include <Logging.h>
+#include <PowerManager.h>
 #include <Preferences.h>
 #include <SPI.h>
 #include <Wire.h>
+#include <XteinkDetect.h>
 #include <esp_sleep.h>
-#include <time.h>
 
-#include <algorithm>
-#include <cstdlib>
+// Dev-build synthetic input (see lib/DevInput/DevInputInjector.h): every input
+// read consults the injector's frame first, so a host-scheduled tap or button
+// is indistinguishable from a real one downstream. Compiled out of release
+// envs, where DEV_INPUT(expr) leaves only the hardware read.
+#if CROSSPOINT_DEV_SERIAL_BRIDGE
+#define DEV_INPUT(expr) \
+  if (expr) return true;
+#else
+#define DEV_INPUT(expr)
+#endif
+
+// Global HalGPIO instance
+HalGPIO gpio;
 
 namespace X3GPIO {
-
-struct X3ProbeResult {
-  bool bq27220 = false;
-  bool ds3231 = false;
-  bool qmi8658 = false;
-
-  uint8_t score() const {
-    return static_cast<uint8_t>(bq27220) + static_cast<uint8_t>(ds3231) + static_cast<uint8_t>(qmi8658);
-  }
-};
-
-bool readI2CReg8(uint8_t addr, uint8_t reg, uint8_t* outValue) {
-  Wire.beginTransmission(addr);
-  Wire.write(reg);
-  if (Wire.endTransmission(false) != 0) {
-    return false;
-  }
-  if (Wire.requestFrom(addr, static_cast<uint8_t>(1), static_cast<uint8_t>(true)) < 1) {
-    return false;
-  }
-  *outValue = Wire.read();
-  return true;
-}
 
 bool readI2CReg16LE(uint8_t addr, uint8_t reg, uint16_t* outValue) {
   Wire.beginTransmission(addr);
@@ -56,33 +42,6 @@ bool readI2CReg16LE(uint8_t addr, uint8_t reg, uint16_t* outValue) {
   return true;
 }
 
-bool readI2CRegs(uint8_t addr, uint8_t reg, uint8_t* out, uint8_t len) {
-  Wire.beginTransmission(addr);
-  Wire.write(reg);
-  if (Wire.endTransmission(false) != 0) {
-    return false;
-  }
-  if (Wire.requestFrom(addr, len, static_cast<uint8_t>(true)) < len) {
-    while (Wire.available()) {
-      Wire.read();
-    }
-    return false;
-  }
-  for (uint8_t i = 0; i < len; ++i) {
-    out[i] = Wire.read();
-  }
-  return true;
-}
-
-bool writeI2CRegs(uint8_t addr, uint8_t reg, const uint8_t* data, uint8_t len) {
-  Wire.beginTransmission(addr);
-  Wire.write(reg);
-  for (uint8_t i = 0; i < len; ++i) {
-    Wire.write(data[i]);
-  }
-  return Wire.endTransmission(true) == 0;
-}
-
 bool readBQ27220CurrentMA(int16_t* outCurrent) {
   uint16_t raw = 0;
   if (!readI2CReg16LE(I2C_ADDR_BQ27220, BQ27220_CUR_REG, &raw)) {
@@ -92,71 +51,12 @@ bool readBQ27220CurrentMA(int16_t* outCurrent) {
   return true;
 }
 
-bool readBQ27220StateOfCharge(uint16_t* outSoc) { return readI2CReg16LE(I2C_ADDR_BQ27220, BQ27220_SOC_REG, outSoc); }
-
-void beginX3I2C() {
-  Wire.begin(X3_I2C_SDA, X3_I2C_SCL, X3_I2C_FREQ);
-  Wire.setTimeOut(6);
-}
-
-void endX3I2C() {
-  Wire.end();
-  pinMode(X3_I2C_SDA, INPUT);
-  pinMode(X3_I2C_SCL, INPUT);
-}
-
-bool probeBQ27220Signature() {
-  uint16_t soc = 0;
-  uint16_t voltageMv = 0;
-  if (!readI2CReg16LE(I2C_ADDR_BQ27220, BQ27220_SOC_REG, &soc) || soc > 100) {
-    return false;
-  }
-  if (!readI2CReg16LE(I2C_ADDR_BQ27220, BQ27220_VOLT_REG, &voltageMv)) {
-    return false;
-  }
-  return voltageMv >= 2500 && voltageMv <= 5000;
-}
-
-bool probeDS3231Signature() {
-  uint8_t sec = 0;
-  if (!readI2CReg8(I2C_ADDR_DS3231, DS3231_SEC_REG, &sec)) {
-    return false;
-  }
-  const uint8_t tensDigit = (sec >> 4) & 0x07;
-  const uint8_t onesDigit = sec & 0x0F;
-  return tensDigit <= 5 && onesDigit <= 9;
-}
-
-bool probeQMI8658Signature() {
-  uint8_t whoami = 0;
-  if (readI2CReg8(I2C_ADDR_QMI8658, QMI8658_WHO_AM_I_REG, &whoami) && whoami == QMI8658_WHO_AM_I_VALUE) {
-    return true;
-  }
-  if (readI2CReg8(I2C_ADDR_QMI8658_ALT, QMI8658_WHO_AM_I_REG, &whoami) && whoami == QMI8658_WHO_AM_I_VALUE) {
-    return true;
-  }
-  return false;
-}
-
-X3ProbeResult runX3ProbePass() {
-  X3ProbeResult result;
-  beginX3I2C();
-
-  result.bq27220 = probeBQ27220Signature();
-  result.ds3231 = probeDS3231Signature();
-  result.qmi8658 = probeQMI8658Signature();
-
-  endX3I2C();
-  return result;
-}
-
 }  // namespace X3GPIO
 
 namespace {
-
-constexpr char HW_NAMESPACE[] = "inxhw";
-constexpr char NVS_KEY_DEV_OVERRIDE[] = "dev_ovr";
-constexpr char NVS_KEY_DEV_CACHED[] = "dev_det";
+constexpr char HW_NAMESPACE[] = "cphw";
+constexpr char NVS_KEY_DEV_OVERRIDE[] = "dev_ovr";  // 0=auto, 1=x4, 2=x3
+constexpr char NVS_KEY_DEV_CACHED[] = "dev_det";    // 0=unknown, 1=x4, 2=x3
 
 enum class NvsDeviceValue : uint8_t { Unknown = 0, X4 = 1, X3 = 2 };
 
@@ -187,317 +87,283 @@ HalGPIO::DeviceType nvsToDeviceType(NvsDeviceValue value) {
 }
 
 HalGPIO::DeviceType detectDeviceTypeWithFingerprint() {
+  // Explicit override for recovery/support:
+  // 0 = auto, 1 = force X4, 2 = force X3
   const NvsDeviceValue overrideValue = readNvsDeviceValue(NVS_KEY_DEV_OVERRIDE, NvsDeviceValue::Unknown);
   if (overrideValue == NvsDeviceValue::X3 || overrideValue == NvsDeviceValue::X4) {
+    LOG_INF("HW", "Device override active: %s", overrideValue == NvsDeviceValue::X3 ? "X3" : "X4");
     return nvsToDeviceType(overrideValue);
   }
 
   const NvsDeviceValue cachedValue = readNvsDeviceValue(NVS_KEY_DEV_CACHED, NvsDeviceValue::Unknown);
   if (cachedValue == NvsDeviceValue::X3 || cachedValue == NvsDeviceValue::X4) {
+    LOG_INF("HW", "Using cached device type: %s", cachedValue == NvsDeviceValue::X3 ? "X3" : "X4");
     return nvsToDeviceType(cachedValue);
   }
 
-  const X3GPIO::X3ProbeResult pass1 = X3GPIO::runX3ProbePass();
-  delay(2);
-  const X3GPIO::X3ProbeResult pass2 = X3GPIO::runX3ProbePass();
-  const bool x3Confirmed = pass1.score() >= 2 && pass2.score() >= 2;
-  const bool x4Confirmed = pass1.score() == 0 && pass2.score() == 0;
+  // No cache yet: use FreeInk's canonical two-pass X3 fingerprint and persist
+  // only confirmed results. Inconclusive probes deliberately remain uncached.
+  uint8_t score1 = 0;
+  uint8_t score2 = 0;
+  const freeink::XteinkVerdict verdict = freeink::detectXteinkVerdict(&score1, &score2);
+  LOG_INF("HW", "Xteink probe scores: pass1=%u pass2=%u verdict=%u", score1, score2, static_cast<unsigned>(verdict));
 
-  if (x3Confirmed) {
+  if (verdict == freeink::XteinkVerdict::X3Confirmed) {
     writeNvsDeviceValue(NVS_KEY_DEV_CACHED, NvsDeviceValue::X3);
     return HalGPIO::DeviceType::X3;
   }
-  if (x4Confirmed) {
+
+  if (verdict == freeink::XteinkVerdict::X4Confirmed) {
     writeNvsDeviceValue(NVS_KEY_DEV_CACHED, NvsDeviceValue::X4);
     return HalGPIO::DeviceType::X4;
   }
+
+  // Conservative fallback for first boot with inconclusive probes.
   return HalGPIO::DeviceType::X4;
-}
-
-uint8_t bcdToDec(uint8_t value) { return ((value >> 4) * 10) + (value & 0x0F); }
-
-uint8_t decToBcd(uint8_t value) { return static_cast<uint8_t>(((value / 10) << 4) | (value % 10)); }
-
-bool validDateTime(const HalGPIO::DateTime& dt) {
-  return dt.year >= 2024 && dt.year <= 2099 && dt.month >= 1 && dt.month <= 12 && dt.day >= 1 && dt.day <= 31 &&
-         dt.hour <= 23 && dt.minute <= 59 && dt.second <= 59;
 }
 
 }  // namespace
 
 void HalGPIO::begin() {
-  inputMgr.begin();
+#if FREEINK_MCU_C3
+  _deviceType = detectDeviceTypeWithFingerprint();
+  BoardConfig::selectDevice(deviceIsX3() ? BoardConfig::Board::XteinkX3 : BoardConfig::Board::XteinkX4);
+
+  // Resolve the per-batch controller before SPI owns the display pins. FreeInk
+  // checks the OEM hw_calib/screenType value first, then falls back to its
+  // two-pass display-bus probe. X3's facade keys panel selection off the sibling
+  // board profile, so preserve a detected UC8279 through setDisplayX3().
+  freeink::applyXteinkDisplayController();
+  if (deviceIsX3() && BoardConfig::ACTIVE.displayController == BoardConfig::DisplayController::UC8279) {
+    BoardConfig::selectDevice(BoardConfig::Board::XteinkX3Uc8279);
+  }
+
   SPI.begin(EPD_SCLK, SPI_MISO, EPD_MOSI, EPD_CS);
-  deviceType = detectDeviceTypeWithFingerprint();
+
   if (deviceIsX4()) {
     pinMode(BAT_GPIO0, INPUT);
     pinMode(UART0_RXD, INPUT);
   }
+#else
+  _deviceType = DeviceType::X4;
+#endif
+  inputMgr.begin();
+
+  // InputManager::begin() returns void, and the touch probe inside it can fail
+  // silently: if the GT911 answers on neither candidate I2C address the SDK
+  // sets touchDataEnabled = false and says so only under TOUCH_PROBE_DEBUG,
+  // which no build defines. On the X4 Pro that is the whole input surface --
+  // four of its six logical buttons are unassigned pins -- so the device boots,
+  // draws every screen correctly, and ignores every finger, which is
+  // indistinguishable from nobody touching it.
+  //
+  // The board profile says whether this unit HAS a touch controller; the probe
+  // says whether it answered. Disagreement is hardware that did not come up.
+  if (BoardConfig::hasTouch() && !inputMgr.hasTouch()) {
+    LOG_ERR("GPIO", "touch controller did not answer; taps will do nothing on this boot");
+  }
 }
 
-void HalGPIO::update() { inputMgr.update(); }
-
-bool HalGPIO::isPressed(uint8_t buttonIndex) const { return inputMgr.isPressed(buttonIndex); }
-
-bool HalGPIO::wasPressed(uint8_t buttonIndex) const { return inputMgr.wasPressed(buttonIndex); }
-
-bool HalGPIO::wasAnyPressed() const { return inputMgr.wasAnyPressed(); }
-
-bool HalGPIO::wasReleased(uint8_t buttonIndex) const { return inputMgr.wasReleased(buttonIndex); }
-
-bool HalGPIO::wasAnyReleased() const { return inputMgr.wasAnyReleased(); }
-
-unsigned long HalGPIO::getHeldTime() const { return inputMgr.getHeldTime(); }
-
-HalGPIO::MotionGesture HalGPIO::readMotionGesture(const uint8_t orientation, const uint8_t mode,
-                                                  const uint8_t sensitivity) {
-  if (!deviceIsX3()) {
-    return MotionGesture::None;
-  }
-  if (mode == 0 && !motionSensorInitialized) {
-    return MotionGesture::None;
-  }
-
-  const unsigned long now = millis();
-  if (motionLastPollMs != 0 && now - motionLastPollMs < 50) {
-    return MotionGesture::None;
-  }
-  motionLastPollMs = now;
-
-  X3GPIO::beginX3I2C();
-  if (!motionSensorInitialized) {
-    uint8_t whoami = 0;
-    if (X3GPIO::readI2CReg8(I2C_ADDR_QMI8658, QMI8658_WHO_AM_I_REG, &whoami) && whoami == QMI8658_WHO_AM_I_VALUE) {
-      motionSensorAddress = I2C_ADDR_QMI8658;
-    } else if (X3GPIO::readI2CReg8(I2C_ADDR_QMI8658_ALT, QMI8658_WHO_AM_I_REG, &whoami) &&
-               whoami == QMI8658_WHO_AM_I_VALUE) {
-      motionSensorAddress = I2C_ADDR_QMI8658_ALT;
-    } else {
-      X3GPIO::endX3I2C();
-      return MotionGesture::None;
-    }
-
-    const uint8_t ctrl1 = 0x60;  // Register auto-increment.
-    const uint8_t ctrl3 = 0x58;  // Gyroscope: +/-512 dps, 28 Hz.
-    const uint8_t ctrl7 = 0x02;  // Enable gyroscope only.
-    const bool configured = X3GPIO::writeI2CRegs(motionSensorAddress, QMI8658_CTRL1_REG, &ctrl1, 1) &&
-                            X3GPIO::writeI2CRegs(motionSensorAddress, QMI8658_CTRL3_REG, &ctrl3, 1) &&
-                            X3GPIO::writeI2CRegs(motionSensorAddress, QMI8658_CTRL7_REG, &ctrl7, 1);
-    if (!configured) {
-      motionSensorAddress = 0;
-      X3GPIO::endX3I2C();
-      return MotionGesture::None;
-    }
-    motionSensorInitialized = true;
-    motionSensorStartedMs = now;
-    motionLastGestureMs = now;
-  }
-
-  if (mode == 0) {
-    const uint8_t ctrl7 = 0x00;
-    const uint8_t ctrl1 = 0x61;
-    X3GPIO::writeI2CRegs(motionSensorAddress, QMI8658_CTRL7_REG, &ctrl7, 1);
-    X3GPIO::writeI2CRegs(motionSensorAddress, QMI8658_CTRL1_REG, &ctrl1, 1);
-    motionSensorInitialized = false;
-    motionGestureInProgress = false;
-    X3GPIO::endX3I2C();
-    return MotionGesture::None;
-  }
-
-  uint8_t raw[6] = {};
-  const bool readOk =
-      X3GPIO::readI2CRegs(motionSensorAddress, QMI8658_GYRO_X_L_REG, raw, static_cast<uint8_t>(sizeof(raw)));
-  X3GPIO::endX3I2C();
-  if (!readOk) {
-    return MotionGesture::None;
-  }
-
-  if (now - motionSensorStartedMs < 300) {
-    return MotionGesture::None;
-  }
-
-  const int16_t gx = static_cast<int16_t>((static_cast<uint16_t>(raw[1]) << 8) | raw[0]);
-  const int16_t gy = static_cast<int16_t>((static_cast<uint16_t>(raw[3]) << 8) | raw[2]);
-  int32_t axis = 0;
-  switch (orientation) {
-    case 1:  // Landscape clockwise
-      axis = -static_cast<int32_t>(gy);
-      break;
-    case 2:  // Portrait inverted
-      axis = -static_cast<int32_t>(gx);
-      break;
-    case 3:  // Landscape counter-clockwise
-      axis = gy;
-      break;
-    default:
-      axis = gx;
-      break;
-  }
-  if (mode == 2) {
-    axis = -axis;
-  }
-
-  constexpr int32_t kGyroLsbPerDps = 64;
-  constexpr int32_t kNeutralThreshold = 50 * kGyroLsbPerDps;
-  const int32_t triggerDps = sensitivity >= 2 ? 180 : sensitivity == 0 ? 360 : 270;
-  const int32_t triggerThreshold = triggerDps * kGyroLsbPerDps;
-
-  if (motionGestureInProgress) {
-    if (std::abs(axis) < kNeutralThreshold) {
-      motionGestureInProgress = false;
-    }
-    return MotionGesture::None;
-  }
-
-  if (now - motionLastGestureMs < 600) {
-    return MotionGesture::None;
-  }
-
-  if (axis > triggerThreshold) {
-    motionGestureInProgress = true;
-    motionLastGestureMs = now;
-    return MotionGesture::Next;
-  }
-  if (axis < -triggerThreshold) {
-    motionGestureInProgress = true;
-    motionLastGestureMs = now;
-    return MotionGesture::Previous;
-  }
-  return MotionGesture::None;
+void HalGPIO::update() {
+  inputMgr.update();
+#if CROSSPOINT_DEV_SERIAL_BRIDGE
+  devinput::update();
+#endif
+  const bool connected = isUsbConnected();
+  usbStateChanged = (connected != lastUsbConnected);
+  lastUsbConnected = connected;
 }
 
-void HalGPIO::startDeepSleep() {
-  while (inputMgr.isPressed(BTN_POWER)) {
-    delay(50);
+bool HalGPIO::wasUsbStateChanged() const { return usbStateChanged; }
+
+bool HalGPIO::isPressed(uint8_t buttonIndex) const {
+  DEV_INPUT(devinput::isPressed(buttonIndex))
+  return inputMgr.isPressed(buttonIndex);
+}
+
+bool HalGPIO::wasPressed(uint8_t buttonIndex) const {
+  DEV_INPUT(devinput::wasPressed(buttonIndex))
+  return inputMgr.wasPressed(buttonIndex);
+}
+
+bool HalGPIO::wasAnyPressed() const {
+  DEV_INPUT(devinput::wasAnyPressed())
+  return inputMgr.wasAnyPressed();
+}
+
+bool HalGPIO::wasReleased(uint8_t buttonIndex) const {
+  DEV_INPUT(devinput::wasReleased(buttonIndex))
+  return inputMgr.wasReleased(buttonIndex);
+}
+
+bool HalGPIO::wasAnyReleased() const {
+  DEV_INPUT(devinput::wasAnyReleased())
+  return inputMgr.wasAnyReleased();
+}
+
+unsigned long HalGPIO::getHeldTime() const {
+#if CROSSPOINT_DEV_SERIAL_BRIDGE
+  if (const unsigned long t = devinput::heldTime()) return t;
+#endif
+  return inputMgr.getHeldTime();
+}
+
+unsigned long HalGPIO::getPowerButtonHeldTime() const {
+#if CROSSPOINT_DEV_SERIAL_BRIDGE
+  if (devinput::isPressed(BTN_POWER)) return devinput::powerHeldTime();
+#endif
+  return inputMgr.getPowerButtonHeldTime();
+}
+
+bool HalGPIO::hasTouch() const { return inputMgr.hasTouch(); }
+
+bool HalGPIO::hasHomeKey() const { return BoardConfig::hasHomeKey(); }
+
+bool HalGPIO::wasHomeKeyTapped() const { return inputMgr.wasHomeKeyTapped(); }
+
+bool HalGPIO::wasHomeKeyLongPressed() const { return inputMgr.wasHomeKeyLongPressed(); }
+
+bool HalGPIO::wasTouchTap(float& nx, float& ny) const {
+  DEV_INPUT(devinput::wasTouchTap(nx, ny))
+  return inputMgr.wasTouchTap(nx, ny);
+}
+
+bool HalGPIO::wasTouchDown(float& nx, float& ny) const {
+  DEV_INPUT(devinput::wasTouchDown(nx, ny))
+  return inputMgr.wasTouchPressedAt(nx, ny);
+}
+
+bool HalGPIO::wasTouchReleased() const {
+  DEV_INPUT(devinput::wasTouchReleased())
+  return inputMgr.wasTouchReleased();
+}
+
+bool HalGPIO::isTouchTapCandidate(float& nx, float& ny, unsigned long& heldMs) const {
+  DEV_INPUT(devinput::isTouchTapCandidate(nx, ny, heldMs))
+  return inputMgr.isTouchTapCandidate(nx, ny, heldMs);
+}
+
+bool HalGPIO::isTouchHeldAt(float& nx, float& ny) const {
+  DEV_INPUT(devinput::isTouchHeldAt(nx, ny))
+  return inputMgr.isTouchHeldAt(nx, ny);
+}
+
+bool HalGPIO::wasTouchLongPress(float& nx, float& ny) const {
+  DEV_INPUT(devinput::wasTouchLongPress(nx, ny))
+  return inputMgr.wasTouchLongPress(nx, ny);
+}
+
+void HalGPIO::suppressTouchContact() {
+#if CROSSPOINT_DEV_SERIAL_BRIDGE
+  devinput::suppressContact();
+#endif
+  inputMgr.suppressTouchContact();
+}
+
+unsigned long HalGPIO::lastTouchHeldMs() const {
+#if CROSSPOINT_DEV_SERIAL_BRIDGE
+  if (const unsigned long t = devinput::lastTouchHeldMs()) return t;
+#endif
+  return inputMgr.lastTouchHeldMs();
+}
+
+bool HalGPIO::wasSwipe(float& nxStart, float& nyStart, float& nxEnd, float& nyEnd) const {
+  DEV_INPUT(devinput::wasSwipe(nxStart, nyStart, nxEnd, nyEnd))
+  return inputMgr.wasSwipe(nxStart, nyStart, nxEnd, nyEnd);
+}
+
+bool HalGPIO::wasTouchActivity() const {
+  DEV_INPUT(devinput::wasTouchActivity())
+  return inputMgr.wasTouchActivity();
+}
+
+void HalGPIO::setSharedConfirmPowerShortPressEmitsPower(const bool enabled) {
+  InputManager::setSharedConfirmPowerShortPressEmitsPower(enabled);
+}
+
+bool HalGPIO::hasEdgeSideButtons() const {
+  return BoardConfig::ACTIVE.board == BoardConfig::Board::XteinkX3 ||
+         BoardConfig::ACTIVE.board == BoardConfig::Board::XteinkX3Uc8279 ||
+         BoardConfig::ACTIVE.board == BoardConfig::Board::XteinkX4Pro;
+}
+
+bool HalGPIO::isXteinkDevice() const {
+  return BoardConfig::ACTIVE.board == BoardConfig::Board::XteinkX3 ||
+         BoardConfig::ACTIVE.board == BoardConfig::Board::XteinkX3Uc8279 ||
+         BoardConfig::ACTIVE.board == BoardConfig::Board::XteinkX4;
+}
+
+bool HalGPIO::verifyPowerButtonWakeup(uint16_t requiredDurationMs, bool shortPressAllowed) {
+  // X4 Pro wakes on any power-button press; other boards retain the configured
+  // hold-duration verification below.
+  if (BoardConfig::isX4Pro() || BoardConfig::ACTIVE.input.power < 0) {
+    return true;
+  }
+#if defined(FREEINK_DEVICE_M5PAPER) && FREEINK_DEVICE_M5PAPER
+  return true;
+#endif
+  if (shortPressAllowed) {
+    // Fast path - no duration check needed
+    return true;
+  }
+  // TODO: Intermittent edge case remains: a single tap followed by another single tap
+  // can still power on the device. Tighten wake debounce/state handling here.
+
+  // Calibrate: subtract boot time already elapsed, assuming button held since boot.
+  const unsigned long calibration = millis();
+  const unsigned long calibratedDuration = (calibration < requiredDurationMs) ? (requiredDurationMs - calibration) : 1;
+
+  const auto start = millis();
+  inputMgr.update();
+  // inputMgr.isPressed() may take up to ~500ms to return correct state
+  while (!inputMgr.isPressed(BTN_POWER) && millis() - start < 1000) {
+    delay(10);
     inputMgr.update();
   }
-
-  esp_deep_sleep_enable_gpio_wakeup(1ULL << InputManager::POWER_BUTTON_PIN, ESP_GPIO_WAKEUP_GPIO_LOW);
-
-  esp_deep_sleep_start();
-}
-
-int HalGPIO::getBatteryPercentage() const {
-  if (deviceIsX3()) {
-    const unsigned long now = millis();
-    if (batteryLastPollMs != 0 && (now - batteryLastPollMs) < BATTERY_POLL_MS) {
-      return batteryCachedPercent;
+  if (inputMgr.isPressed(BTN_POWER)) {
+    do {
+      delay(10);
+      inputMgr.update();
+    } while (inputMgr.isPressed(BTN_POWER) && inputMgr.getPowerButtonHeldTime() < calibratedDuration);
+    if (inputMgr.getPowerButtonHeldTime() < calibratedDuration) {
+      return false;
     }
-
-    uint16_t soc = 0;
-    X3GPIO::beginX3I2C();
-    const bool ok = X3GPIO::readBQ27220StateOfCharge(&soc);
-    X3GPIO::endX3I2C();
-    if (ok && soc <= 100) {
-      batteryCachedPercent = static_cast<int>(soc);
-      batteryLastPollMs = now;
-      return batteryCachedPercent;
-    }
-    batteryLastPollMs = now;
-    return batteryCachedPercent;
+  } else {
+    return false;
   }
-  static const BatteryMonitor battery = BatteryMonitor(BAT_GPIO0);
-  return battery.readPercentage();
+  return true;
 }
 
 bool HalGPIO::isUsbConnected() const {
   if (deviceIsX3()) {
-    X3GPIO::beginX3I2C();
+    // X3: infer USB/charging via BQ27220 Current() register (0x0C, signed mA).
+    // Positive current means charging.
     for (uint8_t attempt = 0; attempt < 2; ++attempt) {
       int16_t currentMa = 0;
       if (X3GPIO::readBQ27220CurrentMA(&currentMa)) {
-        X3GPIO::endX3I2C();
         return currentMa > 0;
       }
       delay(2);
     }
-    X3GPIO::endX3I2C();
     return false;
   }
-  return digitalRead(UART0_RXD) == HIGH;
-}
-
-bool HalGPIO::readDateTime(DateTime& outDateTime) const {
-  if (!deviceIsX3()) {
+  if (BoardConfig::ACTIVE.usbDetect < 0) {
     return false;
   }
-
-  uint8_t regs[7] = {};
-  X3GPIO::beginX3I2C();
-  const bool ok = X3GPIO::readI2CRegs(I2C_ADDR_DS3231, DS3231_SEC_REG, regs, sizeof(regs));
-  X3GPIO::endX3I2C();
-  if (!ok) {
-    return false;
-  }
-
-  DateTime dt;
-  dt.second = bcdToDec(regs[0] & 0x7F);
-  dt.minute = bcdToDec(regs[1] & 0x7F);
-  dt.hour = bcdToDec(regs[2] & 0x3F);
-  dt.weekday = bcdToDec(regs[3] & 0x07);
-  dt.day = bcdToDec(regs[4] & 0x3F);
-  dt.month = bcdToDec(regs[5] & 0x1F);
-  dt.year = static_cast<uint16_t>(2000 + bcdToDec(regs[6]));
-
-  if (!validDateTime(dt)) {
-    return false;
-  }
-
-  outDateTime = dt;
-  return true;
-}
-
-bool HalGPIO::writeDateTime(const DateTime& dateTime) const {
-  if (!deviceIsX3() || !validDateTime(dateTime)) {
-    return false;
-  }
-
-  const uint8_t regs[7] = {decToBcd(dateTime.second),
-                           decToBcd(dateTime.minute),
-                           decToBcd(dateTime.hour),
-                           decToBcd(dateTime.weekday >= 1 && dateTime.weekday <= 7 ? dateTime.weekday : 1),
-                           decToBcd(dateTime.day),
-                           decToBcd(dateTime.month),
-                           decToBcd(static_cast<uint8_t>(dateTime.year - 2000))};
-  X3GPIO::beginX3I2C();
-  const bool ok = X3GPIO::writeI2CRegs(I2C_ADDR_DS3231, DS3231_SEC_REG, regs, sizeof(regs));
-  X3GPIO::endX3I2C();
-  return ok;
-}
-
-bool HalGPIO::syncRtcFromSystemTime() const {
-  if (!deviceIsX3()) {
-    return false;
-  }
-
-  const time_t now = time(nullptr);
-  if (now < 1704067200) {
-    return false;
-  }
-
-  struct tm localTime{};
-  if (localtime_r(&now, &localTime) == nullptr) {
-    return false;
-  }
-
-  DateTime dt;
-  dt.year = static_cast<uint16_t>(localTime.tm_year + 1900);
-  dt.month = static_cast<uint8_t>(localTime.tm_mon + 1);
-  dt.day = static_cast<uint8_t>(localTime.tm_mday);
-  dt.hour = static_cast<uint8_t>(localTime.tm_hour);
-  dt.minute = static_cast<uint8_t>(localTime.tm_min);
-  dt.second = static_cast<uint8_t>(localTime.tm_sec);
-  dt.weekday = static_cast<uint8_t>(localTime.tm_wday == 0 ? 7 : localTime.tm_wday);
-  return writeDateTime(dt);
+  return digitalRead(BoardConfig::ACTIVE.usbDetect) == HIGH;
 }
 
 HalGPIO::WakeupReason HalGPIO::getWakeupReason() const {
-  const bool usbConnected = isUsbConnected();
   const auto wakeupCause = esp_sleep_get_wakeup_cause();
   const auto resetReason = esp_reset_reason();
 
-  if ((wakeupCause == ESP_SLEEP_WAKEUP_UNDEFINED && resetReason == ESP_RST_POWERON && !usbConnected) ||
-      (wakeupCause == ESP_SLEEP_WAKEUP_GPIO && resetReason == ESP_RST_DEEPSLEEP && usbConnected)) {
+  const bool usbConnected = isUsbConnected();
+
+  if (resetReason == ESP_RST_DEEPSLEEP &&
+      (wakeupCause == ESP_SLEEP_WAKEUP_GPIO || wakeupCause == ESP_SLEEP_WAKEUP_EXT1)) {
+    return WakeupReason::PowerButton;
+  }
+  if (wakeupCause == ESP_SLEEP_WAKEUP_UNDEFINED && resetReason == ESP_RST_POWERON && !usbConnected) {
     return WakeupReason::PowerButton;
   }
   if (wakeupCause == ESP_SLEEP_WAKEUP_UNDEFINED && resetReason == ESP_RST_UNKNOWN && usbConnected) {

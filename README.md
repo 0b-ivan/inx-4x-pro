@@ -1,333 +1,242 @@
-# Inx
+<h1 align="center">
+  <img src="site/assets/logo.svg#gh-light-mode-only" width="72" alt="CrossPlay"><img src="site/assets/logo-dark.svg#gh-dark-mode-only" width="72" alt="CrossPlay"><br>
+  CrossPlay
+</h1>
 
-Reimagined. Improved. Simplified.
+<p align="center">
+  <strong>E-ink is good at waiting.</strong><br>
+  So is a chess position, a flashcard, a puzzle you are halfway through.
+</p>
 
-Inx is a community firmware for Xteink e-paper readers. It is focused on a cleaner reading experience, better EPUB support, native image rendering, SD-card fonts, and practical device tools.
+<p align="center">
+  <a href="https://github.com/ma-r-s/crossplay/releases">Releases</a> &middot;
+  <a href="docs/shelf.md">What is on it</a> &middot;
+  <a href="docs/identity.md">Identity</a> &middot;
+  <a href="LOCAL_SCOPE.md">Scope</a>
+</p>
 
-*This project is a fork of CrossPoint and is not affiliated with Xteink.*
+<p align="center">
+  <a href="https://github.com/ma-r-s/crossplay/actions/workflows/crossplay-ci.yml"><img src="https://github.com/ma-r-s/crossplay/actions/workflows/crossplay-ci.yml/badge.svg?branch=xteink" alt="Build status for the xteink branch"></a>
+</p>
 
----
+![CrossPlay on the Xteink X4 Pro](site/assets/shots/og.png)
 
-![](./docs/images/cover.jpg)
+CrossPlay is a fork of [CrossPoint](https://crosspointreader.com/) for the
+**Xteink X4 Pro** and the **Seeed reTerminal Sticky**. CrossPoint turns the
+device into an excellent e-reader. CrossPlay keeps all of that and adds the
+other things a screen that holds still is good at: games you think about rather
+than react to, spaced-repetition flashcards, comics, and two devices that play
+together with nothing to set up.
 
-## What You Can Do
+It is a personal fork, built in the open. Upstream lands on a `base` branch and
+is merged in continuously. The reading side is CrossPoint's and stays CrossPoint's:
+the EPUB engine, sync and the file browser are theirs, and the reader's chrome is
+restyled to match the design language the apps use.
 
-- Read **EPUB**, **XTC / XTCH**, **TXT**, and **MD** files.
-- Browse books from **Recent**, **Library**, **Settings**, **File Transfer**, and **Statistics** tabs.
-- Use EPUB features such as bookmarks, annotations, dictionary lookup, go-to-percent, table of contents, footnotes, per-book settings, and KOReader sync.
-- Render **JPEG**, **PNG**, and **BMP** images directly.
-- Use **1-bit** or **2-bit** image rendering.
-- Cache rendered images and system data for faster repeat loads.
-- Use custom sleep screens, recent-book sleep screens, transparent cover sleep screens, or date/time sleep screens on supported devices.
-- Install reader fonts from the SD card instead of baking large fonts into firmware.
-- Connect to Wi-Fi, Calibre, OPDS catalogs, KOReader sync, and the local web file manager.
-- Tune reader layout, buttons, fonts, status bar, refresh behavior, image quality, and display options.
+## What is on it
 
-## Main Features
+|                  |                                                                              |
+| ---------------- | ---------------------------------------------------------------------------- |
+| **Chess**        | A full engine on the device, or a board between two of them.                 |
+| **Battleship**   | Lay out a fleet, then hunt someone else's.                                   |
+| **Connections**  | The daily word grid, with an archive of past boards.                         |
+| **Solitaire**    | Klondike, turned sideways because that is the shape of a tableau.            |
+| **D&Diagrams**   | A nonogram whose clues are a dungeon. 64 of them.                            |
+| **Insider**      | A party game for a table and one device.                                     |
+| **Jaipur**       | The two-player trading game, solo or nearby.                                 |
+| **Murdle**       | A logic grid built through the solver, so you never have to guess.           |
+| **Checkers**     | English draughts, where taking is compulsory and the board says so.          |
+| **Connect Four** | Drop a disc, get four in a line. Seven columns, one tap each.                |
+| **Yahtzee**      | Thirteen boxes, three rolls a turn, and the Joker rules in full.             |
+| **Knucklebones** | Cult of the Lamb's dice game. Matching dice multiply; yours destroy theirs.  |
+| **Minesweeper**  | Tap to dig, hold to flag. The first dig is always safe.                      |
+| **Sudoku**       | Generated on the device and graded by the technique it needs, not the clues. |
+| **Sea Salt**     | Sea Salt & Paper: collect duos, bet on STOP or LAST CHANCE.                  |
+| **Toy Battle**   | Nine boards of bases and paths. Hold regions, take medals, solo or nearby.   |
+| **Forehead**     | Screen against your forehead, the room shouts clues, sixty seconds.          |
+| **Trivia**       | 50,000 questions off 42 years of Jeopardy. Read them out, or play alone.     |
+| **Wavelength**   | A hidden point on a spectrum, one clue, and the whole table arguing.         |
+| **Study**        | Anki decks with the FSRS scheduler, offline.                                 |
+| **Hacker News**  | The front page in a reading serif, articles kept on the card.                |
+| **xkcd**         | The archive, packed for the card and drawn one to one.                       |
+| **Get Books**    | Browse any OPDS catalog and download straight to the card, no computer.      |
+| **Instapaper**   | Your read-later queue, synced both ways: reading position and archiving.     |
 
-### Reader
+Nine of them play over **PLAY NEARBY**: Chess, Checkers, Connect Four,
+Yahtzee, Knucklebones, Battleship, Jaipur, Sea Salt and Toy Battle. Put two
+devices next to each other and they find one another. No pairing screen, no room code, no
+account, no router, no internet.
 
-- EPUB paging with saved progress.
-- EPUB layout support for tables, drop caps, borders, images, lists, blockquotes, superscript/subscript, and common CSS spacing/alignment.
-- EPUB text annotation and highlight support.
-- EPUB dictionary lookup using StarDict dictionaries stored on the SD card.
-- EPUB bookmarks.
-- Go to a specific percentage in an EPUB.
-- Table of contents, bookmark, annotation, and footnote navigation from the in-book menu.
-- EPUB menu tools for deleting cache/progress, deleting a book, generating full data, and regenerating thumbnails.
-- Per-book reader settings and reader presets.
-- Reading statistics.
-- KOReader sync support.
-- TXT / MD reader.
-- XTC / XTCH reader with chapter selection.
-- Auto page turn support for EPUB and XTC reading.
+Each game's rules, its state machines and the decisions behind them:
+[Checkers](docs/apps/checkers.md) &middot;
+[Connect Four](docs/apps/connectfour.md) &middot;
+[Yahtzee](docs/apps/yahtzee.md) &middot;
+[Knucklebones](docs/apps/knucklebones.md) &middot;
+[Minesweeper](docs/apps/minesweeper.md) &middot;
+[Sudoku](docs/apps/sudoku.md) &middot;
+[Trivia](docs/apps/trivia.md) &middot;
+[Jaipur](docs/apps/jaipur.md) &middot;
+[Sea Salt](docs/apps/seasalt.md) &middot;
+[Murdle](docs/apps/murdle.md) &middot;
+[Toy Battle](docs/apps/toybattle.md).
+How the two physical buttons are used, and why there are only two:
+[buttons](docs/buttons.md).
 
-### Images
+## Install it
 
-- Native JPEG rendering.
-- Native PNG rendering.
-- BMP rendering.
-- 1-bit and 2-bit image modes.
-- Low, medium, and high image quality options for reader images.
-- Low, medium, and high sleep image quality options.
-- Display cache for faster repeated image draws.
-- Improved image scaling and dithering.
-- Cover, thumbnail, and sleep-screen rendering options.
-- Thumbnail generation for EPUB and XTC books.
+CrossPlay targets two devices: the **Xteink X4 Pro** and the **Seeed
+reTerminal Sticky**, both ESP32-S3 with the same 800x480 panel and capacitive
+touch. For every other device CrossPoint supports, CrossPoint upstream is the
+right answer and is excellent.
 
-### Library
+> **This runs on real hardware.** One tester flashed v1.2.1 and played most
+> of the shelf; the three problems they hit were fixed in v1.2.2. As of
+> v1.3.0 I have an X4 Pro of my own on the desk, and since 2026-08-25 a
+> Sticky next to it, so releases are flashed to both before they ship. That
+> is still a small record: if you flash it, please
+> [say what happened](https://github.com/ma-r-s/crossplay/issues), either way.
 
-- Recent books page.
-- Folder-based library browser.
-- Flat all-books view.
-- Cover shelf view for EPUB and XTC books.
-- Tag view when the library index is enabled.
-- Favorites.
-- Sort options by title, group/folder, reading state, and tag.
-- Optional indexed library mode for faster browsing and tag management.
-- List and grid library modes.
+You do not need to have installed CrossPoint first.
 
-### Display
+### From the browser
 
-- Text anti-aliasing.
-- Configurable refresh frequency.
-- Optional half refresh when opening main tabs.
-- Sleep screen modes:
-  - Dark
-  - Light
-  - Custom image
-  - Recent book
-  - Transparent cover
-  - None
-  - Date/time on supported devices
-- Custom sleep images from `/sleep/`, `/sleep.bmp`, `/sleep.jpg`, or `/sleep.jpeg`.
+Open [**crossplay.ma-r-s.com/#get**](https://crossplay.ma-r-s.com/#get) in
+Chrome or Edge on a computer, plug the device in, wake it, and press **Install**.
+The page downloads the current release and writes it over USB itself; there is
+nothing to install first and no command to type. Safari and Firefox have no Web
+Serial, and no phone or tablet does either, so the button says so rather than
+failing when pressed.
 
-### Sync & Network
+### By hand
 
-- Join Wi-Fi networks.
-- Create a hotspot.
-- Connect to Calibre.
-- Browse OPDS catalogs.
-- Use KOReader sync.
-- Upload files through the local web interface.
+1. Download your device's full image from the
+   [releases page](https://github.com/ma-r-s/crossplay/releases):
+   `crossplay-<version>-x4pro-full.bin` for the X4 Pro,
+   `crossplay-<version>-sticky-full.bin` for the Sticky. Each is the whole
+   firmware: second-stage bootloader at `0x0`, partition table at `0x8000`,
+   application at `0x10000`, in one file.
+2. Plug the device into a computer over USB.
+3. Install [esptool](https://github.com/espressif/esptool) if you have not
+   (`pip install esptool`, same on Windows, macOS and Linux) and run the line
+   for your device:
 
-### Settings
+   ```bash
+   esptool.py --chip esp32s3 --baud 921600 write_flash 0x0 crossplay-<version>-x4pro-full.bin
+   ```
 
-Settings are split into simple **System** and **Reader** panels.
+   ```bash
+   esptool.py --chip esp32s3 --baud 921600 write_flash 0x0 crossplay-<version>-sticky-full.bin
+   ```
 
-System settings include:
+### Updating an install you already have
 
-- Sleep screen.
-- Sleep image picker.
-- Recent page mode.
-- Library mode.
-- Button layout.
-- Power button behavior.
-- Time to sleep.
-- Library indexing.
-- Library custom sort.
-- Cache clearing.
-- Thumbnail generation.
-- KOReader, OPDS, Calibre, and OTA update tools.
-- About page with device memory information.
+The release also carries `firmware.bin`, which is the application on its own.
+That is the file for a device that already has a bootloader, and it needs no
+cable: **Settings -> Check for updates** fetches it over Wi-Fi, or you can copy
+it onto the SD card and choose it from the same screen. The updater matches that
+exact filename, so do not rename it.
 
-Reader settings include:
+`-full.bin` is for the USB install only. Do not hand it to the on-device
+updater: that would be writing a bootloader into a slot meant for the
+application.
 
-- Font family and size.
-- SD-card font families.
-- Line height and word spacing.
-- Screen margins.
-- Paragraph alignment.
-- CSS indentation.
-- Reading orientation.
-- Hyphenation.
-- Bionic Reading.
-- Page navigation mapping.
-- Long-press chapter or page skipping.
-- Auto page turn.
-- Text anti-aliasing.
-- Image grayscale / 2-bit rendering.
-- Smart refresh on image-heavy pages.
-- Status bar layout.
+### Reflashing without a cable
 
-## Web Interface
+**Settings > System > Developer Mode** turns any device into one you can flash
+over Wi-Fi, including a device that has only ever run shipped releases: it is a
+setting, not a build flag. Pair once with the six-digit code the screen shows,
+then every flash after that is one command.
 
-The local web interface includes:
-
-- **Dashboard**: device status, IP address, Wi-Fi strength, memory, uptime, and quick links.
-- **Files**: browse folders, upload files, create folders, delete files, upload cover art to `/sleep`, and set folder thumbnails.
-- **Epub**: drag-and-drop EPUB imports, folder creation, JPEG optimization, optional packaged device thumbnails, and import progress.
-- **Tags**: create reusable tags and assign them to indexed books.
-- **Fonts**: build SD-card font packs from TTF/OTF files and upload them to `/fonts`.
-- **Settings**: edit system settings, reader settings, Wi-Fi networks, KOReader settings, and OPDS servers.
-
-## Dictionary
-
-Inx supports EPUB dictionary lookup with StarDict dictionaries stored on the SD card.
-
-You can download a ready-to-use dictionary pack here:
-
-[Download dictionary pack](https://drive.google.com/file/d/1N7aUdO93xyO8Cvgr_u2sX5-dJ_a-piCK/view?usp=sharing)
-
-To install a dictionary:
-
-1. Download and extract the dictionary pack.
-2. Copy the extracted dictionary folder to `/dictionaries/` on the SD card.
-3. Make sure the dictionary folder directly contains `.ifo`, `.idx`, and `.dict` files.
-4. On the device, open **Sync/Device Management page -> Choose dictionary** and select the dictionary.
-
-Example SD-card layout:
-
-```text
-/dictionaries/
-  English/
-    dictionary.ifo
-    dictionary.idx
-    dictionary.dict
+```bash
+./scripts_local/wifi-flash.sh --pair 123456
+./scripts_local/wifi-flash.sh
+./scripts_local/wifi-flash.sh --disable
 ```
 
-Only uncompressed `.dict` files are supported. Compressed `.dict.dz` dictionaries are not supported/must be uncompressed.
+It is off until you turn it on, it says on the panel that the device will not
+sleep while it is on, and `--disable` closes it again. It also serves the last
+panic, its backtrace and the log lines from before the reset at
+`GET /api/dev/crash`, which used to need a cable to read.
+[docs/developer-mode.md](docs/developer-mode.md) has the rest, including what
+protects it.
 
-## Fonts
+Two things worth knowing before you start:
 
-Inx includes built-in **Literata** and **Atkinson Hyperlegible** reader fonts.
+- **`--chip esp32s3`, and only these two devices.** The X4 and X3 are
+  ESP32-C3: these binaries are not for them and flashing one there is a
+  cross-chip flash. Install [CrossPoint](https://crosspointreader.com/) on
+  those instead: it is excellent and it is what this is built on. Between the
+  two S3 devices the firmware protects you -- every image carries its board
+  name, and both updaters refuse an image built for the other board.
+- **Flashing replaces the firmware, not the SD card.** Your library, your
+  reading positions and your fonts are files on that card and are left alone.
+  Installing stock CrossPoint over the top puts the device back where it was,
+  which makes this cheap to try. If a flash goes wrong,
+  [docs/fix-bricked-xteink.md](docs/fix-bricked-xteink.md) is the way back.
 
-You can also install fonts on the SD card:
+## Try it without a device
 
-```text
-/fonts/
-  MyFont/
-    Regular_10.bin
-    Regular_12.bin
-    Regular_14.bin
-    Bold_14.bin
-    Italic_14.bin
-    BoldItalic_14.bin
+[**crossplay.ma-r-s.com**](https://crossplay.ma-r-s.com) runs the real firmware
+in the browser: the same `src/` and `lib/` the device build compiles, put
+through `em++` instead of `g++`, against an SD card of its own. Click the screen
+in the hero, or ask for two devices and watch them find each other.
+
+The browser build fakes three things, all documented in
+[site/README.md](site/README.md): the network answers from a snapshot, Study's
+headword font is the small cut under the big one's name, and sleep is off.
+
+## Build it
+
+```bash
+pio run -e x4pro                 # the firmware
+pio run -e simulator_x4_pro      # a desktop simulator, SDL2 + a FreeRTOS shim
+./scripts_local/check.sh         # host tests and both builds
 ```
 
-The web font manager converts TTF/OTF files into the `.bin` format used by the reader. Regular is required; bold, italic, and bold italic are optional.
+Every suite green is the only green; nothing is a known failure.
 
-## Custom Sleep Images
+The apps live in `src/apps_local/`, which is what keeps the merge with upstream
+close to conflict-free. It is not the whole diff: the settings screens, the
+reader's menus and parts of `lib/` are reworked too, and those are where a merge
+conflict will come from if one does. Read
+[LOCAL_SCOPE.md](LOCAL_SCOPE.md) and [docs/shelf.md](docs/shelf.md) before
+adding anything, and [docs/building-apps.md](docs/building-apps.md) for how an
+app is put together.
 
-Put sleep images on the SD card:
+## The website
 
-```text
-/sleep/
-  image1.bmp
-  image2.jpg
-  image3.png
+`site/` is static: the landing page, the [Study deck
+installer](https://crossplay.ma-r-s.com/study/) (Pyodide converting Anki decks
+in the browser, previewed on the real firmware), their stylesheet and scripts,
+the assets they name, and the browser build under `site/emulator/`. See
+[site/README.md](site/README.md) for how to serve it (a plain `http.server`
+will not do, the threads need COOP/COEP) and what has to be true before it
+deploys.
 
-/sleep.bmp
-/sleep.jpg
-/sleep.jpeg
-```
+## Credit and licence
 
-You can choose a fixed sleep image from settings, or let the device pick one randomly.
+CrossPlay is MIT, like the project it forks, and it is a fork in git's sense as
+well as in the README's: this repository is a GitHub fork of
+[crosspoint-reader/crosspoint-reader](https://github.com/crosspoint-reader/crosspoint-reader),
+shares its commit history, and merges every upstream release rather than
+re-implementing it. It stands on
+[CrossPoint](https://github.com/crosspoint-reader/crosspoint-reader) and the
+[FreeInk SDK](https://freeink.org/); upstream's own README is kept at
+[docs/crosspoint-readme.md](docs/crosspoint-readme.md).
 
-## Cache
+xkcd comics are by Randall Munroe, [CC BY-NC 2.5](https://xkcd.com/license.html),
+fetched by the device from [xkcd.com](https://xkcd.com). Connections puzzles are
+the New York Times'; CrossPlay ships none of them and downloads only what you
+ask for. Type is Jersey 25 and Instrument Serif, both SIL OFL.
 
-Inx uses SD-card cache files to save RAM and speed up repeated work.
+Jaipur, Insider, Murdle, Battleship, Connections, Knucklebones, Sea Salt &
+Paper and Toy Battle are trademarks of their respective owners. Sea Salt & Paper
+was designed by Bruno Cathala and Theo Riviere and is published by Bombyx. Toy
+Battle was designed by Paolo Mori and Alessandro Zucchini and is published by
+Repos Production. CrossPlay implements the games; it is not affiliated with,
+endorsed by or sponsored by any of them.
 
-Main cache locations:
-
-```text
-/.metadata/       EPUB metadata, layout, progress, stats, annotations
-/.metadata/xtc/   XTC / XTCH metadata and progress
-/.system/cache/   Display and image cache
-/.system/         Settings, TXT cache, and system data
-/fonts/           SD-card reader fonts
-/dictionaries/    StarDict dictionaries for EPUB lookup
-/sleep/           Custom sleep images
-```
-
-You can clear cache from **Settings -> Actions -> Delete Cache**.
-
-Deleting `/.metadata` will force EPUB layout data to be rebuilt.
-
-## Installing
-
-### Web Flash
-
-1. Connect your Xteink device to your computer with USB-C.
-2. Download `firmware.bin` from the [releases page](https://github.com/obijuankenobiii/inx/releases).
-3. Open [xteink.dve.al](https://xteink.dve.al/).
-4. Flash the firmware using the OTA fast flash controls.
-
-To return to the official firmware, flash the latest official firmware from [xteink.dve.al](https://xteink.dve.al/) or use the debug page to swap boot partitions.
-
-## Development
-
-### Requirements
-
-- PlatformIO Core (`pio`) or VS Code with PlatformIO.
-- Python 3.8 or newer.
-- USB-C cable.
-- SDL2 for simulator builds.
-
-### Clone
-
-```sh
-git clone --recursive https://github.com/obijuankenobiii/inx
-cd inx
-```
-
-If you already cloned without submodules:
-
-```sh
-git submodule update --init --recursive
-```
-
-### Build
-
-```sh
-pio run
-```
-
-### Flash
-
-```sh
-pio run --target upload
-```
-
-### Web Assets
-
-The firmware embeds the HTML and JS from `src/network/html` and `data/js`.
-
-```sh
-python3 scripts/build_html.py
-```
-
-`pio run` also regenerates these files before compiling.
-
-### Simulator
-
-Inx includes two native simulator targets based on the CrossPoint simulator.
-
-For the full SDL/device UI simulator:
-
-```sh
-CROSSPOINT_SIM_SD=./fs_ pio run -e simulator -t run_simulator
-```
-
-For dashboard-only testing:
-
-```sh
-CROSSPOINT_SIM_SD=./fs_ pio run -e simulator_web -t run_simulator
-```
-
-The simulator stores its SD-card data in the folder passed through `CROSSPOINT_SIM_SD`. The firmware web server is exposed at `http://127.0.0.1:8080/` when the simulated device starts a hotspot or local network server.
-
-On macOS, SDL2 is required:
-
-```sh
-brew install sdl2
-```
-
-For more simulator details, see the [CrossPoint simulator project](https://github.com/crosspoint-reader/crosspoint-simulator).
-
-### Serial Debugging
-
-Install the monitor dependencies:
-
-```sh
-python3 -m pip install pyserial colorama matplotlib
-```
-
-Run the monitor:
-
-```sh
-# Linux
-python3 scripts/debugging_monitor.py
-
-# macOS example
-python3 scripts/debugging_monitor.py /dev/cu.usbmodem2101
-```
-
-## Contributing
-
-Contributions are welcome.
-
-1. Fork the repository.
-2. Create a branch.
-3. Make your changes.
-4. Open a pull request.
+Reading positions sync to CrossPoint's own server by default. That is
+upstream's infrastructure rather than this fork's, inherited so that flashing
+CrossPlay over CrossPoint does not orphan an existing sync; the address is a
+setting and can be pointed at any KOSync server.
