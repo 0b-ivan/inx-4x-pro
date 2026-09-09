@@ -85,12 +85,6 @@ bool readString(HalFile& file, std::string& value, const size_t maxBytes) {
   return true;
 }
 
-bool sameItem(const RssItem& lhs, const RssItem& rhs) {
-  if (!lhs.guid.empty() && !rhs.guid.empty()) return lhs.guid == rhs.guid;
-  if (!lhs.link.empty() && !rhs.link.empty()) return lhs.link == rhs.link;
-  return !lhs.title.empty() && lhs.title == rhs.title && lhs.published == rhs.published;
-}
-
 RssItem boundedItem(const RssItem& source) {
   RssItem result = source;
   if (result.title.size() > MAX_TITLE_BYTES) result.title.resize(MAX_TITLE_BYTES);
@@ -159,6 +153,12 @@ bool writeFeedFile(const RssFeed& feed, const std::string& feedTitle, const std:
 
 namespace rsscache {
 
+bool sameItem(const RssItem& lhs, const RssItem& rhs) {
+  if (!lhs.guid.empty() && !rhs.guid.empty()) return lhs.guid == rhs.guid;
+  if (!lhs.link.empty() && !rhs.link.empty()) return lhs.link == rhs.link;
+  return !lhs.title.empty() && lhs.title == rhs.title && lhs.published == rhs.published;
+}
+
 bool loadFeed(const RssFeed& feed, std::string& feedTitle, std::vector<RssItem>& items, RssCacheInfo* info) {
   feedTitle.clear();
   items.clear();
@@ -216,6 +216,10 @@ bool mergeAndSaveFeed(const RssFeed& feed, const std::string& freshTitle, const 
     if (duplicate == mergedItems.end()) mergedItems.push_back(boundedItem(candidate));
   };
 
+  // Keep retry metadata ahead of ordinary cached entries when the index is full.
+  for (const auto& old : oldItems) {
+    if (articlePending(feed, old)) appendUnique(old);
+  }
   for (const auto& fresh : freshItems) {
     RssItem candidate = fresh;
     const auto previous = std::find_if(oldItems.begin(), oldItems.end(),
@@ -230,6 +234,17 @@ bool mergeAndSaveFeed(const RssFeed& feed, const std::string& freshTitle, const 
   for (const auto& old : oldItems) {
     appendUnique(old);
     if (mergedItems.size() >= MAX_CACHED_ITEMS) break;
+  }
+
+  // Never replace an index if doing so would strand a pending download.
+  const auto retained = [&](const RssItem& item) {
+    return !articlePending(feed, item) || std::any_of(mergedItems.begin(), mergedItems.end(),
+                                                      [&](const RssItem& merged) { return sameItem(merged, item); });
+  };
+  if (!std::all_of(oldItems.begin(), oldItems.end(), retained) ||
+      !std::all_of(freshItems.begin(), freshItems.end(), retained)) {
+    LOG_ERR("RSS", "Pending articles exceed RSS cache capacity");
+    return false;
   }
 
   const std::string title = !freshTitle.empty() ? freshTitle : oldTitle;
@@ -287,8 +302,19 @@ bool loadArticle(const RssFeed& feed, const RssItem& item, std::string& text) {
   return !text.empty();
 }
 
+bool articlePending(const RssFeed& feed, const RssItem& item) {
+  return Storage.exists(articlePath(feed, item, ".pending").c_str());
+}
+
+bool markArticlePending(const RssFeed& feed, const RssItem& item) {
+  if (articlePending(feed, item)) return true;
+  if (!Storage.ensureDirectoryExists(CACHE_DIR)) return false;
+  HalFile file;
+  return Storage.openFileForWrite("RSS", articlePath(feed, item, ".pending"), file);
+}
+
 bool saveArticle(const RssFeed& feed, const RssItem& item, const std::string& text) {
-  if (text.empty() || !Storage.ensureDirectoryExists(CACHE_DIR)) return false;
+  if (text.empty() || text.size() > MAX_ARTICLE_BYTES || !Storage.ensureDirectoryExists(CACHE_DIR)) return false;
 
   const std::string finalPath = articlePath(feed, item, ".article");
   const std::string tempPath = articlePath(feed, item, ".article.tmp");
@@ -310,6 +336,8 @@ bool saveArticle(const RssFeed& feed, const RssItem& item, const std::string& te
     Storage.remove(tempPath.c_str());
     return false;
   }
+  const std::string pending = articlePath(feed, item, ".pending");
+  if (Storage.exists(pending.c_str())) Storage.remove(pending.c_str());
   return true;
 }
 
