@@ -38,8 +38,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # Tags, for host-tests/release below: without them its notes gate
-          # cannot see what the previous tag published and skips itself.
           fetch-depth: 0
 
       - name: The tag must be the version being built
@@ -114,16 +112,23 @@ jobs:
         with:
           files: dist/*
           generate_release_notes: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
           body: |
-            CrossPlay release for **Xteink X4 Pro**.
+            CrossPlay pre-release for **Xteink X4 Pro**.
 
-            ### What is new in 1.13.5
+            ### What is new in 1.14.0-alpha.7
 
-            - OTA Updates now lets you choose Stable or Nightly / Pre-release.
-            - Available compatible X4 Pro releases can be browsed and installed directly.
-            - Explicit version selection supports upgrades, downgrades and reinstalls.
-            - Manual downgrade/reinstall bypasses only the version-direction check;
-              chip, board-tag, image-size, OTA-slot and image validation remain enforced.
+            - Reworked the Battleship browser UI into clearer setup and battle states for phone screens.
+            - Browser player profiles now show the same layered pixel avatar vocabulary as the X4 Pro, plus the derived player name.
+            - Board coordinates moved outside the cells; fleet and target cells are now visually clean.
+            - Double-tap a placed ship to rotate it; the separate direction selector is gone.
+            - Added **RANDOMIZE** for a server-validated random fleet layout before confirmation.
+            - Player/setup controls disappear once battle starts and are replaced by a compact turn and fleet-status HUD.
+            - Hits and misses use clear X marks instead of small centre dots.
+            - Your fleet summary shows intact, damaged and sunk ships; enemy ship identities are revealed only once they are actually sunk.
+            - Game over now displays a prominent **VICTORY** or **DEFEAT** banner over the battle board with **PLAY AGAIN** underneath.
+            - Kept the public battle snapshot within the existing 128-byte WebSocket budget while adding sunk-ship status; hidden X4 fleet positions remain private.
+            - Existing end-to-end browser play, secure resume, rematch, hotspot/Wi-Fi and X4-to-X4 ESP-NOW play remain intact.
 
             PLAY NEARBY games remain: Chess, Checkers, Connect Four, Yahtzee,
             Knucklebones, Battleship, Jaipur, Sea Salt and Toy Battle.
