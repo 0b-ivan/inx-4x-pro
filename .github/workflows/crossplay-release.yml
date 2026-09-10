@@ -38,8 +38,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # Tags, for host-tests/release below: without them its notes gate
-          # cannot see what the previous tag published and skips itself.
           fetch-depth: 0
 
       - name: The tag must be the version being built
@@ -114,16 +112,21 @@ jobs:
         with:
           files: dist/*
           generate_release_notes: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
           body: |
-            CrossPlay release for **Xteink X4 Pro**.
+            CrossPlay pre-release for **Xteink X4 Pro**.
 
-            ### What is new in 1.13.5
+            ### What is new in 1.14.0-alpha.6
 
-            - OTA Updates now lets you choose Stable or Nightly / Pre-release.
-            - Available compatible X4 Pro releases can be browsed and installed directly.
-            - Explicit version selection supports upgrades, downgrades and reinstalls.
-            - Manual downgrade/reinstall bypasses only the version-direction check;
-              chip, board-tag, image-size, OTA-slot and image validation remain enforced.
+            - Battleship Browser CrossPlay is now playable end to end against the X4 Pro: placement, turn-based firing, hits, misses, sunk ships and winner state.
+            - After the browser confirms its fleet, the X4 Pro automatically switches into its own fleet placement and then into the live board once both sides are ready.
+            - The browser gets a live enemy target board plus its own fleet status while the X4 Pro remains the authoritative game host.
+            - Added validated browser `fire` commands with turn, duplicate-shot, bounds and revision checks.
+            - Added in-session rematches with **PLAY AGAIN**; the player profile stays while fleets and shots reset for the new round.
+            - Browser reload/reconnect can securely resume a confirmed match using a separate resume capability and matching revision.
+            - Unconfirmed drafts are still discarded on disconnect, and a different browser cannot take over the active seat.
+            - Hidden X4 fleet positions and raw `bship::Game` state never cross the browser transport.
+            - Hotspot, local Wi-Fi, existing X4-to-X4 ESP-NOW play and Developer Mode radio ownership remain unchanged.
 
             PLAY NEARBY games remain: Chess, Checkers, Connect Four, Yahtzee,
             Knucklebones, Battleship, Jaipur, Sea Salt and Toy Battle.
