@@ -38,8 +38,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # Tags, for host-tests/release below: without them its notes gate
-          # cannot see what the previous tag published and skips itself.
           fetch-depth: 0
 
       - name: The tag must be the version being built
@@ -114,16 +112,21 @@ jobs:
         with:
           files: dist/*
           generate_release_notes: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
           body: |
-            CrossPlay release for **Xteink X4 Pro**.
+            CrossPlay pre-release for **Xteink X4 Pro**.
 
-            ### What is new in 1.13.5
+            ### What is new in 1.14.0-alpha.8
 
-            - OTA Updates now lets you choose Stable or Nightly / Pre-release.
-            - Available compatible X4 Pro releases can be browsed and installed directly.
-            - Explicit version selection supports upgrades, downgrades and reinstalls.
-            - Manual downgrade/reinstall bypasses only the version-direction check;
-              chip, board-tag, image-size, OTA-slot and image validation remain enforced.
+            - Battleship browser setup now starts with the player profile only; fleet placement appears after the player is accepted by the X4 Pro.
+            - Player avatars are rendered in high-contrast white on the dark browser UI for much better readability.
+            - Browser and X4 Pro can now place their fleets in parallel. The match starts only after both players have confirmed their fleets.
+            - Waiting states now use the actual browser player name instead of a generic browser label.
+            - Browser firing now uses a guarded two-tap interaction: first tap selects a target, second tap on the same cell fires.
+            - The battle HUD was compacted so fleet statistics and the player's own sea fit together, with the own board shown as a minimap beside the status data.
+            - Added a guarded **SURRENDER** action during an unfinished match; a second confirmation is required before conceding.
+            - Existing random placement, double-tap ship rotation, clean outside-board coordinates, hit/miss X marks, victory/defeat banner, rematch and secure reconnect remain intact.
+            - The X4 Pro remains authoritative for placement, shots, sunk state, surrender and game over; hidden host fleet positions never cross the browser boundary.
 
             PLAY NEARBY games remain: Chess, Checkers, Connect Four, Yahtzee,
             Knucklebones, Battleship, Jaipur, Sea Salt and Toy Battle.
