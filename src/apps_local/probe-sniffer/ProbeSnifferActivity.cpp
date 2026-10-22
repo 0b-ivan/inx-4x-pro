@@ -129,6 +129,10 @@ void ProbeSnifferActivity::loop() {
       state = SNIFFING_VIEW;
       requestUpdate();
     }
+    int tx_ = 0, ty_ = 0;
+    if (mappedInput.wasScreenTapped(tx_, ty_)) {
+      if (GUI.tappedHintButton(tx_, ty_, renderer) == 1) { state = SNIFFING_VIEW; requestUpdate(); }
+    }
     return;
   }
 
@@ -193,6 +197,33 @@ void ProbeSnifferActivity::loop() {
   if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
     shelf::leave(renderer, mappedInput);
   }
+
+  {
+    int tx_ = 0, ty_ = 0;
+    if (mappedInput.wasScreenTapped(tx_, ty_)) {
+      const int btn = GUI.tappedHintButton(tx_, ty_, renderer);
+      if (btn == 1) { shelf::leave(renderer, mappedInput); return; }
+      if (btn == 2 && !entries.empty()) {
+        detailIndex = selectorIndex; state = DETAIL; requestUpdate(); return;
+      }
+      const int cnt = static_cast<int>(entries.size());
+      if (cnt > 0) {
+        int touchRow = -1;
+        const auto& m = UITheme::getInstance().getMetrics();
+        const int contentTop = m.topPadding + m.headerHeight + m.verticalSpacing;
+        const int contentH = renderer.getScreenHeight() - contentTop - m.buttonHintsHeight - m.verticalSpacing;
+        const int rowStep = GUI.getListRowStep(true);
+        const int pageItems = std::max(1, contentH / rowStep);
+        const int pageStart = (selectorIndex / pageItems) * pageItems;
+        const int pageCount = std::min(pageItems, cnt - pageStart);
+        const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0,
+                                              renderer.getScreenWidth(), m.listWithSubtitleRowHeight);
+        if (rt == MappedInputManager::RowTouch::Tap && touchRow >= 0 && touchRow < pageCount) {
+          selectorIndex = pageStart + touchRow; requestUpdate();
+        }
+      }
+    }
+  }
 }
 
 void ProbeSnifferActivity::render(RenderLock&&) {
@@ -251,7 +282,7 @@ void ProbeSnifferActivity::render(RenderLock&&) {
       renderer.drawText(UI_10_FONT_ID, leftPad, y, lastSeenStr);
 
       const auto labels = mappedInput.mapLabels("« Back", "", "", "");
-      GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
+      GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
       renderer.displayBuffer();
       return;
     }
@@ -300,7 +331,7 @@ void ProbeSnifferActivity::render(RenderLock&&) {
   }
 
   const auto labels = mappedInput.mapLabels("« Exit", "Select", "^", "v");
-  GUI.drawButtonHints(renderer, labels.btn1, "Hold:CSV", labels.btn3, labels.btn4);
+  GUI.drawButtonHintsAlways(renderer, labels.btn1, "Hold:CSV", labels.btn3, labels.btn4);
   renderer.displayBuffer();
 }
 

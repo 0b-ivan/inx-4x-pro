@@ -202,6 +202,29 @@ void HostScannerActivity::loop() {
   if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
     shelf::leave(renderer, mappedInput);
   }
+  {
+    int tx_ = 0, ty_ = 0;
+    if (mappedInput.wasScreenTapped(tx_, ty_)) {
+      const int btn = GUI.tappedHintButton(tx_, ty_, renderer);
+      if (btn == 1) { shelf::leave(renderer, mappedInput); return; }
+      if (btn == 2 && !hosts.empty()) { startPortScan(selectorIndex); requestUpdate(); return; }
+      if (count > 0) {
+        int touchRow = -1;
+        const auto& m = UITheme::getInstance().getMetrics();
+        const int contentTop = m.topPadding + m.headerHeight + m.verticalSpacing;
+        const int contentH = renderer.getScreenHeight() - contentTop - m.buttonHintsHeight - m.verticalSpacing;
+        const int rowStep = GUI.getListRowStep(false);
+        const int pageItems = std::max(1, contentH / rowStep);
+        const int pageStart = (selectorIndex / pageItems) * pageItems;
+        const int pageCount = std::min(pageItems, count - pageStart);
+        const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0,
+                                              renderer.getScreenWidth(), m.listRowHeight);
+        if (rt == MappedInputManager::RowTouch::Tap && touchRow >= 0 && touchRow < pageCount) {
+          selectorIndex = pageStart + touchRow; requestUpdate();
+        }
+      }
+    }
+  }
 }
 
 void HostScannerActivity::render(RenderLock&&) {
@@ -216,7 +239,7 @@ void HostScannerActivity::render(RenderLock&&) {
   if (state == CHECKING_WIFI) {
     renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, tr(STR_NOT_CONNECTED));
     const auto labels = mappedInput.mapLabels(tr(STR_BACK), "", "", "");
-    GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
+    GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
     renderer.displayBuffer();
     return;
   }
@@ -264,7 +287,7 @@ void HostScannerActivity::render(RenderLock&&) {
     }
 
     const auto labels = mappedInput.mapLabels(tr(STR_BACK), "", "", "");
-    GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
+    GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
     renderer.displayBuffer();
     return;
   }
@@ -282,6 +305,6 @@ void HostScannerActivity::render(RenderLock&&) {
   }
 
   const auto labels = mappedInput.mapLabels(tr(STR_BACK), tr(STR_SELECT), "", "");
-  GUI.drawButtonHints(renderer, labels.btn1, "Hold: CSV", labels.btn3, labels.btn4);
+  GUI.drawButtonHintsAlways(renderer, labels.btn1, "Hold: CSV", labels.btn3, labels.btn4);
   renderer.displayBuffer();
 }

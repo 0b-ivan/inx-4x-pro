@@ -313,6 +313,24 @@ void MeshChatActivity::loop() {
       if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
         shelf::leave(renderer, mappedInput);
       }
+      {
+        int tx_ = 0, ty_ = 0;
+        if (mappedInput.wasScreenTapped(tx_, ty_)) {
+          const int btn = GUI.tappedHintButton(tx_, ty_, renderer);
+          if (btn == 1) { shelf::leave(renderer, mappedInput); }
+          if (btn == 2) {
+            startActivityForResult(
+                std::make_unique<KeyboardEntryActivity>(renderer, mappedInput, "Message", "", 199),
+                [this](const ActivityResult& result) {
+                  if (!result.isCancelled) {
+                    const auto& text = std::get<KeyboardResult>(result.data).text;
+                    if (!text.empty()) sendMessage(text.c_str());
+                  }
+                  requestUpdate();
+                });
+          }
+        }
+      }
       break;
     }
 
@@ -324,23 +342,25 @@ void MeshChatActivity::loop() {
       }
       if (peerCount > 0) {
         buttonNavigator.onNext([this, peerCount] {
-          peerSelectorIndex = ButtonNavigator::nextIndex(peerSelectorIndex, peerCount);
-          requestUpdate();
+          peerSelectorIndex = ButtonNavigator::nextIndex(peerSelectorIndex, peerCount); requestUpdate();
         });
         buttonNavigator.onPrevious([this, peerCount] {
-          peerSelectorIndex = ButtonNavigator::previousIndex(peerSelectorIndex, peerCount);
-          requestUpdate();
+          peerSelectorIndex = ButtonNavigator::previousIndex(peerSelectorIndex, peerCount); requestUpdate();
         });
       }
 
       if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
-        state = CHAT_VIEW;
-        requestUpdate();
+        state = CHAT_VIEW; requestUpdate();
       }
 
       if (mappedInput.wasReleased(MappedInputManager::Button::PageForward)) {
-        relayMode = !relayMode;
-        requestUpdate();
+        relayMode = !relayMode; requestUpdate();
+      }
+      {
+        int tx_ = 0, ty_ = 0;
+        if (mappedInput.wasScreenTapped(tx_, ty_)) {
+          if (GUI.tappedHintButton(tx_, ty_, renderer) == 1) { state = CHAT_VIEW; requestUpdate(); }
+        }
       }
       break;
     }
@@ -428,7 +448,7 @@ void MeshChatActivity::renderChatView() const {
   }
 
   const auto labels = mappedInput.mapLabels("Exit", "Send", "", "Peers >");
-  GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
+  GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
   GUI.drawSideButtonHints(renderer, "^", "v");
 }
 
@@ -477,5 +497,5 @@ void MeshChatActivity::renderPeers() const {
                     pageHeight - metrics.buttonHintsHeight - 22, relayStr);
 
   const auto labels = mappedInput.mapLabels("Back", "Relay", "^", "v");
-  GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
+  GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
 }

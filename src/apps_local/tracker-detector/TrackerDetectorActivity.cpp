@@ -189,6 +189,14 @@ void TrackerDetectorActivity::loop() {
       if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
         shelf::leave(renderer, mappedInput);
       }
+      {
+        int tx_ = 0, ty_ = 0;
+        if (mappedInput.wasScreenTapped(tx_, ty_)) {
+          const int btn = GUI.tappedHintButton(tx_, ty_, renderer);
+          if (btn == 1) { shelf::leave(renderer, mappedInput); }
+          if (btn == 2) { startMonitoring(); }
+        }
+      }
       break;
 
     case MONITORING: {
@@ -235,6 +243,12 @@ void TrackerDetectorActivity::loop() {
       if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
         stopMonitoring();
       }
+      {
+        int tx_ = 0, ty_ = 0;
+        if (mappedInput.wasScreenTapped(tx_, ty_)) {
+          if (GUI.tappedHintButton(tx_, ty_, renderer) == 1) { stopMonitoring(); }
+        }
+      }
       break;
     }
 
@@ -260,6 +274,14 @@ void TrackerDetectorActivity::loop() {
       }
       if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
         stopMonitoring();
+      }
+      {
+        int tx_ = 0, ty_ = 0;
+        if (mappedInput.wasScreenTapped(tx_, ty_)) {
+          const int btn = GUI.tappedHintButton(tx_, ty_, renderer);
+          if (btn == 1) { stopMonitoring(); }
+          if (btn == 2) { state = MONITORING; requestUpdate(); }
+        }
       }
       break;
     }
@@ -297,7 +319,7 @@ void TrackerDetectorActivity::renderIdle() const {
                             "Press Confirm to start monitoring.");
 
   const auto labels = mappedInput.mapLabels("« Exit", "Start", "^", "v");
-  GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
+  GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
 }
 
 void TrackerDetectorActivity::renderMonitoring() const {
@@ -359,7 +381,7 @@ void TrackerDetectorActivity::renderMonitoring() const {
   renderer.drawText(SMALL_FONT_ID, 16, pageHeight - metrics.buttonHintsHeight - 20, statusBuf);
 
   const auto labels = mappedInput.mapLabels("Stop", "", "^", "v");
-  GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
+  GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
 }
 
 void TrackerDetectorActivity::renderAlert() const {
@@ -411,5 +433,5 @@ void TrackerDetectorActivity::renderAlert() const {
   }
 
   const auto labels = mappedInput.mapLabels("Stop", "Confirm", "^", "v");
-  GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
+  GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
 }
