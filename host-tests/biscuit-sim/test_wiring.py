@@ -13,6 +13,7 @@ checks = 0
 for name, cls, path in (
     ("CLOCK", "ClockActivity", "clock/ClockActivity.cpp"),
     ("DEVICE INFO", "DeviceInfoActivity", "device-info/DeviceInfoActivity.cpp"),
+    ("WIFI DIAG", "WifiDiagnosticsActivity", "wifi-diagnostics/WifiDiagnosticsActivity.cpp"),
     ("OTP GENERATOR", "OtpGeneratorActivity", "otp-generator/OtpGeneratorActivity.cpp"),
     ("DNS LOOKUP", "DnsLookupActivity", "dns-lookup/DnsLookupActivity.cpp"),
     ("WIFI CONNECT", "WifiConnectActivity", "wifi-connect/WifiConnectActivity.cpp"),
@@ -114,7 +115,45 @@ for filename, trace in (
 wifi_test = (root / "src/apps_local/wifi-test/WifiTestActivity.cpp").read_text()
 assert "biscuit_sim::deauthPreviewAps()" in wifi_test, "WiFi Deauth must use virtual AP list"
 assert "OFFLINE SIMULATION - NO TX" in wifi_test and "wifiDeauthSimTrace" in wifi_test, "WiFi Deauth UI must flag dry-run and emit test state"
+# Hardware diagnostics must never claim that compiling or entering monitor mode
+# proves an over-the-air operation. All radio APIs here are read-only getters.
+wifi_diag = (root / "src/apps_local/wifi-diagnostics/WifiDiagnosticsActivity.cpp").read_text()
+for read_api in ("esp_wifi_get_mode(", "esp_wifi_get_channel(", "esp_wifi_get_ps(",
+                 "esp_wifi_get_mac(", "esp_get_idf_version(", "esp_err_to_name("):
+    assert read_api in wifi_diag, f"WIFI DIAG missing passive hardware read: {read_api}"
+for mutate_api in ("esp_wifi_80211_tx(", "esp_wifi_set_", "WiFi.mode(",
+                   "WiFi.begin(", "WiFi.disconnect(", "WiFi.softAP(",
+                   "WiFi.scanNetworks(", "RADIO.ensureWifi(", "RADIO.shutdown("):
+    assert mutate_api not in wifi_diag, f"WIFI DIAG must not mutate radio state: {mutate_api}"
+assert "SIMULATOR" in wifi_diag and "SIMULATED" in wifi_diag, "virtual UI must not claim hardware telemetry"
+assert "RF delivery" in wifi_diag and "TX: NO FRAMES SENT BY DIAG" in wifi_diag, (
+    "WIFI DIAG must explain TX verification limits"
+)
+assert 'Sample: %lu ms' in wifi_diag and 'case 2: refreshSnapshot()' in wifi_diag, (
+    "WIFI DIAG must show timestamp change on touch Refresh"
+)
+assert "BaseMetrics::values.buttonHintsHeight" in wifi_diag, (
+    "WIFI DIAG must reserve the real touch footer"
+)
+assert 'CROSSPLAY_AUTOSTART="WIFI DIAG"' in (root / "scripts_local/biscuit_sim_smoke.sh").read_text(), (
+    "WIFI DIAG native smoke is missing"
+)
+print("WIFI DIAG: status-only API, simulator isolation, touch and refresh: 7 checks, 0 failed")
+
 assert "esp_wifi_80211_tx" in wifi_test and "#ifndef SIMULATOR" in wifi_test, "real transmit must remain hardware-only"
+# Regression: a successful raw-WiFi API call or an incremented attempt counter
+# does not prove that a deauthentication frame reached the air.
+assert "TX API accepted" in wifi_test and "RF delivery not verified" in wifi_test, (
+    "WiFi Deauth UI must not claim verified over-the-air transmission"
+)
+fire_hw = (root / "src/apps_local/fire/FireActivity.cpp").read_text()
+assert "TX attempts: %lu" in fire_hw and "Total TX attempts: %lu" in fire_hw, (
+    "Fire must report raw TX attempts rather than confirmed packet delivery"
+)
+assert fire_hw.count("RF delivery not verified") >= 2, (
+    "Fire executing and result screens must show verification limits"
+)
+print("Deauth UI transmission-claim regression: 3 checks, 0 failed")
 spam = (root / "src/apps_local/ble-spam/BleSpamActivity.cpp").read_text()
 assert "biscuit_sim::blePreview(" in spam and "spamSimTrace" in spam, "BLE Spam must use isolated preview data"
 assert "#ifndef SIMULATOR" in spam and "Simulated previews" in spam, "BLE Spam must show simulated-only mode"
@@ -132,6 +171,12 @@ assert 'PROBE:touch-detail:3' in smoke_script, "X4 Pro touch path must prove rea
 assert 'script="8500:ENTER:650;11800:QUIT"' in smoke_script, "Clock mode-switch must happen after stable golden"
 assert 'shots="6500:$frame;10400:$out/${name}_stopwatch.bmp"' in smoke_script, "Clock golden must show actual Clock after boot, before Stopwatch"
 assert 'Entering activity: Clock' in smoke_script, "Clock must reject boot-splash screenshots"
+assert "CLOCK boot screenshot detected; retry with late Activity capture" in smoke_script, (
+    "Clock smoke must retry a pre-Activity screenshot instead of accepting splash pixels"
+)
+assert 'CROSSPOINT_SIM_SCREENSHOTS="9500:$frame;13300:$out/CLOCK_stopwatch.bmp"' in smoke_script, (
+    "Clock late retry must move both golden and stopwatch captures beyond boot"
+)
 assert "PASS Biscuit 26/26: screenshots contain rendered Activity headers" in smoke_script, (
     "all 26 Activity snapshots must be checked against boot-splash false positives")
 crowd_ui = (root / "src/apps_local/crowd-density/CrowdDensityActivity.cpp").read_text()
@@ -150,6 +195,7 @@ assert 'NETWORK_MONITOR_touch_detail.bmp' in smoke_script, "X4 Pro Network Monit
 # touch-theme's intentionally zero-height normal button bar.
 touch_footer_activities = (
     "wifi-connect/WifiConnectActivity.cpp",
+    "wifi-diagnostics/WifiDiagnosticsActivity.cpp",
     "dns-lookup/DnsLookupActivity.cpp",
     "host-scanner/HostScannerActivity.cpp",
     "http-client/HttpClientActivity.cpp",
@@ -258,6 +304,21 @@ assert 'WiFi.softAP(apSsid.c_str())' in portal and 'dnsServer->start(53' in port
 assert 'GUI.tappedAlwaysHintButton(' in portal, "Portal needs GT911 touch handling"
 assert 'logCredentials(' in portal, "Portal must log captured credentials"
 assert 'creds.csv' in portal, "Portal must write credentials to SD"
+
+# Host Scanner regression: TCP connection deadlines must not silently fall
+# back to the Arduino network client's 3-second default, and leaving a
+# scanner must never disconnect the Wi-Fi session it borrowed.
+host_scan = (root / "src/apps_local/host-scanner/HostScannerActivity.cpp").read_text()
+assert "c.connect(a, port, 180)" in host_scan, "Host discovery TCP connect timeout not bounded"
+assert "client.connect(addr, port, 500)" in host_scan, "Port scan TCP connect timeout not bounded"
+assert "RADIO.shutdown()" not in host_scan, "Host Scanner must preserve existing Wi-Fi association"
+assert "const bool back = mappedInput.wasReleased(" in host_scan, "Host Scanner touch Back missing"
+assert "BaseMetrics::values.buttonHintsHeight" in host_scan, "Host Scanner list overlaps touch footer"
+assert "hosts.clear();\n  selectorIndex = 0;" in host_scan, "Rescan must reset the selected host index"
+assert 'if (btn == 3)' in host_scan and 'if (btn == 4)' in host_scan, (
+    "Host Scanner touch CSV and rescan actions not wired"
+)
+print("Host Scanner TCP deadlines, radio ownership and GT911 controls: 7 checks, 0 failed")
 
 workflow = (root / ".github/workflows/crossplay-ci.yml").read_text()
 assert 'bash scripts_local/biscuit_sim_smoke.sh' in workflow, "smoke test not gated by CI"
