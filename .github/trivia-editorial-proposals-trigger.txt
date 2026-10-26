@@ -1,0 +1,1 @@
+Annotated trivia feedback E8 H15 E13 and independent numeric QA: correct Waldorf Astoria clock 9 ft = 2.74 m; rerun all 500 without APIs, all unapproved.
