@@ -1,0 +1,40 @@
+# Lokale CI auf dem eigenen Forgejo (offline-fähig, sobald die Pakete einmal im Cache liegen).
+# Nur die Host-Tests (ohne echten Browser); Firmware, Simulator und Releases bleiben auf GitHub.
+name: Host-Tests lokal
+
+on:
+  pull_request:
+  push:
+    branches: [main, forgejo-ci]
+  workflow_dispatch:
+
+env:
+  PIO_CORE_URL: https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.19.zip
+
+jobs:
+  host-tests:
+    name: Host-Tests
+    runs-on: docker
+    container:
+      image: python:3.13-trixie
+    timeout-minutes: 30
+    steps:
+      - run: command -v node >/dev/null || (apt-get update -qq && apt-get install -y -qq nodejs git)
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-pio-6.1.19
+      - name: PlatformIO und Bibliotheken
+        run: |
+          pip install -q -U "$PIO_CORE_URL" uv
+          apt-get update -qq && apt-get install -y -qq libwolfssl-dev
+      - name: Host-Tests
+        run: |
+          set -eu
+          git config --global --add safe.directory "$PWD"
+          for suite in host-tests/*/run.sh; do bash "$suite"; done
