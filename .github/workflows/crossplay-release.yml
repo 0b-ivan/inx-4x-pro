@@ -1,9 +1,10 @@
-# Baut und veröffentlicht ein Release. Zwei Wege führen hierher:
+# Baut ein Release; veröffentlicht wird in crossplay-publish.yml. Zwei Wege
+# führen hierher:
 #
-#   - Merge auf main: crossplay-ci.yml ruft diesen Workflow auf, wenn Build und
-#     Tests grün sind. scripts_local/release_plan.py entscheidet, ob sich die
-#     Firmware geändert hat, und bestimmt Version und Release-Notes. Der Tag
-#     entsteht beim Veröffentlichen.
+#   - Merge auf main: crossplay-ci.yml ruft diesen Workflow parallel zu Build
+#     und Tests auf. scripts_local/release_plan.py entscheidet, ob sich die
+#     Firmware geändert hat, und bestimmt Version und Release-Notes.
+#     Veröffentlicht wird erst, wenn alle Jobs grün sind; dabei entsteht der Tag.
 #   - Von Hand gepushter Tag (Vorabversionen): der Tag muss zu [crossplay]
 #     version passen und docs/release-notes.md den Abschnitt dazu haben.
 #
@@ -19,12 +20,15 @@ on:
     tags:
       - "v*"
   workflow_call:
+    outputs:
+      release:
+        value: ${{ jobs.plan.outputs.release }}
+      tag:
+        value: ${{ jobs.plan.outputs.tag }}
 
 permissions:
-  contents: write
+  contents: read
 
-# Nie abbrechen: ein halb veröffentlichtes Release wäre schlimmer als ein
-# wartender Lauf.
 concurrency:
   group: crossplay-release-${{ github.ref }}
   cancel-in-progress: false
@@ -51,7 +55,7 @@ jobs:
             python3 scripts_local/release_plan.py | tee -a "$GITHUB_STEP_SUMMARY"
           fi
 
-  release:
+  build:
     needs: plan
     if: needs.plan.outputs.release == 'true'
     runs-on: ubuntu-24.04
@@ -132,32 +136,28 @@ jobs:
           done
           exit $fail
 
-      # Während des Builds kann jemand denselben Tag von Hand gesetzt haben.
-      - name: Die Version ist noch frei
-        if: github.ref_type != 'tag'
+      - name: Release-Notes beilegen
         run: |
-          if [ -n "$(git ls-remote --tags origin "refs/tags/$TAG")" ]; then
-            echo "::error::Tag $TAG existiert bereits, es wird nichts überschrieben"
-            exit 1
-          fi
+          mkdir -p notes
+          cp docs/release-notes.md notes/
 
-      - name: Publish
-        uses: softprops/action-gh-release@v2
+      - name: Upload release artefacts
+        uses: actions/upload-artifact@v6
         with:
-          tag_name: ${{ env.TAG }}
-          target_commitish: ${{ github.sha }}
-          files: dist/*
-          generate_release_notes: false
-          prerelease: ${{ contains(env.TAG, '-') }}
-          body_path: docs/release-notes.md
+          name: release-${{ env.TAG }}
+          path: |
+            dist/
+            notes/
+          if-no-files-found: error
+          retention-days: 7
 
-      - name: Tell the board a release went out
-        if: vars.SUPABASE_URL != '' && vars.SUPABASE_ANON_KEY != ''
-        env:
-          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
-        run: |
-          curl -sS -o /dev/null -w "events: %{http_code}\n" -X POST "$SUPABASE_URL/rest/v1/events" \
-            -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
-            -H "Content-Type: application/json" -H "Prefer: return=minimal" \
-            -d "{\"service\":\"release\",\"event\":\"release\",\"version\":\"${TAG#v}\",\"props\":{\"tag\":\"$TAG\"}}" || true
+  # Von Hand gepushte Tags haben keine CI davor und veröffentlichen direkt. Bei
+  # einem Merge auf main übernimmt das crossplay-ci.yml.
+  publish:
+    needs: [plan, build]
+    if: github.ref_type == 'tag'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/crossplay-publish.yml
+    with:
+      tag: ${{ needs.plan.outputs.tag }}
