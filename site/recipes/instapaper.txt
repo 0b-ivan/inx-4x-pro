@@ -16,5 +16,5 @@
 # (LANCZOS), the same as every other shot on the page.
 #
 # The whole stack, including a real pairing handshake and a real sync, is
-# server/read-bridge/tests/sim_stack.sh. That one needs no account either: it
+# das frühere tests/sim_stack.sh der Python-Bridge. That one needs no account either: it
 # runs the fake Instapaper.
