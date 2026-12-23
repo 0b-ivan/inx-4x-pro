@@ -45,7 +45,8 @@ import re
 import sys
 
 # Task name, the stack it asks for, where that number is written, the entry
-# function, and the signature of any virtual call the entry makes.
+# function, and the signature (or signatures) of the virtual calls the task
+# makes.
 #
 # That last field is the difference between this script working and merely
 # appearing to. renderTaskLoop reaches an activity through
@@ -64,6 +65,26 @@ TASKS = [
         "ActivityManager::renderTaskLoop",
         "::render(RenderLock&&)",
     ),
+    # Der Arduino-Loop-Task: setup() und jedes loop(), onEnter() und onExit()
+    # einer Activity. Die Größe ist die Voreinstellung des Arduino-Cores; wer
+    # sie mit SET_LOOP_TASK_STACK_SIZE ändert, muss sie hier mitziehen.
+    #
+    # Die virtuellen Aufrufe werden auf den tiefsten direkten Pfad aufgeschlagen.
+    # Das schätzt eher zu hoch als zu niedrig.
+    (
+        "loopTask",
+        8192,
+        "Arduino-Core, CONFIG_ARDUINO_LOOP_STACK_SIZE",
+        "loopTask(",
+        ("::loop()", "::onEnter()", "::onExit()"),
+    ),
+    (
+        "TarotDl",
+        12288,
+        "src/apps_local/tarot/TarotDownloadActivity.cpp",
+        "TarotDownloadActivity::taskEntry",
+        None,
+    ),
     (
         "fi_input",
         4096,
@@ -71,6 +92,9 @@ TASKS = [
         "asyncTaskTrampoline",
         None,
     ),
+    # "ble-conn" (BleKeyboardHost) is absent for the same reason as audio_play
+    # below: the library is not in lib_deps.
+    #
     # AudioManager's "audio_play" task is deliberately absent. The SDK creates
     # one, but FREEINK_CAP_AUDIO is (MURPHY || M5) and AudioManager is not in
     # this firmware's lib_deps, so on an Xteink the task does not exist: no
@@ -117,9 +141,12 @@ def load(build_dir):
     return frames, calls, pretty, len(files)
 
 
-def deepest(root, frames, calls):
-    """Heaviest path from root. Returns (bytes, path, hit_cycle)."""
-    best = {}
+def deepest(root, frames, calls, best):
+    """Heaviest path from root. Returns (bytes, path, hit_cycle).
+
+    `best` is shared between calls: it only holds cycle-free answers, which do
+    not depend on the caller, and hundreds of overrides share most of the graph.
+    """
 
     def walk(fn, on_stack):
         if fn in on_stack:
@@ -198,6 +225,7 @@ def main():
     )
 
     failed = False
+    memo = {}
     for task, budget_spec, where, entry, fanout in TASKS:
         budget, budget_src = budget_of(budget_spec)
         if budget is None:
@@ -214,13 +242,20 @@ def main():
             print(f"  !! {task:<24} entry {entry!r} not in the graph, so NOT checked")
             failed = True
             continue
-        used, path, cycle = deepest(found[0], frames, calls)
+        used, path, cycle = deepest(found[0], frames, calls, memo)
 
         if fanout:
-            impls = match(fanout, pretty, frames)
+            signatures = (fanout,) if isinstance(fanout, str) else fanout
+            impls = []
+            for signature in signatures:
+                hits = match(signature, pretty, frames)
+                if not hits:
+                    print(f"  !! {task:<24} no override of {signature!r} in the graph")
+                    failed = True
+                impls += hits
             worst, worst_path = 0, []
             for impl in impls:
-                depth, trail, looped = deepest(impl, frames, calls)
+                depth, trail, looped = deepest(impl, frames, calls, memo)
                 cycle = cycle or looped
                 if depth > worst:
                     worst, worst_path = depth, trail
