@@ -1,5 +1,4 @@
 #include <Arduino.h>
-#include <esp_system.h>
 #include <BoardConfig.h>
 #include <Epub.h>
 #include <FontCacheManager.h>
@@ -21,6 +20,7 @@
 #include <builtinFonts/all.h>
 #include <driver/gpio.h>
 #include <esp_sntp.h>
+#include <esp_system.h>
 #include <soc/soc_caps.h>
 
 #include <cstring>
@@ -356,7 +356,14 @@ void setup() {
   // enumeration before we touch the CDC state — otherwise cold boot races
   // and the host has to be physically replugged for logs to flow. Warm reboot
   // worked without the delay because USB was already enumerated.
+  // Beim Aufwachen aus dem Deep Sleep entfällt die Wartezeit: sie würde jedes
+  // Aufwecken bremsen. Hängt dann ein Rechner per USB dran, muss er für Logs
+  // ggf. neu verbunden werden.
+#if !defined(SIMULATOR) && !CROSSPOINT_DEV_SERIAL_BRIDGE
+  if (esp_reset_reason() != ESP_RST_DEEPSLEEP) delay(250);
+#else
   delay(250);
+#endif
   Serial.begin(115200);
 #if LOG_SERIAL_HAS_TX_TIMEOUT
   logSerial.setTxTimeoutMs(1);  // This is a load-bearing 1. Do not modify.
@@ -634,6 +641,8 @@ void setup() {
     gpio.update();
   }
 
+  LOG_INF("BOOT", "setup() fertig nach %lu ms", millis());
+
   // Last, and non-blocking: storage is mounted by now (the setting and the
   // credentials are both files on the card) and boot must not wait on an AP.
   devmode::begin();
@@ -837,8 +846,7 @@ void loop() {
   if (!gpio.isPressed(HalGPIO::BTN_POWER)) powerReleasedSinceWake = true;
 
   if (SETTINGS.longPwrBtnShutdown && powerReleasedSinceWake && millis() >= allowSleepAt &&
-      gpio.isPressed(HalGPIO::BTN_POWER) &&
-      gpio.getPowerButtonHeldTime() > SETTINGS.getPowerButtonDuration()) {
+      gpio.isPressed(HalGPIO::BTN_POWER) && gpio.getPowerButtonHeldTime() > SETTINGS.getPowerButtonDuration()) {
     // If the screenshot combination is potentially being pressed, don't sleep
     if (gpio.isPressed(HalGPIO::BTN_DOWN)) {
       return;
