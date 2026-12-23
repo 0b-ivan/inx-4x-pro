@@ -1,8 +1,7 @@
 # Cards Against Whatever – Übersetzungspipeline (Milestone 2, getrennte Spur)
 
 Dieser Arbeitsbereich berührt ausschließlich tools_local/cardparty_l10n/,
-docs/apps/cardparty-localization.md und die beiden dedizierten GitHub-Actions
-Workflows. Claude kann die Firmware im selben Draft-PR #47 entwickeln.
+docs/apps/cardparty-localization.md .
 Keine Karten aus CAH oder fremde proprietäre Decks werden übernommen.
 
 ## Konzept
@@ -32,31 +31,16 @@ Keine Karten aus CAH oder fremde proprietäre Decks werden übernommen.
       --source tools_local/cardparty_l10n/examples/cards-en.jsonl \
       --drafts /tmp/caw-de-proposals.jsonl
 
-QA workflow: .github/workflows/cardparty-translation-qa.yml.
+QA läuft in host-tests/cardparty/run.sh (Teil des CI-Jobs "host tests").
 Die 20 englischen Originalkarten in examples/ wurden neu für dieses
 Pilotvorhaben verfasst. Lizenzangaben fremder Quellen nicht ungeprüft
 übernehmen. Aktuell sind CC0-1.0, CC-BY-4.0 und MIT technisch erlaubt,
 was keinen Rechtsnachweis ersetzt.
 
-## Bezahlter OpenRouter-Pilot (explizit, max. 20 Karten)
+## Bezahlter OpenRouter-Lauf (nur lokal)
 
-Nur ein Push auf feature/cards-against-whatever mit einer Änderung an
-.github/cardparty-translation-trigger.txt löst den Pilot-Workflow aus.
-Dateiinhalt muss GENAU sein:
-
-    TRANSLATE-ORIGINAL-DE-PILOT-20
-
-Der Workflow .github/workflows/cardparty-translation-pilot.yml liest das
-Repository-Secret OPENROUTER_API_KEY und nutzt strukturierte JSON-Antworten
-eines OpenRouter-Modells. Er übersetzt nur die eigenen 20 englischen
-Testkarten, startet niemals automatisch durch normale Firmware-Commits,
-wird nicht periodisch ausgeführt und schreibt weder Code-Commits noch
-Firmware-/Deck-Releases.
-
-Das einzige Ergebnis ist das GitHub-Actions-Artefakt
-cardparty-original-de-unreviewed (2 Tage Aufbewahrung). Bei Fehlern
-wird ein bereits existierendes JSONL-Checkpoint soweit vorhanden
-ebenfalls zur Diagnose hinterlegt. Modelloutputs sind UNREVIEWED.
+Es gibt keinen CI-Workflow dafür. Übersetzt wird lokal mit eigenem
+OPENROUTER_API_KEY (Befehl unten). Modelloutputs sind UNREVIEWED.
 Unterbrochene lokale Läufe können mit derselben --drafts Datei weiter
 übersetzen. Ein späterer Workflow zur Wiederherstellung früherer
 CI-Artefakte ist noch NICHT implementiert.

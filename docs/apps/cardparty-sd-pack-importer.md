@@ -216,11 +216,8 @@ off by default) and `Alles.dat` (Deutsch + Nach Mitternacht, CC BY-NC-SA 2.0,
 
 ## Test coverage
 
-Run Python offline unit suite and host C++ SD loader tests. An isolated
-GitHub Actions workflow, CardParty isolated SD pack QA, runs exactly those
-offline/compiler checks and a full x4pro firmware build. Its branch/path
-filters include importer source and tests, so source-only fixes run QA too.
-It does not restart firmware CrossPlay CI or publish OTA.
+Run the Python offline unit suite and the host C++ SD loader tests
+(host-tests/cardparty/run.sh). CrossPlay CI runs them and builds x4pro.
 
 The offline suite also builds synthetic packages through the CLI, reads them
 with the production C++ loader and independently decodes the real eight-seat
