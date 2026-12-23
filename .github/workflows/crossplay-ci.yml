@@ -1,5 +1,6 @@
-# Build and check every push to main and every pull request. Publishes nothing:
-# releases come only from a version tag (crossplay-release.yml).
+# Build and check every push to main and every pull request. Pull requests
+# publish nothing. A push to main that passes every job goes on to
+# crossplay-release.yml, which releases it if the firmware changed.
 #
 # The release train is X4 Pro-only. Sticky remains a local development target
 # in platformio.ini, but does not gate main or tagged X4 Pro releases.
@@ -20,7 +21,8 @@ permissions:
 
 concurrency:
   group: crossplay-ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Auf main nie abbrechen, sonst trifft der nächste Merge ein laufendes Release.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   firmware:
@@ -213,3 +215,11 @@ jobs:
           name: biscuit-native-previews
           path: .pio/biscuit-native-previews/
           if-no-files-found: ignore
+
+  release:
+    name: release
+    needs: [firmware, simulator, host-tests]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/crossplay-release.yml

@@ -1,9 +1,11 @@
-# Publish a release when a version tag is pushed by hand:
+# Baut und veröffentlicht ein Release. Zwei Wege führen hierher:
 #
-#   git tag vX.Y.Z && git push origin vX.Y.Z
-#
-# The tag must match [crossplay] version, and docs/release-notes.md must have
-# that version's section.
+#   - Merge auf main: crossplay-ci.yml ruft diesen Workflow auf, wenn Build und
+#     Tests grün sind. scripts_local/release_plan.py entscheidet, ob sich die
+#     Firmware geändert hat, und bestimmt Version und Release-Notes. Der Tag
+#     entsteht beim Veröffentlichen.
+#   - Von Hand gepushter Tag (Vorabversionen): der Tag muss zu [crossplay]
+#     version passen und docs/release-notes.md den Abschnitt dazu haben.
 #
 # This release publishes only the X4 Pro images. The x4pro fleet's updater asks
 # for the literal "firmware.bin" (every unit in the field since v1.0.0), and
@@ -16,31 +18,63 @@ on:
   push:
     tags:
       - "v*"
+  workflow_call:
 
 permissions:
   contents: write
 
+# Nie abbrechen: ein halb veröffentlichtes Release wäre schlimmer als ein
+# wartender Lauf.
 concurrency:
   group: crossplay-release-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
-  release:
+  plan:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      release: ${{ steps.plan.outputs.release }}
+      tag: ${{ steps.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Release planen
+        id: plan
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            printf 'release=true\ntag=%s\n' "$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+          else
+            python3 scripts_local/release_plan.py | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+  release:
+    needs: plan
+    if: needs.plan.outputs.release == 'true'
+    runs-on: ubuntu-24.04
+    env:
+      TAG: ${{ needs.plan.outputs.tag }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
+      - name: Version und Release-Notes für den Build setzen
+        if: github.ref_type != 'tag'
+        run: python3 scripts_local/release_plan.py --apply
+
       - name: The tag must be the version being built
         run: |
           VERSION=$(awk '/^\[crossplay\]/{f=1;next} /^\[/{f=0} f && /^version *=/{print $3; exit}' platformio.ini)
-          if [ "${GITHUB_REF_NAME}" != "v${VERSION}" ]; then
-            echo "tag ${GITHUB_REF_NAME} does not match [crossplay] version ${VERSION}" >&2
+          if [ "${TAG}" != "v${VERSION}" ]; then
+            echo "tag ${TAG} does not match [crossplay] version ${VERSION}" >&2
             exit 1
           fi
-          echo "tag ${GITHUB_REF_NAME} matches [crossplay] version ${VERSION}"
+          echo "tag ${TAG} matches [crossplay] version ${VERSION}"
 
       - name: The release notes must be this release's
         run: bash host-tests/release/run.sh
@@ -57,14 +91,14 @@ jobs:
         run: |
           mkdir -p dist
           python -m esptool --chip esp32s3 merge-bin --format raw \
-            -o "dist/crossplay-${GITHUB_REF_NAME}-x4pro-full.bin" \
+            -o "dist/crossplay-${TAG}-x4pro-full.bin" \
             -fm keep -fs keep -ff keep \
             0x0     .pio/build/gh_release_x4pro/bootloader.bin \
             0x8000  .pio/build/gh_release_x4pro/partitions.bin \
             0x10000 .pio/build/gh_release_x4pro/firmware.bin
           cp .pio/build/gh_release_x4pro/firmware.bin dist/firmware.bin
           cp .pio/build/gh_release_x4pro/firmware.elf \
-             "dist/crossplay-${GITHUB_REF_NAME}-x4pro.elf"
+             "dist/crossplay-${TAG}-x4pro.elf"
 
       - name: List artefacts
         run: ls -la dist
@@ -72,7 +106,7 @@ jobs:
       - name: The merged images really are merged
         run: |
           fail=0
-          for full in "dist/crossplay-${GITHUB_REF_NAME}-x4pro-full.bin"; do
+          for full in "dist/crossplay-${TAG}-x4pro-full.bin"; do
             check() {
               got=$(dd if="$full" bs=1 skip=$1 count=2 2>/dev/null | xxd -p)
               if [ "$got" != "$2" ]; then
@@ -88,12 +122,23 @@ jobs:
           done
           exit $fail
 
+      # Während des Builds kann jemand denselben Tag von Hand gesetzt haben.
+      - name: Die Version ist noch frei
+        if: github.ref_type != 'tag'
+        run: |
+          if [ -n "$(git ls-remote --tags origin "refs/tags/$TAG")" ]; then
+            echo "::error::Tag $TAG existiert bereits, es wird nichts überschrieben"
+            exit 1
+          fi
+
       - name: Publish
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.TAG }}
+          target_commitish: ${{ github.sha }}
           files: dist/*
           generate_release_notes: false
-          prerelease: ${{ contains(github.ref_name, '-') }}
+          prerelease: ${{ contains(env.TAG, '-') }}
           body_path: docs/release-notes.md
 
       - name: Tell the board a release went out
@@ -105,4 +150,4 @@ jobs:
           curl -sS -o /dev/null -w "events: %{http_code}\n" -X POST "$SUPABASE_URL/rest/v1/events" \
             -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
             -H "Content-Type: application/json" -H "Prefer: return=minimal" \
-            -d "{\"service\":\"release\",\"event\":\"release\",\"version\":\"${GITHUB_REF_NAME#v}\",\"props\":{\"tag\":\"$GITHUB_REF_NAME\"}}" || true
+            -d "{\"service\":\"release\",\"event\":\"release\",\"version\":\"${TAG#v}\",\"props\":{\"tag\":\"$TAG\"}}" || true
