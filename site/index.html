@@ -1,18 +1,18 @@
 <!doctype html>
-<html lang="en">
+<html lang="de">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CrossPlay</title>
-<meta name="description" content="A fork of CrossPoint for the Xteink X4 Pro and the Seeed reTerminal Sticky. Games, flashcards and comics built for a screen whose talent is holding still, and two devices that find each other with nothing to configure.">
+<meta name="description" content="CrossPlay: Firmware für den Xteink X4 Pro mit Spielen, Lernkarten und Werkzeugen. Im Browser ausprobieren und direkt installieren.">
 <meta property="og:title" content="CrossPlay">
-<meta property="og:description" content="Everything else a still screen is good at. A fork of CrossPoint for the Xteink X4 Pro and the Seeed reTerminal Sticky.">
+<meta property="og:description" content="Firmware für den Xteink X4 Pro: Spiele, Lernkarten und Werkzeuge auf E-Ink.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://inx-4x-pro.mjcn5ngxfq-5f3.workers.dev/">
 <!-- Absolute, or no unfurler resolves it. Stamped by site/set-host.py; the
      placeholder below is what an unstamped deploy looks like. -->
 <meta property="og:image" content="https://inx-4x-pro.mjcn5ngxfq-5f3.workers.dev/assets/shots/og.png">
-<meta property="og:image:alt" content="The CrossPlay wordmark and the line E-ink is good at waiting, beside the device showing its Games shelf.">
+<meta property="og:image:alt" content="Das CrossPlay-Logo neben dem Gerät mit dem Spiele-Menü.">
 <meta property="og:site_name" content="CrossPlay">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -38,7 +38,7 @@
 <meta name="theme-color" content="#111110">
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#main">Zum Inhalt</a>
 
 <!-- Always on screen, top left, the way an OS puts its name there. Whatever
      you have scrolled to, you can still tell what you are looking at. A bar
@@ -59,11 +59,10 @@
     </svg>
     <span>CrossPlay</span>
   </a>
-  <nav class="topnav" aria-label="Sections">
-    <a href="#shelf">The shelf</a>
-    <a href="#nearby">Play nearby</a>
-    <a href="/study/">Anki decks</a>
-    <a href="#get">Install</a>
+  <nav class="topnav" aria-label="Abschnitte">
+    <a href="#shelf">Funktionen</a>
+    <a href="#get">Installieren</a>
+    <a href="/study/">Anki-Decks</a>
     <a class="topnav-out" href="https://github.com/0b-ivan/inx-4x-pro">
       <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" width="15" height="15">
         <path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
@@ -76,22 +75,19 @@
 <header class="hero wrap" id="top">
   <div class="hero-grid">
     <div class="hero-text">
-      <p class="eyebrow">Xteink X4 Pro <span class="eyebrow-sep">&middot;</span> Seeed reTerminal Sticky</p>
-      <h1>E-ink is good at waiting.</h1>
+      <p class="eyebrow">Xteink X4 Pro</p>
+      <h1>E-Ink kann warten.</h1>
       <p class="lede">
-        So is a chess position, a flashcard, a puzzle you are halfway through.
-        The Xteink X4 Pro and the Seeed reTerminal Sticky are cheap e-ink
-        devices, and <a href="https://crosspointreader.com/">CrossPoint</a>
-        already makes them good at reading. CrossPlay is firmware that adds
-        everything else, and lets two of them find each other with nothing to
-        configure.
+        CrossPlay ist Firmware für den Xteink X4 Pro: ein E-Book-Reader mit
+        Spielen, Lernkarten und Werkzeugen. Rechts läuft die echte Firmware im
+        Browser.
       </p>
       <div class="cta-row">
-        <a class="btn primary" href="#shelf">See what is on it</a>
-        <a class="btn" href="#get">Install it</a>
+        <a class="btn primary" href="#get">Installieren</a>
+        <a class="btn" href="#shelf">Was drauf ist</a>
       </div>
       <p class="hero-meta">
-        <span>Open firmware</span><span>No app store</span><span>No account</span><span>MIT licensed</span>
+        <span>Quelloffen</span><span>Kein Konto</span><span>MIT-Lizenz</span><span>Kein Support</span>
       </p>
     </div>
 
@@ -101,27 +97,27 @@
          and the two find each other over PLAY NEARBY exactly as two devices on
          a table would. -->
     <div class="device-stage" id="stage">
-      <div class="players" id="players" role="group" aria-label="How many devices">
-        <button type="button" data-players="1" aria-pressed="true">1 player</button>
-        <button type="button" data-players="2" aria-pressed="false">2 players</button>
+      <div class="players" id="players" role="group" aria-label="Anzahl Geräte">
+        <button type="button" data-players="1" aria-pressed="true">1 Spieler</button>
+        <button type="button" data-players="2" aria-pressed="false">2 Spieler</button>
       </div>
       <p class="players-hint" id="playersHint" hidden>
-        On each one: <b>Games</b>, then <b>Chess</b>, then <b>Play nearby</b>. They
-        find each other from there.
+        Auf beiden: <b>Games</b>, dann <b>Chess</b>, dann <b>Play nearby</b>. Ab da
+        finden sie sich selbst.
       </p>
       <div class="device-row" id="deviceRow">
         <div class="device">
           <button class="device-screen" type="button"
-                  aria-label="Start the device and run it here in the page">
+                  aria-label="Gerät hier auf der Seite starten">
             <!-- This is the frame the firmware actually paints first, not a
                  nicer screen from further in. The poster is swapped for the
                  live canvas on the first real frame, so any other picture here
                  makes the panel jump the moment it boots -- and the two-player
                  hint above already tells you to start from Games in this menu. -->
             <img class="shot" src="assets/shots/home.png" width="480" height="800"
-                 alt="The device Home screen, which is where the firmware starts: the cover of Alice's Adventures in Wonderland at the top, then menu rows reading Browse Files, Recent Books, File Transfer, Settings, Games and Apps.">
+                 alt="Startbildschirm des Geräts: oben ein Buchcover, darunter die Menüs für Dateien, Bücher, Übertragung, Einstellungen, Games und Apps.">
           </button>
-          <p class="device-hint">Click the screen to try it</p>
+          <p class="device-hint">Zum Ausprobieren auf den Bildschirm klicken</p>
           <!-- The device has two buttons: the side page keys. There is no OK,
                left or right, and no Back either -- back is a swipe in from the
                left edge of the screen. The first control here performs that
@@ -133,14 +129,14 @@
                reason this control has to exist at all. -->
           <div class="device-keys" hidden>
             <button type="button" data-key="swipeback"
-                    title="Swipes in from the left edge, which is how this device goes back. It has no Back button.">&larr; Swipe back</button>
-            <button type="button" data-key="up" aria-label="Previous page">&uarr; Page</button>
-            <button type="button" data-key="down" aria-label="Next page">&darr; Page</button>
+                    title="Wischt vom linken Rand herein. So geht das Gerät zurück, es hat keine Zurück-Taste.">&larr; Zurückwischen</button>
+            <button type="button" data-key="up" aria-label="Vorherige Seite">&uarr; Seite</button>
+            <button type="button" data-key="down" aria-label="Nächste Seite">&darr; Seite</button>
             <!-- Only ever visible in the phone's full-screen mode, where the
                  page around the device is gone and there is otherwise no way
                  out. Lives in this row rather than floating over the panel so
                  it can never sit on top of something you are trying to tap. -->
-            <button type="button" data-key="close" class="device-close">Done</button>
+            <button type="button" data-key="close" class="device-close">Fertig</button>
           </div>
         </div>
       </div>
@@ -150,410 +146,112 @@
 
 <main id="main">
 
-<!-- ===================================================================== -->
-<div class="band" id="shelf"><h2>The shelf</h2><span class="band-note">fig 1 · one vocabulary</span></div>
+<div class="band" id="shelf"><h2>Was drauf ist</h2></div>
 <div class="band-rule"></div>
 
 <section class="wrap">
-  <div class="prose">
-    <p class="eyebrow">What a still screen is good at</p>
-    <p class="hed">Reading was never the whole of it.</p>
-    <p>
-      E-ink holds a page at no power for as long as you need it. So does a chess
-      position, a flashcard, a Tarot draw, a logic grid, an article you saved to finish. The
-      screen puts up a situation, you think, you decide. A panel that cannot
-      animate is the right one for that, and so far it has been spent on books.
-    </p>
-    <p>
-      <strong>Under development:</strong> <a href="https://github.com/0b-ivan/inx-4x-pro/pull/47">Cards Whatever</a>,
-      an X4-hosted local card-party game with smartphone players and Rando Cardrissian.
-      It will join the gallery after a genuine device screenshot and hardware acceptance.
-    </p>
-  </div>
-
   <div class="shelf">
-
     <article class="card">
-      <div class="shot-wrap"><img class="shot" src="assets/shots/chess.png" width="480" height="800" loading="lazy" decoding="async" alt="A chess board a few moves in, knight and pawns developed, with the move list below and a BLACK TO MOVE status bar."></div>
-      <span class="tag">Game · plays nearby</span>
+      <div class="shot-wrap"><img class="shot" src="assets/shots/chess.png" width="480" height="800" loading="lazy" decoding="async" alt="Schachbrett nach ein paar Zügen."></div>
+      <span class="tag">Spiel</span>
       <h3>Chess</h3>
-      <p>A full engine on the device, or a board between two of them. Pick up exactly where the position was left.</p>
+      <p>Gegen das Gerät oder gegen ein zweites Gerät daneben.</p>
     </article>
-
     <article class="card">
-      <div class="shot-wrap"><img class="shot" src="assets/shots/connections.png" width="480" height="800" loading="lazy" decoding="async" alt="A Connections board part-solved: two solid black bands read HOUSE STYLES with CAPE COD, MISSION, RANCH, TUDOR and JEANS BRANDS with DIESEL, GAP, LUCKY, WRANGLER. Eight word tiles remain below, with STEER selected, and all four mistake dots still unused."></div>
-      <span class="tag">Game · daily</span>
-      <h3>Connections</h3>
-      <p>The daily word grid, set in a serif of its own, with an archive of past boards for when today's is done.</p>
-    </article>
-
-    <article class="card">
-      <div class="shot-wrap"><img class="shot" src="assets/shots/dd.png" width="480" height="800" loading="lazy" decoding="async" alt="A D&amp;Diagrams nonogram called THE TOMB OF THE SUMMER, most of the way solved: black wall cells form corridors around white floor, birds and a treasure gem sit in rooms, and the row and column clue numbers that are already satisfied are shown inverted."></div>
-      <span class="tag">Game · 64 puzzles</span>
-      <h3>D&amp;Diagrams</h3>
-      <p>A nonogram whose clues are a dungeon. 64 of them, plus a tutorial that is a lesson rather than a level.</p>
-    </article>
-
-    <article class="card">
-      <div class="shot-wrap"><img class="shot" src="assets/shots/murdle.png" width="480" height="800" loading="lazy" decoding="async" alt="A Murdle deduction grid partway through a case: dashes mark eliminated pairings and filled squares mark confirmed ones across the suspect, weapon, place and motive blocks. A key at the foot reads F=FELIX, G=GRETA, U=UMA, K=KARL and so on, above an ACCUSE button."></div>
-      <span class="tag">Game · generated</span>
-      <h3>Murdle</h3>
-      <p>A logic grid you can always finish from the clues alone. Every case is built through the solver, so you never have to guess.</p>
-    </article>
-
-    <article class="card">
-      <div class="shot-wrap"><img class="shot" src="assets/shots/seasalt.png" width="480" height="800" loading="lazy" decoding="async" alt="A Sea Salt &amp; Paper hand of ten cards, each showing its colour mark, what its group currently scores, its face, its name and how many exist in the deck. The deck and two discard piles sit above, a selected crab is ringed, and a dashed line reads PAIRS WITH ANOTHER CRAB, THE PAIR DIGS ANY CARD OUT OF A PILE."></div>
-      <span class="tag">Game &middot; plays nearby</span>
-      <h3>Sea Salt</h3>
-      <p>Collect duos and bet on the round&rsquo;s end. Tap any card and it tells you what it does, so nobody has to remember fourteen rules.</p>
-    </article>
-
-    <article class="card">
-      <div class="shot-wrap"><img class="shot" src="assets/shots/yahtzee.png" width="480" height="800" loading="lazy" decoding="async" alt="A Yahtzee turn in progress: five dice above a scorecard listing all thirteen boxes for both players, the score each box would take pencilled into the empty ones, a bonus line reading 63 MORE, and a capsule reading ROLL AGAIN, 2 LEFT."></div>
-      <span class="tag">Game · plays nearby</span>
-      <h3>Yahtzee</h3>
-      <p>Every box shows what it would score before you commit to it. Including the Joker rules, which most versions quietly drop.</p>
-    </article>
-
-    <article class="card">
-      <div class="shot-wrap"><img class="shot" src="assets/shots/connectfour.png" width="480" height="800" loading="lazy" decoding="async" alt="A Connect Four board part-way through a game: a dithered slab with forty-two holes, outlined and solid discs stacked in the columns, a row of waiting discs above marking every column that will still take one, and each player's remaining discs counted below -- 18 beside a row of solid dots, 18 beside outlined ones -- above a status bar reading YOUR DROP."></div>
-      <span class="tag">Game · plays nearby</span>
-      <h3>Connect Four</h3>
-      <p>Seven columns, one tap each, four in a line to win. The opponent looks seven moves ahead and will not hand you the game.</p>
-    </article>
-
-    <article class="card">
-      <div class="shot-wrap"><img class="shot" src="assets/shots/checkers.png" width="480" height="800" loading="lazy" decoding="async" alt="A game of Checkers a few moves in: dark's men advanced across the dithered squares, corner marks singling out every light piece with a legal move, and two labelled strips under the board -- THEM with twelve solid discs, YOU with twelve outlined -- above a status bar reading YOUR MOVE."></div>
-      <span class="tag">Game · plays nearby</span>
-      <h3>Checkers</h3>
-      <p>English draughts, where taking is compulsory. The board marks every piece that can move, so the rule shows itself instead of leaving you tapping men that will not lift.</p>
-    </article>
-
-    <article class="card wide">
-      <div class="shot-wrap"><img class="shot" src="assets/shots/forehead.png" width="800" height="480" loading="lazy" decoding="async" alt="A round of FOREHEAD in landscape: the word PORCUPINE across the middle of the panel in very large letters, a black bar along the top edge reading PASS and another along the bottom reading GOT IT, and under the top bar an eight-segment timer bar with four segments filled and four still outlined. A small 5 in the corner is the score so far."></div>
-      <span class="tag">Game · party</span>
-      <h3>Forehead</h3>
-      <p>Hold it against your head, screen out, and everyone else shouts clues. The bottom key is got it, the top key gives up, and the two page keys are the only controls because you cannot see the screen. Seventeen word lists, 2722 of them.</p>
-    </article>
-
-    <article class="card">
-      <div class="shot-wrap"><img class="shot" src="assets/shots/trivia.png" width="480" height="800" loading="lazy" decoding="async" alt="A revealed TRIVIA question in portrait: a black bar across the top reading TRIVIA on the left and ANSWER on the right, five small difficulty pips below it with the first filled, then the clue set large in a reading serif across four centred lines -- the letter in Hawthorne&#39;s The Scarlet Letter was this one, initially standing for the wearer&#39;s perceived sin. Under a hairline near the foot sits the answer, a single large A, and along the bottom a wide black NEXT button beside a narrower outlined FLAG."></div>
-      <span class="tag">Game &middot; party</span>
-      <h3>Trivia</h3>
-      <p>Fifty thousand questions off forty-two years of Jeopardy. One goes on the panel and nothing else: read it out, let the table argue, turn it over. Solo play is scored.</p>
-    </article>
-
-    <article class="card">
-      <div class="shot-wrap"><img class="shot" src="assets/shots/wavelength.png" width="480" height="800" loading="lazy" decoding="async" alt="A round of WAVELENGTH in portrait: the words POINTY ANIMAL across the top and ROUND ANIMAL across the bottom, and between them a vertical strip of twenty rungs with every fifth one longer and numbered 20, 15, 10 and 5. A heavy black bar lies across the strip just below 15, and to its right a very large 12 is labelled YOUR GUESS, with TAP ABOVE OR BELOW under a rule beneath it. A black bar along the bottom edge reads HOLD TO LOCK."></div>
-      <span class="tag">Game · party</span>
-      <h3>Wavelength</h3>
-      <p>One of you sees a hidden number on the strip and says a single clue that sits exactly there. Everyone else argues and moves the marker, then calls which side they missed on. The device lies flat and anyone can touch it, because the board belongs to the table and only the target is secret.</p>
-    </article>
-
-    <article class="card">
-      <div class="shot-wrap"><img class="shot" src="assets/shots/knucklebones.png" width="480" height="800" loading="lazy" decoding="async" alt="A Knucklebones match in progress: two three-by-three grids of dice facing each other, the opponent's on a dotted grey ground above with column scores of 2 and 1 beneath it, the player's below with corner brackets marking the three columns a die can go in and a 6 already banked. Between them sits the die just rolled, showing a three, flanked by the named totals THEM 3 and YOU 6. A black bar along the bottom reads YOUR ROLL."></div>
-      <span class="tag">Game · plays nearby</span>
-      <h3>Knucklebones</h3>
-      <p>Roll a die, drop it in a column. Matching dice multiply, and every die you place destroys its twins in the column facing it.</p>
-    </article>
-
-    <article class="card">
-      <div class="shot-wrap"><img class="shot" src="assets/shots/minesweeper.png" width="480" height="800" loading="lazy" decoding="async" alt="A Minesweeper board part way through: an eight-by-ten field running the full width of the panel, bounded by black bars above and below, dug cells white with counts of one and two, undug cells a dotted grey. Below the field a line reads 10 OF 10 beside a flag mark, and a DIG button says what a tap will do."></div>
-      <span class="tag">Game</span>
-      <h3>Minesweeper</h3>
-      <p>Tap to dig, hold to flag. Your first dig is always safe and always opens a space, because the mines are laid after it.</p>
-    </article>
-
-    <article class="card">
-      <div class="shot-wrap"><img class="shot" src="assets/shots/sudoku.png" width="480" height="800" loading="lazy" decoding="async" alt="An Easy Sudoku just dealt: a nine-by-nine grid whose twenty-eight given digits sit on dithered grey squares and whose empty cells are white, box borders drawn heavier than cell borders, and the cursor's corner brackets on one given. Below the grid a three-by-three number pad with 1 selected, and beside it 53 LEFT, an UNDO button and a HINT button."></div>
-      <span class="tag">Game</span>
+      <div class="shot-wrap"><img class="shot" src="assets/shots/sudoku.png" width="480" height="800" loading="lazy" decoding="async" alt="Sudoku-Raster mit Zahlenfeld."></div>
+      <span class="tag">Spiel</span>
       <h3>Sudoku</h3>
-      <p>Four difficulties, and the difficulty is measured rather than guessed: every puzzle is graded by the techniques a human needs to finish it, so Hard is hard for the same reason you would say so.</p>
+      <p>Vier Stufen, Schwierigkeit anhand der nötigen Lösungstechniken.</p>
     </article>
-
     <article class="card">
-      <div class="shot-wrap"><img class="shot" src="assets/shots/toybattle.png" width="480" height="800" loading="lazy" decoding="async" alt="A Toy Battle board at the start of a game: fifteen bases drawn as grey rounded squares joined by black paths, an H.Q. marked H at the bottom and E at the top, four bases wearing a small badge to mark a special rule. Small black dots between the paths are the medals each enclosed region pays. Below the board a rack holds the three troops you were dealt, and a DRAW 2 button sits beside both players' counts."></div>
-      <span class="tag">Game &middot; plays nearby</span>
-      <h3>Toy Battle</h3>
-      <p>Nine boards of bases joined by paths. Hold the ones that fence a region and it pays you its medals, but every troop has to trace back to your H.Q. Solo or against someone opposite you.</p>
-    </article>
-
-    <article class="card">
-      <div class="shot-wrap"><img class="shot" src="assets/shots/jaipur.png" width="480" height="800" loading="lazy" decoding="async" alt="A Jaipur hand in progress: a line reading THEY TOOK A SILVER above the score SEALS 0-0, YOU 5, THEM 0, DECK 34. The market shows five goods, the token rows their values, and the player holds a diamond and five camels against their opponent's six cards."></div>
-      <span class="tag">Game · plays nearby</span>
-      <h3>Jaipur</h3>
-      <p>The two-player trading game, against an opponent that only ever sees what you see, or against someone sitting opposite you.</p>
-    </article>
-
-    <article class="card">
-      <div class="shot-wrap"><img class="shot" src="assets/shots/battleship.png" width="480" height="800" loading="lazy" decoding="async" alt="A Battleship game in progress: a line reading THEY MISSED AT H9, the opponent's grid marked with five misses and one solid hit, your own fleet on a small map below showing where they have fired, and a TAP A TARGET prompt."></div>
-      <span class="tag">Game · plays nearby</span>
-      <h3>Battleship</h3>
-      <p>Lay out a fleet, then hunt someone else's. The game PLAY NEARBY was built for, and the reason the layer exists.</p>
-    </article>
-
-    <article class="card">
-      <div class="shot-wrap"><img class="shot" src="assets/shots/insider.png" width="480" height="800" loading="lazy" decoding="async" alt="An Insider role handed to one player: a header reading PASS IT ON, 1 OF 8, a scroll icon, the role MASTER, the line THE WORD IS BUFFALO, the instruction ANSWER YES OR NO. NOTHING ELSE, and a PASS TO PLAYER 2 button."></div>
-      <span class="tag">Game · one device, a table</span>
-      <h3>Insider</h3>
-      <p>A party game for up to eight people and a single device that goes round the table. No second device needed, and no phones.</p>
-    </article>
-
-    <article class="card wide">
-      <div class="shot-wrap"><img class="shot" src="assets/shots/solitaire.png" width="800" height="480" loading="lazy" decoding="async" alt="A Klondike game in progress in landscape: the ace of spades has gone up to a foundation, the waste pile shows the five and ten of clubs and the queen of clubs, seven tableau columns hold face-down and face-up cards, and one column is outlined as selected."></div>
-      <span class="tag">Game · landscape</span>
-      <h3>Solitaire</h3>
-      <p>Klondike, turned sideways because that is the shape of a tableau. Your last sixteen deals are drawn from your own record.</p>
-    </article>
-
-    <article class="card">
-      <div class="shot-wrap"><img class="shot" src="assets/shots/study.png" width="480" height="800" loading="lazy" decoding="async" alt="A Study flashcard with the answer shown: the character 了, its pinyin le, the meaning &quot;indicates a completed or finished action&quot;, an example sentence with translation, a line reading SEEN 6 LAPSED 0 NOW 21d, and four grading buttons -- AGAIN 10m, HARD 1.3mo, GOOD 2.5mo, EASY 6.2mo."></div>
-      <span class="tag">App · spaced repetition</span>
+      <div class="shot-wrap"><img class="shot" src="assets/shots/study.png" width="480" height="800" loading="lazy" decoding="async" alt="Lernkarte mit aufgedeckter Antwort."></div>
+      <span class="tag">App</span>
       <h3>Study</h3>
-      <p>Your own Anki decks with the FSRS scheduler, offline. Reviews you do here go back into Anki afterwards, through the same page that put the deck on the card. <a href="/study/">Put your deck on it &rsaquo;</a></p>
+      <p>Eigene Anki-Decks offline mit FSRS. <a href="/study/">Deck aufs Gerät bringen &rsaquo;</a></p>
     </article>
-
-    <article class="card">
-      <div class="shot-wrap"><img class="shot" src="assets/shots/hackernews.png" width="480" height="800" loading="lazy" decoding="async" alt="The Hacker News front page on the device: story titles set in a reading serif with point scores beside them, the first row inverted as the selection."></div>
-      <span class="tag">App · reads the web</span>
-      <h3>Hacker News</h3>
-      <p>The front page in a reading serif, with articles pulled down and kept on the card so a saved one is still there with the radio off.</p>
-    </article>
-
-    <article class="card">
-      <div class="shot-wrap"><img class="shot" src="assets/shots/xkcd.png" width="480" height="800" loading="lazy" decoding="async" alt="An xkcd comic rendered on the device in one-bit black and white, captioned #3281 Antiques Roadshow."></div>
-      <span class="tag">App · the whole archive</span>
-      <h3>xkcd</h3>
-      <p>The archive packed onto the SD card and drawn one to one, with new strips fetched as they land. A comic is line art, which is exactly what this panel is best at.</p>
-    </article>
-
-    <article class="card">
-      <div class="shot-wrap"><img class="shot" src="assets/shots/getbooks.png" width="480" height="800" loading="lazy" decoding="async" alt="The Get Books catalog browser showing Project Gutenberg's Popular list on the device: Pride and Prejudice selected at the top on a dithered band, then Moby Dick; Or, The Whale, Crime and Punishment, The Odyssey, The Secret of Chimneys, A Room with a View, The Mysteries of Udolpho, Romeo and Juliet, The Adventures of Sherlock Holmes and Carmen, each with a folder mark and a chevron, and a scrollbar down the right edge."></div>
-      <span class="tag">App · books over Wi-Fi</span>
-      <h3>Get Books</h3>
-      <p>Any OPDS catalog, browsed and downloaded on the device with no computer in the middle. Two are set up already: Project Gutenberg, which you browse, and a search-only one that opens straight on the keyboard. Anything else that speaks OPDS is a URL away.</p>
-    </article>
-
-    <article class="card">
-      <div class="shot-wrap"><img class="shot" src="assets/shots/instapaper.png" width="480" height="800" loading="lazy" decoding="async" alt="The Instapaper queue on the device: four saved articles, each with its title on one line and its reading time and source below -- Notes on building a compiler at 8 min from jamiebrandon.net selected on a black band, then The case for reading on paper at 4 min from newyorker.com marked DONE, The long slow death of the RSS reader at 14 min from arstechnica.com marked 42 per cent, and How the ESP32-S3 draws to an e-ink panel at 6 min from hackaday.com. A SYNC button sits across the bottom."></div>
-      <span class="tag">App &middot; read later</span>
-      <h3>Instapaper</h3>
-      <p>Your unread queue, as text on the card, so it reads with the radio off. Where you got to syncs back, and ARCHIVE puts an article away everywhere. It cannot delete anything: that endpoint is not wired up at all.</p>
-    </article>
-
-  </div>
-
-  <p class="shelf-hint">Also on the Apps shelf: <strong>Authenticator</strong>, for multiple offline TOTP accounts; <strong>WiFi Scanner</strong>, a passive 2.4&nbsp;GHz surveyor with a signal meter and channel analyser.</p>
-  <p class="shelf-hint">Also on the Apps shelf: <strong>Authenticator</strong>, for multiple offline TOTP accounts; <strong>Wifi Scanner</strong>, passive 2.4&nbsp;GHz surveyor with signal history and channel spectrum; <strong>Probe Sniffer</strong>, <strong>Crowd Density</strong>, <strong>Deauth Detector</strong>, <strong>Packet Monitor</strong>, <strong>Network Monitor</strong>, <strong>Net Change</strong>, <strong>Dev Fingerprint</strong>, <strong>AP History</strong>, <strong>Wardriving</strong>, <strong>Wifi Heatmap</strong>, <strong>Triangulation</strong>, <strong>Vendor OUI</strong>, <strong>Wifi Creds QR</strong>, <strong>Tracker Detect</strong>, <strong>Perimeter Watch</strong>, <strong>Cred Viewer</strong>, <strong>Barcode Gen</strong>, <strong>Key Copier</strong> — passive WiFi/BLE recon and utility tools.</p>
-  <p class="shelf-hint">Also on the Apps shelf: <strong>Authenticator</strong>, for multiple offline TOTP accounts; <strong>Wifi Scanner</strong>, passive 2.4&nbsp;GHz surveyor with signal history and channel spectrum; <strong>Probe Sniffer</strong>, <strong>Crowd Density</strong>, <strong>Deauth Detector</strong>, <strong>Packet Monitor</strong>, <strong>Network Monitor</strong>, <strong>Net Change</strong>, <strong>Dev Fingerprint</strong>, <strong>AP History</strong>, <strong>Wardriving</strong>, <strong>Wifi Heatmap</strong>, <strong>Triangulation</strong>, <strong>Vendor OUI</strong>, <strong>Wifi Creds QR</strong>, <strong>Tracker Detect</strong>, <strong>Perimeter Watch</strong>, <strong>Cred Viewer</strong>, <strong>Barcode Gen</strong>, <strong>Key Copier</strong> — passive WiFi/BLE recon and utility tools; <strong>Beacon Flood</strong>, <strong>AP Cloner</strong>, <strong>BLE Spam</strong>, <strong>Captive Portal</strong>, <strong>WiFi Deauth</strong>, <strong>Fire</strong>, <strong>SSID Channel</strong>, <strong>AirTag Spoof</strong>, <strong>BLE Beacon</strong>, <strong>BLE Keyboard</strong>, <strong>USB HID</strong>, <strong>Dead Drop</strong>, <strong>Mesh Chat</strong>, <strong>Bulletin Board</strong> — active WiFi/BLE offense and covert comms tools.</p>
-  <p class="shelf-hint">Also on the Apps shelf: <strong>Authenticator</strong>, for multiple offline TOTP accounts; <strong>Wifi Scanner</strong>, passive 2.4&nbsp;GHz surveyor with signal history and channel spectrum; <strong>Probe Sniffer</strong>, <strong>Crowd Density</strong>, <strong>Deauth Detector</strong>, <strong>Packet Monitor</strong>, <strong>Network Monitor</strong>, <strong>Net Change</strong>, <strong>Dev Fingerprint</strong>, <strong>AP History</strong>, <strong>Wardriving</strong>, <strong>Wifi Heatmap</strong>, <strong>Triangulation</strong>, <strong>Vendor OUI</strong>, <strong>Wifi Creds QR</strong>, <strong>Tracker Detect</strong>, <strong>Perimeter Watch</strong>, <strong>Cred Viewer</strong>, <strong>Barcode Gen</strong>, <strong>Key Copier</strong> — passive WiFi/BLE recon and utility tools; <strong>Beacon Flood</strong>, <strong>AP Cloner</strong>, <strong>BLE Spam</strong>, <strong>Captive Portal</strong>, <strong>WiFi Deauth</strong>, <strong>Fire</strong>, <strong>SSID Channel</strong>, <strong>AirTag Spoof</strong>, <strong>BLE Beacon</strong>, <strong>BLE Keyboard</strong>, <strong>USB HID</strong>, <strong>Dead Drop</strong>, <strong>Mesh Chat</strong>, <strong>Bulletin Board</strong> — active WiFi/BLE offense and covert comms tools; <strong>BLE Scanner</strong>, <strong>BLE Proximity</strong>, <strong>BLE Contact</strong>, <strong>DNS Lookup</strong>, <strong>Host Scanner</strong>, <strong>HTTP Client</strong>, <strong>mDNS Browser</strong>, <strong>Ping</strong>, <strong>WiFi Connect</strong>, <strong>Vehicle Finder</strong> — BLE recon and network tools.</p>
-  <p class="shelf-hint">Also on the Apps shelf: <strong>Authenticator</strong>, for multiple offline TOTP accounts; <strong>Wifi Scanner</strong>, passive 2.4&nbsp;GHz surveyor with signal history and channel spectrum; <strong>Probe Sniffer</strong>, <strong>Crowd Density</strong>, <strong>Deauth Detector</strong>, <strong>Packet Monitor</strong>, <strong>Network Monitor</strong>, <strong>Net Change</strong>, <strong>Dev Fingerprint</strong>, <strong>AP History</strong>, <strong>Wardriving</strong>, <strong>Wifi Heatmap</strong>, <strong>Triangulation</strong>, <strong>Vendor OUI</strong>, <strong>Wifi Creds QR</strong>, <strong>Tracker Detect</strong>, <strong>Perimeter Watch</strong>, <strong>Cred Viewer</strong>, <strong>Barcode Gen</strong>, <strong>Key Copier</strong> — passive WiFi/BLE recon and utility tools; <strong>Beacon Flood</strong>, <strong>AP Cloner</strong>, <strong>BLE Spam</strong>, <strong>Captive Portal</strong>, <strong>WiFi Deauth</strong>, <strong>Fire</strong>, <strong>SSID Channel</strong>, <strong>AirTag Spoof</strong>, <strong>BLE Beacon</strong>, <strong>BLE Keyboard</strong>, <strong>USB HID</strong>, <strong>Dead Drop</strong>, <strong>Mesh Chat</strong>, <strong>Bulletin Board</strong> — active WiFi/BLE offense and covert comms tools; <strong>BLE Scanner</strong>, <strong>BLE Proximity</strong>, <strong>BLE Contact</strong>, <strong>DNS Lookup</strong>, <strong>Host Scanner</strong>, <strong>HTTP Client</strong>, <strong>mDNS Browser</strong>, <strong>Ping</strong>, <strong>WiFi Connect</strong>, <strong>Vehicle Finder</strong> — BLE recon and network tools; <strong>Calculator</strong>, <strong>Cipher Tools</strong>, <strong>Clock</strong>, <strong>Countdown</strong>, <strong>Device Info</strong>, <strong>Morse Code</strong>, <strong>OTP Generator</strong>, <strong>Password Manager</strong>, <strong>QR Generator</strong>, <strong>SD File Browser</strong>, <strong>Unit Converter</strong> — utility tools.</p>
-  <p class="shelf-hint">Also on the Apps shelf: <strong>Authenticator</strong>, for multiple offline TOTP accounts; <strong>Wifi Scanner</strong>, passive 2.4&nbsp;GHz surveyor with signal history and channel spectrum; <strong>Probe Sniffer</strong>, <strong>Crowd Density</strong>, <strong>Deauth Detector</strong>, <strong>Packet Monitor</strong>, <strong>Network Monitor</strong>, <strong>Net Change</strong>, <strong>Dev Fingerprint</strong>, <strong>AP History</strong>, <strong>Wardriving</strong>, <strong>Wifi Heatmap</strong>, <strong>Triangulation</strong>, <strong>Vendor OUI</strong>, <strong>Wifi Creds QR</strong>, <strong>Tracker Detect</strong>, <strong>Perimeter Watch</strong>, <strong>Cred Viewer</strong>, <strong>Barcode Gen</strong>, <strong>Key Copier</strong> — passive WiFi/BLE recon and utility tools; <strong>Beacon Flood</strong>, <strong>AP Cloner</strong>, <strong>BLE Spam</strong>, <strong>Captive Portal</strong>, <strong>WiFi Deauth</strong>, <strong>Fire</strong>, <strong>SSID Channel</strong>, <strong>AirTag Spoof</strong>, <strong>BLE Beacon</strong>, <strong>BLE Keyboard</strong>, <strong>USB HID</strong>, <strong>Dead Drop</strong>, <strong>Mesh Chat</strong>, <strong>Bulletin Board</strong> — active WiFi/BLE offense and covert comms tools; <strong>BLE Scanner</strong>, <strong>BLE Proximity</strong>, <strong>BLE Contact</strong>, <strong>DNS Lookup</strong>, <strong>Host Scanner</strong>, <strong>HTTP Client</strong>, <strong>mDNS Browser</strong>, <strong>Ping</strong>, <strong>WiFi Connect</strong>, <strong>Vehicle Finder</strong> — BLE recon and network tools; <strong>Calculator</strong>, <strong>Cipher Tools</strong>, <strong>Clock</strong>, <strong>Countdown</strong>, <strong>Device Info</strong>, <strong>Morse Code</strong>, <strong>OTP Generator</strong>, <strong>Password Manager</strong>, <strong>QR Generator</strong>, <strong>SD File Browser</strong>, <strong>Unit Converter</strong> — utility tools; <strong>Steganography</strong>, <strong>SD Encryption</strong>, <strong>Security Pin</strong>, <strong>Quick Wipe</strong>, <strong>Screen Decoy</strong>, <strong>QR TOTP</strong>, <strong>USB Storage</strong> — security ops tools.</p>
-
-  <p class="shelf-hint"><strong>WiFi Diag</strong> offers read-only ESP-IDF WLAN status, channel, power-save and API error-code inspection; it never sends frames or changes the radio configuration.</p>
-  <p class="shelf-hint">Swipe for the rest</p>
-
-  <div class="strip">
-    <div class="strip-text">
-      <span class="tag">Inherited from CrossPoint</span>
-      <h3>And it is still a reader.</h3>
-      <p>
-        Untouched. CrossPlay adds a shelf beside the library and never gets in
-        its way, and every CrossPoint release lands here within the week.
-      </p>
-    </div>
-    <div class="strip-shot">
-      <img class="shot" src="assets/shots/reader.png" width="800" height="480" loading="lazy" decoding="async"
-           alt="The EPUB reader showing justified body text from a novel, with a chapter marker and a percentage read in the footer.">
-    </div>
-  </div>
-</section>
-
-<!-- ===================================================================== -->
-<div class="band" id="nearby"><h2>Play nearby</h2><span class="band-note">fig 2 · no setup</span></div>
-<div class="band-rule"></div>
-
-<section class="wrap">
-  <div class="prose">
-    <p class="eyebrow">Two devices, one table</p>
-    <p class="hed">It just says <em>play nearby</em>.</p>
-    <p>
-      Put two of them next to each other and they find one another. There is no
-      pairing screen, no room code, no account, no router and no internet. The
-      entire surface of it is one row on a menu.
-    </p>
-    <p>
-      They do not have to be the same device. An <strong>X4 Pro</strong> and a
-      <strong>reTerminal Sticky</strong> play each other in either direction,
-      which is the pair this was checked on.
-    </p>
-    <p>
-      The measure for this was the DS: you sat down next to someone and it
-      worked, and nothing about the experience ever mentioned a network. If a
-      person ever has to know how it connects, that is a bug.
-    </p>
-  </div>
-
-  <div class="trio">
-    <figure>
-      <span class="bracket"><img class="shot" src="assets/shots/link-search.png" width="480" height="800" loading="lazy" decoding="async"
-           alt="A screen headed LOOKING FOR A PLAYER with a radio icon. Two seats are listed: the first shows a drawn face beside YOU and the word READY, the second shows a blank head beside four dashes and the word LOOKING."></span>
-      <figcaption>1 · Someone taps play nearby</figcaption>
-    </figure>
-    <figure>
-      <span class="bracket"><img class="shot" src="assets/shots/link-a.png" width="480" height="800" loading="lazy" decoding="async"
-           alt="A chess game in progress on the first device: knights developed, a move list reading 1. d4 Nc6, 2. Nf3 Nb4, a drawn face in the corner and a status bar reading YOUR MOVE."></span>
-      <figcaption>2 · Your board, mid-game</figcaption>
-    </figure>
-    <figure>
-      <span class="bracket"><img class="shot" src="assets/shots/link-b.png" width="480" height="800" loading="lazy" decoding="async"
-           alt="The same game on the second device, seen from the other side of the board with the pieces mirrored, the same move list, a different drawn face and a status bar reading SLICK'S MOVE."></span>
-      <figcaption>3 · Their board, from their side</figcaption>
-    </figure>
   </div>
 
   <div class="prose prose-after">
-    <p class="hed small">Everyone is a face and three words.</p>
-    <p>
-      A device names itself with three words, and the face beside it is drawn
-      from that name: hair, eyes, mouth, fourteen options apiece. Nothing is
-      stored and nothing is sent. The other device rebuilds your face from the
-      name its radio already carried, so it can never arrive stale, and the
-      person opposite you is <em>Bald</em> rather than a MAC address.
-    </p>
-    <p>
-      Nine games use it today, from Chess to Battleship to Toy Battle. It is a
-      layer rather than a feature, so the next game gets it for free.
-    </p>
-  </div>
-
-  <div class="facer" id="facer" hidden>
-    <div class="facer-face">
-      <svg id="facerSvg" viewBox="0 0 120 120" role="img" aria-labelledby="facerName"
-           fill="none" stroke="currentColor" stroke-width="5"
-           stroke-linecap="round" stroke-linejoin="round"></svg>
-    </div>
-    <div class="facer-controls">
-      <p class="facer-label">Name</p>
-      <p class="facer-name" id="facerName">&nbsp;</p>
-      <div class="facer-slots">
-        <button type="button" class="facer-slot" data-slot="hair"><span class="facer-slot-k">Hair</span><span class="facer-slot-v" id="v-hair"></span></button>
-        <button type="button" class="facer-slot" data-slot="eyes"><span class="facer-slot-k">Eyes</span><span class="facer-slot-v" id="v-eyes"></span></button>
-        <button type="button" class="facer-slot" data-slot="mouth"><span class="facer-slot-k">Mouth</span><span class="facer-slot-v" id="v-mouth"></span></button>
-      </div>
-      <button type="button" class="btn facer-roll" id="facerRoll">Roll a new one</button>
-      <p class="facer-note"><span id="facerCount">Every face</span>. Tap a word to change one.</p>
-    </div>
+    <p><strong>Spiele:</strong> Chess, Battleship, Cards Whatever, Connections, Solitaire, D&amp;Diagrams, Insider, Jaipur, Sea Salt, Murdle, Checkers, Connect Four, Yahtzee, Knucklebones, Minesweeper, Sudoku, Tarot, Toy Battle, Forehead, Trivia, Wavelength.</p>
+    <p><strong>Lesen und Lernen:</strong> Study, Hacker News, xkcd, RSS Reader, Instapaper, Get Books, Player.</p>
+    <p><strong>Alltag:</strong> Authenticator, Calculator, Clock, Countdown, Unit Converter, QR Generator, QR TOTP, Barcode Gen, OTP Generator, Password Manager, Morse Code, Cipher Tools, Steganography, SD File Browser, SD Encryption, Security PIN, Quick Wipe, Screen Decoy, USB Storage, USB HID, Device Info.</p>
+    <p><strong>Netzwerk:</strong> WiFi Scanner, WiFi Connect, WiFi Diag, WiFi Creds QR, WiFi Heatmap, Ping, DNS Lookup, Host Scanner, HTTP Client, mDNS Browser, Network Monitor, Net Change, Packet Monitor, AP History, Vendor OUI, Dev Fingerprint, Probe Sniffer, Crowd Density, Deauth Detector, SSID Channel.</p>
+    <p><strong>Bluetooth und Ortung:</strong> BLE Scanner, BLE Proximity, BLE Contact, BLE Beacon, BLE Keyboard, Tracker Detect, Perimeter Watch, Wardriving, Triangulation, Vehicle Finder, Key Copier, Cred Viewer.</p>
+    <p><strong>Aktive Funktionen:</strong> Beacon Flood, AP Cloner, Captive Portal, WiFi Deauth, BLE Spam, AirTag Spoof, Dead Drop, Mesh Chat, Bulletin Board, Fire.</p>
+    <p>Die aktiven Funkfunktionen sind nur für eigene Netze und Geräte gedacht.</p>
+    <p>Die Menüs der Firmware sind englisch, deshalb stehen die Namen hier so.</p>
   </div>
 </section>
 
-<!-- ===================================================================== -->
-<div class="band" id="get"><h2>Get it</h2><span class="band-note">fig 3 · your device, your rules</span></div>
+<div class="band" id="get"><h2>Installieren</h2></div>
 <div class="band-rule"></div>
 
 <section class="wrap tight">
   <div class="split start">
     <div class="prose">
-      <p class="eyebrow">Open firmware</p>
-      <p class="hed">Nothing here asks permission.</p>
-      <p>
-        There is no store between you and the device, no review, no account and
-        no subscription. It is a binary you flash and source you can read.
-      </p>
-      <p class="untested">
-      <strong>This runs on real hardware.</strong> A tester flashed v1.2.1,
-      played most of the shelf, and found three real problems; the fixes
-      shipped in v1.2.2 within the week. Since v1.3.0 there is an X4 Pro
-      on my own desk, joined on 2026-08-25 by a reTerminal Sticky, and
-      releases are flashed to both before they ship. That is still a
-      small record:
-      <a href="https://github.com/0b-ivan/inx-4x-pro/issues">say what you
-      find</a>, either way.
-    </p>
-    <!-- The button that does the whole thing. It is first, and short, because
-         the first person who could not install this said on Reddit that he had
-         been looking for a tutorial. Anything a person does not need before
-         pressing it belongs below, or folded away. assets/install.js carries
-         the reasoning. -->
     <div class="installer" id="installer">
-        <p class="installer-hed">Install it from this page</p>
-        <p class="installer-sub">Plug the device in, wake it, press the button.
-          Chrome or Edge, on a computer.</p>
+        <p class="installer-hed">Direkt von dieser Seite installieren</p>
+        <p class="installer-sub">Gerät anstecken, wecken, Knopf drücken.
+          Chrome oder Edge am Computer.</p>
         <p class="installer-warn" id="installUnsupported" hidden></p>
         <fieldset class="installer-devices">
-          <legend>Which device</legend>
+          <legend>Gerät</legend>
           <label><input type="radio" name="install-device" value="x4pro" checked> Xteink X4 Pro</label>
         </fieldset>
-        <button class="btn primary" type="button" id="installButton">Install on Xteink X4 Pro</button>
+        <button class="btn primary" type="button" id="installButton">Auf Xteink X4 Pro installieren</button>
         <div class="installer-bar" id="installBar" hidden><span id="installBarFill"></span></div>
         <p class="installer-status" id="installStatus" role="status" aria-live="polite"></p>
-        <p class="installer-done" id="installDone" hidden><strong>One thing left.</strong>
+        <p class="installer-done" id="installDone" hidden><strong>Noch ein Schritt.</strong>
           <span id="installDoneText"></span></p>
         <details class="installer-log" id="installLogBox" hidden>
-          <summary>Show the log</summary>
+          <summary>Protokoll anzeigen</summary>
           <pre id="installLog"></pre>
         </details>
-        <p class="installer-fine">Your books stay. The SD card is not touched.</p>
+        <p class="installer-fine">Deine Bücher bleiben, die SD-Karte wird nicht angefasst.</p>
       </div>
 
       <ol class="steps">
-        <li><strong>These two devices only.</strong> The <strong>Xteink X4 Pro</strong> and the <strong>Seeed reTerminal Sticky</strong>. For every other supported device, <a href="https://crosspointreader.com/">CrossPoint</a> upstream is the right answer and is excellent.</li>
-        <li><strong>After this, no more cables.</strong> <strong>Settings &rarr; Check for updates</strong> does the rest over Wi-Fi.</li>
-        <li><strong>You can go back.</strong> Flashing stock CrossPoint over the top returns the device exactly to where it was.</li>
+        <li><strong>Nur für den Xteink X4 Pro.</strong> Für andere Geräte nimm <a href="https://crosspointreader.com/">CrossPoint</a>.</li>
+        <li><strong>Danach ohne Kabel.</strong> Updates kommen über <strong>Settings &rarr; Check for updates</strong>.</li>
+        <li><strong>Zurück geht immer.</strong> Flashe stock CrossPoint wieder darüber.</li>
       </ol>
 
       <details class="by-hand">
-        <summary>Or install it by hand</summary>
+        <summary>Von Hand installieren</summary>
         <ol class="steps">
-          <li><strong>Download the full image</strong> from the <a href="https://github.com/0b-ivan/inx-4x-pro/releases">releases page</a>: <code>crossplay-&lt;version&gt;-x4pro-full.bin</code>. It is the whole firmware, bootloader and partition table included, so you do not need to have installed CrossPoint first.</li>
-          <li><strong>Flash it over USB.</strong> You need <a href="https://github.com/espressif/esptool">esptool</a>, which is one <code>pip install esptool</code> on Windows, macOS or Linux alike. With the device plugged in:
+          <li>Lade <code>crossplay-&lt;version&gt;-x4pro-full.bin</code> von der <a href="https://github.com/0b-ivan/inx-4x-pro/releases">Releases-Seite</a>.</li>
+          <li>Installiere <a href="https://github.com/espressif/esptool">esptool</a> (<code>pip install esptool</code>) und schreibe das Image bei angestecktem Gerät:
             <br><code>esptool.py --chip esp32s3 --baud 921600 write_flash 0x0 crossplay-&lt;version&gt;-x4pro-full.bin</code>
           </li>
-          <li><strong>Updating an install you already have</strong> uses the app-only file instead -- <code>firmware.bin</code> -- over Wi-Fi or from the SD card. The <code>-full.bin</code> is for USB only: handing it to the updater writes a bootloader into a slot meant for the application.</li>
+          <li>Für Updates über WLAN oder SD-Karte ist <code>firmware.bin</code> gedacht. Das <code>-full.bin</code> ist nur für USB.</li>
         </ol>
       </details>
 
-      <div class="cta-row">
-        <a class="btn primary" href="https://github.com/0b-ivan/inx-4x-pro/releases">Releases</a>
-        <a class="btn" href="https://github.com/0b-ivan/inx-4x-pro">Read the source</a>
-      </div>
       <p class="release-stamp" id="releaseStamp" hidden></p>
-    </div>
-    <div class="bracket">
-      <figure>
-        <img class="shot" src="assets/shots/home.png" width="480" height="800" loading="lazy" decoding="async"
-             alt="The device Home screen: the cover of Alice's Adventures in Wonderland above menu rows reading Browse Files, Recent Books, File Transfer, Settings, Games and Apps.">
-        <figcaption>Games and Apps, beside the library</figcaption>
-      </figure>
     </div>
   </div>
 </section>
 
 </main>
 
-<!-- ===================================================================== -->
 <footer>
   <div class="wrap">
-    <!-- Three short columns, then the small print as its own full-width block.
-         Credits carries six times the text of any other column, and as a
-         quarter-width grid cell it ran as a tall ribbon down one side with
-         three empty columns beside it. Small print is small print: it flows
-         across the page in a smaller size, out of the way of the links. -->
     <div class="foot-grid">
       <div>
         <h4>CrossPlay</h4>
-        <p class="foot-note">A fork of CrossPoint for the Xteink X4 Pro and the Seeed reTerminal Sticky. Built by one person, in the open. MIT licensed, like the project it forks.</p>
+        <p class="foot-note">Ein privates Projekt, öffentlich nutzbar, ohne Support-Versprechen. MIT-Lizenz.</p>
       </div>
       <div>
-        <h4>Project</h4>
+        <h4>Projekt</h4>
         <ul>
-          <li><a href="https://github.com/0b-ivan/inx-4x-pro">Source</a></li>
+          <li><a href="https://github.com/0b-ivan/inx-4x-pro">Quelltext</a></li>
           <li><a href="https://github.com/0b-ivan/inx-4x-pro/releases">Releases</a></li>
         </ul>
       </div>
       <div>
-        <h4>Upstream</h4>
+        <h4>Herkunft</h4>
         <ul>
+          <li><a href="https://github.com/ma-r-s/crossplay">CrossPlay von ma-r-s</a></li>
           <li><a href="https://crosspointreader.com/">CrossPoint</a></li>
           <li><a href="https://freeink.org/">FreeInk</a></li>
         </ul>
@@ -561,17 +259,17 @@
     </div>
 
     <div class="foot-fine">
-      <h4>Credits</h4>
+      <h4>Hinweise</h4>
       <div class="foot-fine-cols">
-        <p>xkcd comics by Randall Munroe, <a href="https://xkcd.com/license.html">CC BY-NC 2.5</a>, fetched by the device from <a href="https://xkcd.com">xkcd.com</a>. Connections puzzles are the New York Times'; CrossPlay ships none of them and downloads only what you ask for.</p>
-        <p>Hacker News comes from the public <a href="https://hn.algolia.com/api">Algolia API</a>, and opening an article sends its URL through <a href="https://r.jina.ai">r.jina.ai</a> to get readable text back, which means that third party learns what you are reading.</p>
-        <p>Reading positions sync to CrossPoint's own server by default, which is upstream's infrastructure rather than ours. The address is a setting and can be pointed anywhere that speaks KOSync.</p>
-        <p>Jaipur, Insider, Murdle, Battleship, Connections, Knucklebones, Toy Battle, Yahtzee, Connect Four, Wavelength and Sea Salt &amp; Paper are trademarks of their respective owners, and D&amp;Diagrams owes its puzzle form to Zachtronics' Dungeons &amp; Diagrams. CrossPlay implements the games; it is not affiliated with, endorsed by or sponsored by any of them.</p>
-        <p>Type is Jersey 25 and Instrument Serif, both SIL OFL.</p>
+        <p>xkcd-Comics von Randall Munroe, <a href="https://xkcd.com/license.html">CC BY-NC 2.5</a>. Die Connections-Rätsel gehören der New York Times und werden nicht mitgeliefert.</p>
+        <p>Hacker News kommt von der <a href="https://hn.algolia.com/api">Algolia-API</a>. Beim Öffnen eines Artikels geht seine Adresse an <a href="https://r.jina.ai">r.jina.ai</a>, dieser Dienst erfährt also, was du liest.</p>
+        <p>Der Lesefortschritt wird standardmäßig mit dem Server von <a href="https://crosspointreader.com/">CrossPoint</a> synchronisiert. Die Adresse lässt sich ändern.</p>
+        <p>Die Spielenamen sind Marken ihrer Inhaber. CrossPlay ist mit keinem davon verbunden.</p>
+        <p>Schriften: Jersey 25 und Instrument Serif (SIL OFL).</p>
       </div>
     </div>
     <p class="foot-toggle">
-      <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">Invert</button>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">Invertieren</button>
     </p>
   </div>
 </footer>
@@ -580,7 +278,6 @@
      assets/esptool.bundle.js in only when someone presses Install, so the
      175KB library costs the people just reading the page nothing. -->
 <script src="assets/install.js"></script>
-<script src="assets/avatar-data.js"></script>
 <!-- ?v=2 defeats a poisoned cache entry, not a normal cache miss. Until
      2026-08-09 /assets/ was served immutable for a year, so every browser
      that loaded this page before then holds an emulator.js it will never
@@ -689,8 +386,8 @@
       // the panel looks tappable to a mouse and to nothing else.
       delete device.dataset.state;
       screen.tabIndex = 0;
-      screen.setAttribute('aria-label', 'Start the device and run it here in the page');
-      hint.textContent = 'Tap to pick it up where you left it';
+      screen.setAttribute('aria-label', 'Gerät hier auf der Seite starten');
+      hint.textContent = 'Tippen, um weiterzumachen';
     }
     setImmersive(on && immersiveByDefault);
   }
@@ -701,7 +398,7 @@
     var screen = device.querySelector('.device-screen');
     var hint = device.querySelector('.device-hint');
     var keys = device.querySelector('.device-keys');
-    hint.textContent = 'Starting the device';
+    hint.textContent = 'Gerät startet';
     return window.Crossplay.boot(screen, {
       // The second device gets a name of its own, so the two faces on the
       // PLAY NEARBY screen are the two devices rather than one twice.
@@ -776,7 +473,7 @@
     var first = row.children[0];
     if (!first.dataset.state && !first.crossplay) {
       first.querySelector('.device-hint').textContent =
-        canPair ? 'Click the screen to try it' : 'Tap to run it here (4MB)';
+        canPair ? 'Zum Ausprobieren auf den Bildschirm klicken' : 'Tippen, um es hier zu starten (4 MB)';
     }
   }
   applyWidth();
@@ -840,45 +537,6 @@
     var b = e.target.closest('button[data-players]');
     if (b && window.Crossplay) setPlayers(Number(b.dataset.players));
   });
-
-  // The face-and-name generator. Same word lists and same art the firmware
-  // uses (see tools_local/avatar/gen_avatar_web.py), so this is the device's own
-  // behaviour rather than an illustration of it. Hidden until the data is
-  // present, so a failed fetch leaves no broken control behind.
-  var A = window.CROSSPLAY_AVATAR;
-  if (A) {
-    var pick = { hair: 7, eyes: 12, mouth: 0 };  // MOP SPECS GRIN, the one the shot shows
-    var svg = document.getElementById('facerSvg');
-    var nameEl = document.getElementById('facerName');
-    function draw() {
-      var g = A.base;
-      ['hair', 'eyes', 'mouth'].forEach(function (slot) {
-        var word = A.words[slot][pick[slot]];
-        g += A.parts[slot][word];
-        document.getElementById('v-' + slot).textContent = word;
-      });
-      svg.innerHTML = g;
-      nameEl.textContent =
-        A.words.hair[pick.hair] + ' ' + A.words.eyes[pick.eyes] + ' ' + A.words.mouth[pick.mouth];
-    }
-    document.querySelectorAll('.facer-slot').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var slot = b.dataset.slot;
-        pick[slot] = (pick[slot] + 1) % A.words[slot].length;
-        draw();
-      });
-    });
-    document.getElementById('facerRoll').addEventListener('click', function () {
-      ['hair', 'eyes', 'mouth'].forEach(function (slot) {
-        pick[slot] = Math.floor(Math.random() * A.words[slot].length);
-      });
-      draw();
-    });
-    document.getElementById('facerCount').textContent =
-      (A.words.hair.length * A.words.eyes.length * A.words.mouth.length).toLocaleString('en-US') + ' faces';
-    document.getElementById('facer').hidden = false;
-    draw();
-  }
 })();
 </script>
 </body>

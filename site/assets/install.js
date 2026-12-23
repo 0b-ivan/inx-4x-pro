@@ -42,8 +42,8 @@
       name: "Xteink X4 Pro",
       // Written where the ROM looks for the second-stage bootloader on an S3.
       restart:
-        "Unplug the USB cable and plug it back in, then hold the power button " +
-        "until the screen changes.",
+        "USB-Kabel ab- und wieder anstecken, dann die Einschalttaste halten, " +
+        "bis sich der Bildschirm ändert.",
     },
   };
 
@@ -94,10 +94,10 @@
   function labelButton() {
     var device = DEVICES[state.device];
     if (!state.tag) {
-      els.button.textContent = "Install on " + device.name;
+      els.button.textContent = "Auf " + device.name + " installieren";
       return;
     }
-    els.button.textContent = "Install " + state.tag + " on " + device.name;
+    els.button.textContent = state.tag + " auf " + device.name + " installieren";
   }
 
   /* --- the release ------------------------------------------------------- */
@@ -114,7 +114,7 @@
       .then(function (data) {
         if (!data || !data.tag_name) return;
         state.tag = data.tag_name;
-        els.stamp.textContent = "Latest release: " + data.tag_name;
+        els.stamp.textContent = "Aktuelles Release: " + data.tag_name;
         els.stamp.hidden = false;
         labelButton();
       })
@@ -141,7 +141,7 @@
           })
           .then(function (body) {
             throw new Error(
-              body.error || "The download failed with HTTP " + res.status + ".",
+              body.error || "Download fehlgeschlagen (HTTP " + res.status + ").",
             );
           });
       }
@@ -170,11 +170,11 @@
               // "done", with no error anywhere. Without this the next step
               // writes a half image over the bootloader.
               throw new Error(
-                "The download stopped early (" +
+                "Der Download ist zu früh abgebrochen (" +
                   out.length +
-                  " of " +
+                  " von " +
                   expected +
-                  " bytes). Check your connection and try again.",
+                  " Bytes). Verbindung prüfen und erneut versuchen.",
               );
             }
             return { data: out, name: name };
@@ -183,7 +183,7 @@
           received += step.value.length;
           if (expected) progress(received / expected);
           say(
-            "Downloading " +
+            "Lade " +
               name +
               " -- " +
               Math.round(received / 1024) +
@@ -199,21 +199,21 @@
 
   function checkImage(bytes) {
     if (bytes.length < OFF_APP + 1024) {
-      throw new Error("That file is too small to be a CrossPlay image.");
+      throw new Error("Die Datei ist zu klein für ein CrossPlay-Image.");
     }
     if (bytes[0] !== 0xe9) {
       throw new Error(
-        "The downloaded image has no bootloader at offset 0. Nothing was written.",
+        "Das Image hat keinen Bootloader bei Offset 0. Es wurde nichts geschrieben.",
       );
     }
     if (bytes[OFF_PARTITIONS] !== 0xaa || bytes[OFF_PARTITIONS + 1] !== 0x50) {
       throw new Error(
-        "The downloaded image has no partition table at 0x8000. Nothing was written.",
+        "Das Image hat keine Partitionstabelle bei 0x8000. Es wurde nichts geschrieben.",
       );
     }
     if (bytes[OFF_APP] !== 0xe9) {
       throw new Error(
-        "The downloaded image has no app at 0x10000. Nothing was written.",
+        "Das Image hat keine App bei 0x10000. Es wurde nichts geschrieben.",
       );
     }
   }
@@ -225,21 +225,20 @@
     // Chrome throws NotFoundError when the port picker is dismissed. It reads
     // like a failure and is not one.
     if (err && err.name === "NotFoundError") {
-      return "No device chosen. Press Install again, then pick your device from the list the browser shows.";
+      return "Kein Gerät gewählt. Erneut auf Installieren drücken und das Gerät in der Liste auswählen.";
     }
     if (/Failed to open serial port|NetworkError|already open/i.test(message)) {
       return (
-        "That port would not open. Close anything else talking to the device " +
-        "(a serial monitor, the Arduino IDE), unplug the cable, plug it back " +
-        "in, and try again."
+        "Der Port ließ sich nicht öffnen. Alles schließen, was mit dem Gerät " +
+        "spricht (serieller Monitor, Arduino IDE), Kabel neu anstecken und " +
+        "erneut versuchen."
       );
     }
     if (/Timed out waiting for packet|Failed to connect/i.test(message)) {
       return (
-        "The device did not answer. Wake it with a button press, make sure the " +
-        "cable carries data and not only power, and try again. If the browser " +
-        "never lists your device at all, it may be one of the units that ship " +
-        "with USB flashing locked; crosspointreader.com/#unlock-tool opens those."
+        "Das Gerät antwortet nicht. Mit einer Taste wecken, ein Datenkabel " +
+        "verwenden und erneut versuchen. Taucht es nie in der Liste auf, ist " +
+        "USB-Flashen eventuell gesperrt; crosspointreader.com/#unlock-tool hilft."
       );
     }
     return message;
@@ -261,7 +260,7 @@
     // this one.
     return import("/assets/esptool.bundle.js")
       .then(function (mod) {
-        say("Connecting to the device", "busy");
+        say("Verbinde mit dem Gerät", "busy");
         progress(null);
         var transport = new mod.Transport(port, false);
         loader = new mod.ESPLoader({
@@ -286,16 +285,15 @@
             })
             .then(function () {
               throw new Error(
-                "This device is an " +
+                "Dieses Gerät ist ein " +
                   chip +
-                  ", and CrossPlay is built for the " +
+                  ", CrossPlay ist für den " +
                   EXPECTED_CHIP +
-                  ". The X3 and the original X4 are ESP32-C3 -- " +
-                  "CrossPoint upstream is the right firmware for those. Nothing was written.",
+                  " gebaut. Es wurde nichts geschrieben.",
               );
             });
         }
-        say("Writing firmware -- do not unplug", "busy");
+        say("Schreibe Firmware -- nicht abstecken", "busy");
         progress(0);
         return loader.writeFlash({
           fileArray: [{ data: loader.ui8ToBstr(bytes), address: 0 }],
@@ -362,7 +360,7 @@
     log = [];
     els.logBox.hidden = true;
     els.done.hidden = true;
-    say("Waiting for you to pick the device", "busy");
+    say("Wähle das Gerät im Dialog aus", "busy");
 
     var port = null;
     portPromise
@@ -374,15 +372,15 @@
         return loadRelease().then(function () {
           if (!state.tag) {
             throw new Error(
-              "Could not reach GitHub to find the latest release. Check your " +
-                "connection, or flash by hand with the steps below.",
+              "GitHub ist nicht erreichbar, das aktuelle Release fehlt. " +
+                "Verbindung prüfen oder von Hand flashen (siehe unten).",
             );
           }
           return state.tag;
         });
       })
       .then(function (tag) {
-        say("Downloading CrossPlay " + tag, "busy");
+        say("Lade CrossPlay " + tag, "busy");
         return download(device, tag);
       })
       .then(function (file) {
@@ -393,7 +391,7 @@
       .then(function () {
         progress(1);
         say(
-          "Done. CrossPlay " + (state.tag || "") + " is on the device.",
+          "Fertig. CrossPlay " + (state.tag || "") + " ist auf dem Gerät.",
           "good",
         );
         els.doneText.textContent = meta.restart;
