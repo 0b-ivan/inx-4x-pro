@@ -1,0 +1,6 @@
+{
+  "name": "inx-library",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "r2_buckets": [{ "binding": "BOOKS", "bucket_name": "inx-library" }]
+}
