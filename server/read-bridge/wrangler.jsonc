@@ -1,0 +1,7 @@
+{
+  "name": "inx-read-bridge",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": { "bindings": [{ "name": "BRIDGE", "class_name": "ReadBridge" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ReadBridge"] }]
+}

@@ -317,19 +317,11 @@ The Settings screen allows you to configure the device's behavior. There are a f
 #### 3.6.5 Get Books (OPDS Catalogs)
 
 **Get Books** lives in **Apps** on the Home screen, and downloads books
-straight to the device from an OPDS catalog. Two catalogs are set up on first run, so it works
-without any configuration:
+straight to the device from an OPDS catalog.
 
-- **Get Books** -- searches a large library and converts what you pick into a
-  file tuned for this screen before it reaches the device. Search only: it has
-  far too much to browse, so it opens straight on the keyboard. It is a shared
-  service run for CrossPlay users, and the username and password it comes
-  configured with are the same for every device: they ship inside the firmware,
-  so treat them as public rather than as an account of your own. Point the
-  entry at your own server under **Settings -> System -> OPDS Servers** if you
-  would rather not share one.
-- **Project Gutenberg** -- a very large public-domain library, browsable by
-  category as well as searchable.
+Ab Werk ist **Project Gutenberg** eingerichtet, eine große gemeinfreie
+Bibliothek zum Blättern und Suchen. Für deine eigenen Bücher gibt es einen
+Katalog zum Selbsthosten: [server/library](server/library/README.md).
 
 Standard Ebooks is not set up for you, and is removed from devices that had it:
 their feed now requires a Patrons Circle account, so it failed for everyone who

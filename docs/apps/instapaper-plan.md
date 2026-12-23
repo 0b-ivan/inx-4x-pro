@@ -1,5 +1,8 @@
 # Instapaper on the reader: the queue, the sync, and what it deliberately is not
 
+> Die Bridge läuft inzwischen als Cloudflare Worker (`server/read-bridge`). Was
+> hier über FastAPI, Docker und den Orange Pi steht, ist Geschichte.
+
 Status: v1 design, written 2026-08-30 alongside the build. The shape copies
 the Anki bridge (`study-sync-bridge-plan.md`) because Mario asked for exactly
 that: "in the same manner anki is being synced". Where this design departs

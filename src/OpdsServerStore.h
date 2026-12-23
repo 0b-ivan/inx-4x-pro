@@ -36,7 +36,7 @@ class OpdsServerStore : public PersistableStore<OpdsServerStore> {
   // Which generation of the default list this device has been through. Bump
   // SEED_VERSION and extend migrateSeeds() when the defaults change, or the
   // change reaches new devices only.
-  static constexpr int SEED_VERSION = 1;
+  static constexpr int SEED_VERSION = 2;
   int seedVersion = 0;
   bool migrateSeeds();
 
@@ -63,8 +63,9 @@ class OpdsServerStore : public PersistableStore<OpdsServerStore> {
   /**
    * Add the built-in public catalogs the first time this runs, so a fresh
    * install can search and download without typing a URL on an e-ink
-   * keyboard. Both are free, legitimate libraries whose EPUBs need almost no
-   * optimizing. Does nothing once it has run, whatever the user did after.
+   * keyboard. Only free, legitimate public libraries belong here; a private
+   * catalog comes in through importSeedFile(). Does nothing once it has run,
+   * whatever the user did after.
    */
   bool seedDefaultCatalogs();
 
