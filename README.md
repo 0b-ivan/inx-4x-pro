@@ -66,6 +66,19 @@ Die aktiven Funkfunktionen sind nur für eigene Netze und Geräte gedacht.
 gegeneinander: Chess, Checkers, Connect Four, Yahtzee, Knucklebones,
 Battleship, Jaipur, Sea Salt und Toy Battle.
 
+## HTTPS und eigene Zertifikate
+
+Jede HTTPS-Verbindung (Updates, Downloads, OPDS, Synchronisation) prüft das
+Zertifikat und den Hostnamen. Eingebaut sind die großen öffentlichen
+Zertifizierungsstellen. Für einen Server mit eigener CA oder selbst signiertem
+Zertifikat lege das Wurzelzertifikat als PEM nach `/.crosspoint/tls-roots.pem`
+auf die SD-Karte und starte das Gerät neu. Das Zertifikat muss den Namen oder die
+IP enthalten, unter der du den Server ansprichst. Die Study- und
+Instapaper-Bridge nutzen stattdessen `/study/.bridge-roots.pem`.
+
+Server mit Zertifikaten von Go Daddy oder Starfield (Wurzel „G2“) gehen derzeit
+nicht.
+
 ## Bauen
 
 ```bash

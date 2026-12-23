@@ -5,9 +5,8 @@
 #include <string>
 
 /**
- * HTTP client utility for fetching content and downloading files. Built on
- * esp_http_client: https is verified against the CA bundle, plain http is
- * used for local servers (transport is chosen from the URL scheme).
+ * HTTP-Client zum Abrufen und Herunterladen. https wird gegen die Wurzeln aus
+ * TlsRoots samt Hostnamen geprüft, http bleibt für Server im eigenen Netz.
  */
 class HttpDownloader {
  public:
