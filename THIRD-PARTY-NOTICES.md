@@ -7,13 +7,19 @@ it. This is that list.
 Where a licence is reproduced in full elsewhere in the tree, this file points at
 it rather than copying it twice.
 
-## The firmware this forks
+## Die Grundlage dieser Firmware
 
 **CrossPoint Reader**, MIT, Copyright (c) Dave Allie and the CrossPoint
 contributors. Most of the code in this repository is theirs; the reader, the
 EPUB engine, sync, the file browser and the network stack in particular. Full
 text in [LICENSE](LICENSE), upstream at
 [crosspoint-reader/crosspoint-reader](https://github.com/crosspoint-reader/crosspoint-reader).
+
+**CrossPlay**, MIT, Copyright (c) 2026 Mario Ruiz. Quelle:
+[ma-r-s/crossplay](https://github.com/ma-r-s/crossplay).
+
+**Inx** von obijuankenobiii, MIT. Das Repository begann als Fork davon:
+[obijuankenobiii/inx](https://github.com/obijuankenobiii/inx).
 
 **FreeInk SDK**, vendored at `freeink-sdk/`. Its own licence travels with it.
 
@@ -81,4 +87,4 @@ the names are used to say what the thing is.
 ## Something missing
 
 If your work is here and this notice is wrong, or your work is here and this
-notice does not mention it, open an issue and I will fix it in the next release.
+notice does not mention it, open a pull request.
