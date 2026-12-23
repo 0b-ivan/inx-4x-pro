@@ -1,0 +1,92 @@
+# Baut den Browser-Simulator aus dem aktuellen Stand und bringt die Projektseite
+# auf Cloudflare: bei Pull Requests als Vorschau unter eigener URL, bei einem
+# Push auf main als Live-Stand. Ein Release entsteht dabei nicht.
+#
+# Braucht die Repository-Secrets CLOUDFLARE_API_TOKEN (Vorlage "Edit Cloudflare
+# Workers") und CLOUDFLARE_ACCOUNT_ID (Secret oder Variable). Ohne Token wird nur
+# gebaut. Pull Requests
+# aus Forks bekommen keine Secrets.
+name: Projektseite
+
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - "site/**"
+      - "src/**"
+      - "lib/**"
+      - "freeink-sdk/**"
+      - "tools_local/wasm/**"
+      - "platformio*.ini"
+      - ".github/workflows/site.yml"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EMSDK_VERSION: "7.0.5"
+
+jobs:
+  site:
+    name: Simulator bauen und deployen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: false
+          fetch-depth: 1
+
+      - uses: ./.github/actions/setup-pio
+        with:
+          extra-packages: brotli
+
+      - name: Host-Bibliotheken des Simulators
+        run: sudo apt-get update && sudo apt-get install -y libsdl2-dev libssl-dev libwolfssl-dev libmbedtls-dev
+
+      - name: Emscripten installieren
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch "$EMSDK_VERSION" https://github.com/emscripten-core/emsdk "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install "$EMSDK_VERSION"
+          "$RUNNER_TEMP/emsdk/emsdk" activate "$EMSDK_VERSION"
+
+      - name: Simulator für den Browser bauen
+        run: |
+          set -euo pipefail
+          python3 -m platformio run -e simulator_x4_pro -t compiledb
+          git clone --depth 1 --branch v2.28.8 https://github.com/Mbed-TLS/mbedtls "$RUNNER_TEMP/mbedtls"
+          export MBEDTLS_DIR="$RUNNER_TEMP/mbedtls"
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          python3 tools_local/wasm/build.py
+
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
+          PR: ${{ github.event.pull_request.number }}
+        working-directory: site
+        run: |
+          set -euo pipefail
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::warning::CLOUDFLARE_API_TOKEN fehlt, es wird nicht deployt."
+            exit 0
+          fi
+          if [ -n "$PR" ]; then
+            npx --yes wrangler@4 versions upload --preview-alias "pr-$PR" | tee "$RUNNER_TEMP/wrangler.log"
+            url="https://pr-$PR-inx-4x-pro.mjcn5ngxfq-5f3.workers.dev"
+            echo "Vorschau: $url" >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice title=Vorschau::$url"
+          elif [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            npx --yes wrangler@4 deploy
+          else
+            echo "Weder PR noch main, kein Deploy."
+          fi

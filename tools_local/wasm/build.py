@@ -9,6 +9,7 @@ produces and run them through em++ instead of g++.
 
     pio run -e simulator_x4_pro -t compiledb   # once, to write compile_commands.json
     source ../.emsdk/emsdk_env.sh
+    export MBEDTLS_DIR=../mbedtls   # git clone --branch v2.28.8 .../mbedtls
     python tools_local/wasm/build.py
 
 Why compile_commands.json rather than a hand-written source list: the source
@@ -75,6 +76,11 @@ OBJ = REPO / ".pio" / "build" / "wasm"
 STUBS = REPO / "tools_local" / "wasm" / "stubs"
 SRC = REPO / "tools_local" / "wasm" / "src"
 SDROOT = REPO / "tools_local" / "wasm" / "sdcard"
+
+# Der Simulator nimmt mbedtls vom Host (libmbedtls-dev). Für wasm gibt es das
+# nicht, also zeigt MBEDTLS_DIR auf die Quellen derselben Version (2.28), die
+# hier mitgebaut werden.
+MBEDTLS = pathlib.Path(os.environ["MBEDTLS_DIR"]).resolve() if os.environ.get("MBEDTLS_DIR") else None
 
 # Sources whose desktop implementation cannot work in a browser.
 SKIP_SOURCES = {
@@ -188,6 +194,12 @@ def translate(args, obj_path, is_c):
         if out[0] == "emcc" and a.startswith("-std=gnu++"):
             continue
         out.append(a)
+    # Der Host-Compiler zieht <cstdlib> indirekt mit, libc++ von Emscripten
+    # nicht: HalSystem.cpp aus dem Simulator ruft exit() ohne den Include.
+    if not is_c:
+        out += ["-include", "cstdlib"]
+    if MBEDTLS:
+        out.append(f"-I{MBEDTLS / 'include'}")
     out += [
         "-pthread",
         # `char` is unsigned on both targets this firmware really runs on --
@@ -275,6 +287,26 @@ def compile_one(job):
     return (src, obj, p.returncode, p.stderr)
 
 
+def compile_mbedtls():
+    """Baut die Krypto-Quellen von mbedtls; Netzwerk, TLS und X.509 braucht die Firmware hier nicht."""
+    if not MBEDTLS:
+        sys.exit("MBEDTLS_DIR fehlt -- Checkout von github.com/Mbed-TLS/mbedtls, Tag v2.28.8")
+    skip = ("ssl_", "x509", "net_sockets", "timing", "debug", "pkcs11")
+    objs = []
+    for src in sorted((MBEDTLS / "library").glob("*.c")):
+        if src.name.startswith(skip):
+            continue
+        obj = OBJ / f"mbedtls_{src.stem}.o"
+        if not obj.exists():
+            subprocess.run(
+                ["emcc", f"-I{MBEDTLS / 'include'}", f"-I{MBEDTLS / 'library'}",
+                 "-pthread", "-fno-signed-char", "-Oz", "-c", str(src), "-o", str(obj)],
+                check=True,
+            )
+        objs.append(obj)
+    return objs
+
+
 def write_provenance():
     """Record the source revision this artifact was built from.
 
@@ -330,6 +362,8 @@ def main():
             print(f"\n--- {src}")
             print(first or err[:400])
         sys.exit(1)
+
+    objs += compile_mbedtls()
 
     OUT.mkdir(parents=True, exist_ok=True)
     exported = [
