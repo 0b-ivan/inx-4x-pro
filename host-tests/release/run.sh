@@ -838,6 +838,36 @@ else
   fi
 fi
 
+# Ein Merge, der Workflows ändert, darf ein laufendes Release nicht in einen
+# 403 laufen lassen. Ausgeführt wird der echte Schritt gegen ein Wegwerf-Repo.
+STAND="$(awk '/- name: Ist dieser Stand noch veröffentlichbar/{f=1;next}
+              f && /^      (- |#)/{exit}
+              f && /run: \|/{g=1;next}
+              g' "$ROOT/.github/workflows/crossplay-publish.yml")"
+if [ -z "$STAND" ]; then
+  bad "crossplay-publish.yml has no step that checks for changed workflows"
+else
+  stand_says() {  # ref type, Datei die auf main dazukommt
+    local d; d="$(mktemp -d)"
+    (
+      cd "$d" && git init -q -b main origin && cd origin &&
+      git config user.email t@t && git config user.name t &&
+      mkdir -p .github/workflows && echo a > .github/workflows/ci.yml &&
+      git add -A && git commit -qm a && cd .. && git clone -q origin work &&
+      echo b > "origin/$2" && git -C origin add -A && git -C origin commit -qm b &&
+      cd work && GITHUB_REF_TYPE="$1" TAG=v0.0.0 GITHUB_OUTPUT="$d/out" bash -c "$STAND"
+    ) > /dev/null 2>&1
+    cat "$d/out" 2>/dev/null
+    rm -rf "$d"
+  }
+  [ "$(stand_says branch .github/workflows/ci.yml)" = "publish=false" ] && ok ||
+    bad "publish does not step back when main's workflows moved on"
+  [ "$(stand_says branch README.md)" = "publish=true" ] && ok ||
+    bad "publish steps back although no workflow changed"
+  [ "$(stand_says tag .github/workflows/ci.yml)" = "publish=true" ] && ok ||
+    bad "publish steps back for a hand-pushed tag"
+fi
+
 # The host must still be listening when the device gives up, or a precise
 # "device reported it gave up" degrades into "device stopped talking". The two
 # numbers live in different languages in different directories and nothing made

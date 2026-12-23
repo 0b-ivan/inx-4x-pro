@@ -32,9 +32,26 @@ jobs:
           name: release-${{ inputs.tag }}
           path: out
 
+      # GITHUB_TOKEN darf kein Release auf einen Commit setzen, dessen
+      # Workflow-Dateien von main abweichen (403). Kam während des Laufs so ein
+      # Merge dazu, veröffentlicht der darauf folgende main-Lauf.
+      - name: Ist dieser Stand noch veröffentlichbar?
+        id: stand
+        run: |
+          set -euo pipefail
+          publish=true
+          if [ "$GITHUB_REF_TYPE" != "tag" ]; then
+            git fetch --no-tags --depth=1 origin main
+            if ! git diff --quiet HEAD FETCH_HEAD -- .github/workflows; then
+              publish=false
+              echo "::warning::main hat inzwischen andere Workflows. $TAG wird nicht hier, sondern im nächsten main-Lauf veröffentlicht."
+            fi
+          fi
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+
       # Während des Laufs kann jemand denselben Tag von Hand gesetzt haben.
       - name: Die Version ist noch frei
-        if: github.ref_type != 'tag'
+        if: steps.stand.outputs.publish == 'true' && github.ref_type != 'tag'
         run: |
           if [ -n "$(git ls-remote --tags origin "refs/tags/$TAG")" ]; then
             echo "::error::Tag $TAG existiert bereits, es wird nichts überschrieben"
@@ -42,6 +59,7 @@ jobs:
           fi
 
       - name: Publish
+        if: steps.stand.outputs.publish == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.TAG }}
@@ -53,7 +71,7 @@ jobs:
           body_path: out/notes/release-notes.md
 
       - name: Tell the board a release went out
-        if: vars.SUPABASE_URL != '' && vars.SUPABASE_ANON_KEY != ''
+        if: steps.stand.outputs.publish == 'true' && vars.SUPABASE_URL != '' && vars.SUPABASE_ANON_KEY != ''
         env:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
