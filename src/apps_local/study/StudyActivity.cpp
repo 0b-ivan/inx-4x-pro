@@ -1666,7 +1666,9 @@ void StudyActivity::render(RenderLock&&) {
     // is to put that page one phone-camera-scan away. QR-dominant layout,
     // chosen from three rendered variants (the numbered-steps arrangement
     // collapsed into overlaps on screen; the prose-first one buried the code).
-    constexpr const char* kInstallerUrl = "https://crossplay.ma-r-s.com/study";
+    // Host und Pfad stehen auf zwei Zeilen: zusammen sind sie breiter als das Panel.
+#define STUDY_INSTALLER_HOST "inx-4x-pro.mjcn5ngxfq-5f3.workers.dev"
+    constexpr const char* kInstallerUrl = "https://" STUDY_INSTALLER_HOST "/study";
     // Two ways in, and the screen has to hold both without either crowding the
     // other: the installer QR for a computer, and the sync door for a reader
     // that only has wi-fi. The door is anchored to the bottom and the QR block
@@ -1694,12 +1696,15 @@ void StudyActivity::render(RenderLock&&) {
       // Height 40, not 32: drawCenteredWrappedText draws nothing at all when
       // the box is shorter than the font's line box, and it fails silently.
       UITheme::drawCenteredWrappedText(renderer, Rect{0, static_cast<int16_t>(qrTop + qrSide + 8), width, 40},
-                                       kSmallFontId, "crossplay.ma-r-s.com/study", 1);
+                                       kSmallFontId, STUDY_INSTALLER_HOST, 1);
+      UITheme::drawCenteredWrappedText(renderer, Rect{0, static_cast<int16_t>(qrTop + qrSide + 42), width, 40},
+                                       kSmallFontId, "/study", 1);
     }
+#undef STUDY_INSTALLER_HOST
     // Paired, the words are all there is, so they get the QR's room: at 96px
     // this box fitted two lines of a three-line sentence and dropped the rest
     // in silence.
-    const int16_t bodyBoxTop = static_cast<int16_t>(paired ? qrTop + 8 : qrTop + qrSide + 48);
+    const int16_t bodyBoxTop = static_cast<int16_t>(paired ? qrTop + 8 : qrTop + qrSide + 82);
     UITheme::drawCenteredWrappedText(
         renderer, Rect{24, bodyBoxTop, width - 48, static_cast<int16_t>(paired ? 200 : 96)}, kMeaningFontId,
         !paired                  ? "Scan it to add a deck from a computer."
