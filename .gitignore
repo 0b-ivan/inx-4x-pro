@@ -62,3 +62,6 @@ flake.*
 
 # X4 Pro device backups / preflight dumps
 /x4pro-preflight/
+
+# Lokaler Zustand von wrangler
+.wrangler/
