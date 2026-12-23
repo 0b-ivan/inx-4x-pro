@@ -47,9 +47,9 @@ CARD = """
       </g>
     </svg><span>CrossPlay</span>
   </div>
-  <h1>E-ink is good<br>at waiting.</h1>
-  <p>Games, study and comics for the Xteink X4 Pro.</p>
-  <div class="meta"><span>A fork of CrossPoint</span><span>MIT</span></div>
+  <h1>E-Ink kann<br>warten.</h1>
+  <p>Spiele, Lernkarten und Comics für den Xteink X4 Pro.</p>
+  <div class="meta"><span>a fork of CrossPoint</span><span>MIT</span></div>
 </div>
 <div class="panel"><img src="assets/shots/games.png" alt=""></div>
 """
