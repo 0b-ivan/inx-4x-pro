@@ -1,44 +1,44 @@
 #!/usr/bin/env bash
-# Deploy ankibridge to the Orange Pi.
+# Bringt ankibridge auf einen Server:  ./scripts/deploy.sh root@SERVER
 #
-# The Dockerfile COPYs bridge/ and tools_local/ from its build context, but
-# the converter lives at the repo root, outside server/study-bridge/. So the
-# deploy stages a context matching the COPY paths, ships it, and rebuilds.
+# Das Dockerfile kopiert bridge/, tools_local/ und lib/ aus seinem Kontext, der
+# Konverter liegt aber im Repo-Wurzelverzeichnis. Deshalb wird hier zuerst ein
+# passender Kontext zusammengestellt.
 set -euo pipefail
+
+TARGET="${1:?Aufruf: deploy.sh BENUTZER@SERVER}"
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 SRC="$REPO_ROOT/server/study-bridge"
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 
-# The service dir as-is, minus local-only noise that must never ship.
+# Das Dienstverzeichnis ohne lokalen Kram.
 rsync -a --exclude .venv --exclude data --exclude .env \
   --exclude __pycache__ "$SRC/" "$STAGE/"
 
-# The converter, vendored into the layout the Dockerfile expects
-# (COPY tools_local -> /app/tools_local, imported via /app/tools_local/study).
+# Der Konverter, so wie das Dockerfile ihn erwartet.
 mkdir -p "$STAGE/tools_local"
 rsync -a --exclude __pycache__ \
   "$REPO_ROOT/tools_local/study/" "$STAGE/tools_local/study/"
 
-# make_fonts.py shells out to the repo's stock font converter, resolved
-# repo-relative (which in the image means /app/lib/EpdFont/scripts). The web
-# installer bundles these same two files into tools.zip for the same reason.
+# make_fonts.py ruft den Font-Konverter des Repos auf.
 mkdir -p "$STAGE/lib/EpdFont/scripts"
 rsync -a "$REPO_ROOT/lib/EpdFont/scripts/fontconvert_sdcard.py" \
   "$REPO_ROOT/lib/EpdFont/scripts/cpfont_version.py" \
   "$STAGE/lib/EpdFont/scripts/"
 
-# --exclude .env and --exclude data/ are load-bearing: .env exists only on
-# the pi (secrets, mode 600) and data/ is the live user state; with --delete
-# and without them, this line would erase both.
+# Die beiden --exclude sind wichtig: .env und data/ gibt es nur auf dem Server,
+# --delete würde sie sonst löschen.
 rsync -a --delete --exclude .env --exclude data/ \
-  "$STAGE/" orange:/srv/ankibridge/
+  "$STAGE/" "$TARGET:/srv/ankibridge/"
 
-# The bind mount must belong to the container's uid BEFORE first write, or
-# docker creates it as root and the non-root app gets EACCES -- the exact
-# Getbooks gotcha, hit again on this service's first login. chown-via-docker
-# needs no host sudo.
-ssh orange 'mkdir -p /srv/ankibridge/data \
+# Das Datenverzeichnis muss vor dem ersten Start der uid des Containers
+# gehören, sonst legt Docker es als root an.
+ssh "$TARGET" 'mkdir -p /srv/ankibridge/data \
   && docker run --rm -v /srv/ankibridge/data:/data alpine chown 10002:10002 /data'
-ssh orange 'cd /srv/ankibridge && docker compose up -d --build'
+if ! ssh "$TARGET" 'test -f /srv/ankibridge/.env'; then
+  echo "Dateien liegen auf dem Server. Jetzt /srv/ankibridge/.env anlegen (siehe README) und erneut ausführen."
+  exit 0
+fi
+ssh "$TARGET" 'cd /srv/ankibridge && docker compose up -d --build'

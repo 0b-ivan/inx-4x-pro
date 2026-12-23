@@ -684,7 +684,7 @@ fui::Rect buildPairQr(toybox::Screen& screen, const char* code) {
 
   screen.target().text(
       fui::makeRect(body.x + toybox::kMargin, codeY + 48 + toybox::kMargin, body.width - toybox::kMargin * 2, 116),
-      "Sign in at sync.ma-r-s.com/pair first, then scan this code.",
+      "Sign in at anki.obivan.org/pair first, then scan this code.",
       syncText(toybox::kUiFont, fui::TextAlign::Center, fui::Color::DarkGray, 3));
   // Overflow is invisible in these cuts: the renderer appends U+2026 and the
   // face has no glyph for it, so a long line simply stops mid-word -- which
