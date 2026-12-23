@@ -1,0 +1,43 @@
+name: Set up PlatformIO
+description: Python, uv, PlatformIO Core with the ESP32 build dependencies, and the package cache.
+
+inputs:
+  cache-key:
+    description: Prefix of the ~/.platformio cache key
+    required: false
+    default: pio-packages
+  extra-packages:
+    description: Additional Python packages to install
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v6
+      with:
+        python-version: "3.13"
+
+    - uses: astral-sh/setup-uv@v7
+      with:
+        version: "latest"
+
+    # platform-espressif32's builder imports these unconditionally and its own
+    # bootstrap does not install them reliably on a hosted runner.
+    - name: Install PlatformIO Core and dependencies
+      shell: bash
+      run: |
+        set -euo pipefail
+        uv pip install --system -U \
+          "https://github.com/pioarduino/platformio-core/archive/refs/tags/v6.1.19.zip" \
+          ${{ inputs.extra-packages }}
+        uv pip install --system -U "littlefs-python>=0.16.0" "fatfs-ng>=0.1.14" "pyyaml>=6.0.2" \
+          "rich-click>=1.8.6" "zopfli>=0.2.2" "intelhex>=2.3.0" "rich>=14.0.0" "urllib3<2" \
+          "cryptography>=45.0.3" "certifi>=2025.8.3" "ecdsa>=0.19.1" "bitstring>=4.3.1" \
+          "reedsolo>=1.5.3,<1.8" "esp-idf-size>=2.0.0" "esp-coredump>=1.14.0"
+
+    - name: Cache PlatformIO packages
+      uses: actions/cache@v5
+      with:
+        path: ~/.platformio
+        key: ${{ inputs.cache-key }}-${{ runner.os }}-${{ hashFiles('platformio.ini', 'platformio.sim.ini') }}

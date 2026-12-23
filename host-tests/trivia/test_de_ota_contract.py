@@ -5,7 +5,7 @@ root=Path(__file__).resolve().parents[2]
 activity=(root/"src/apps_local/trivia/TriviaActivity.cpp").read_text()
 screen=(root/"src/apps_local/trivia/TriviaScreens.cpp").read_text()
 ota=(root/"src/network/OtaUpdater.cpp").read_text()
-release=(root/".github/workflows/crossplay-release.yml").read_text()
+release=(root/"docs/release-notes.md").read_text()
 assert "releases/latest" in ota
 assert "trivia-de-pack/pack-de.dat" in activity
 assert '/trivia/pack-de.dat.part' in activity

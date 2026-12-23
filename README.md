@@ -16,7 +16,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ma-r-s/crossplay/actions/workflows/crossplay-ci.yml"><img src="https://github.com/ma-r-s/crossplay/actions/workflows/crossplay-ci.yml/badge.svg?branch=xteink" alt="Build status for the xteink branch"></a>
+  <a href="https://github.com/0b-ivan/inx-4x-pro/actions/workflows/crossplay-ci.yml"><img src="https://github.com/0b-ivan/inx-4x-pro/actions/workflows/crossplay-ci.yml/badge.svg?branch=main" alt="Build status for main"></a>
 </p>
 
 ![CrossPlay on the Xteink X4 Pro](site/assets/shots/og.png)

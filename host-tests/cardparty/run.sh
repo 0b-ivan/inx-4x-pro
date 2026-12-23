@@ -40,3 +40,14 @@ node test_browser_page.cjs
 node test_browser_viewport.cjs
 python3 test_x4pro_ws_capacity.py
 python3 -m unittest discover -s ../../tools_local/cardparty_l10n -p 'test_*.py'
+
+# Card translation data: structure, source hashes and editorial lint. No API calls.
+(
+  cd ../..
+  l10n=tools_local/cardparty_l10n
+  args=(--manifest "$l10n/examples/deck.json" --source "$l10n/examples/cards-en.jsonl")
+  for drafts in cards-de-unreviewed.jsonl cards-de-editorial-proposed.jsonl; do
+    python3 "$l10n/translate_cards.py" validate "${args[@]}" --drafts "$l10n/examples/$drafts"
+  done
+  python3 "$l10n/editorial_checks.py" "${args[@]}" --drafts "$l10n/examples/cards-de-editorial-proposed.jsonl"
+)
