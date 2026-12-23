@@ -408,21 +408,17 @@ else
   FAILED=1
 fi
 
-# The sync bridge server suites. Their venvs are not committed; uv rebuilds them
-# in a --committed trial worktree (warm uv cache makes that cheap). A missing
+# The sync bridge server suite. Its venv is not committed; uv rebuilds it in a
+# --committed trial worktree (warm uv cache makes that cheap). A missing
 # toolchain FAILS rather than skips: a bridge change riding a green gate whose
 # bridge suite never ran is exactly the silence check.sh exists to prevent.
 #
-# Two services now, so this is a loop rather than a block. Each entry is
-#   <directory> <label> <port offset within the tree's slice> <suites...>
-# and the offsets are picked apart from each other AND from the link suite,
-# which owns LINKPLAY_BASE_PORT+0..7 (LinkRadio.cpp, kSlots). readbridge takes
-# 8..11 because its harness derives a fake-service port from the base; study
-# takes 12. Sharing an offset would only bite when two trees gate at once,
-# which is exactly when nobody is looking.
+# Each entry is <directory> <label> <port offset within the tree's slice>
+# <suites...>. The offset stays clear of the link suite, which owns
+# LINKPLAY_BASE_PORT+0..7 (LinkRadio.cpp, kSlots). server/read-bridge is a
+# Worker and is covered by host-tests/readbridge.
 for entry in \
-  "server/study-bridge:bridge:12:tests/test_engine.py tests/test_api.py tests/test_window.py" \
-  "server/read-bridge:readbridge:8:tests/test_oauth.py tests/test_article.py tests/test_window.py tests/test_lockout.py tests/test_engine.py tests/test_api.py"
+  "server/study-bridge:bridge:12:tests/test_engine.py tests/test_api.py tests/test_window.py"
 do
   BRIDGE_DIR="$REPO/${entry%%:*}"
   rest="${entry#*:}"

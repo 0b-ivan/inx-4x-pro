@@ -1,0 +1,5 @@
+{
+  "name": "inx-read-bridge",
+  "private": true,
+  "type": "module"
+}
