@@ -6,16 +6,11 @@ problem and what this project can honestly promise.
 
 ## Reporting something
 
-Open a [private security advisory](https://github.com/ma-r-s/crossplay/security/advisories/new).
+Open a [private security advisory](https://github.com/0b-ivan/inx-4x-pro/security/advisories/new).
 That reaches me and nobody else, and it lets us talk before anything is public.
 
-If you would rather not use GitHub, a normal issue is fine for anything that is
-not exploitable. Use your judgement: a crash on a malformed EPUB is an issue, a
-way to run code on someone else's device from across a room is an advisory.
-
-This is one person's side project, not a company. I will acknowledge within a
-week. I will not send you a bounty, and I will credit you in the release notes
-unless you ask me not to.
+This is one person's side project, not a company. There is no promise of
+support or response time, and no bounty.
 
 ## What is worth reporting
 
@@ -49,9 +44,5 @@ more people, and they are better placed to fix it.
   proxies through `r.jina.ai` to extract readable text, so that service learns
   what you open. This is stated on the site and in the README because it is a
   choice, not an accident.
-- **Only the `xteink` branch is supported.** There is no long-term support
-  branch and no backported fixes; the fix goes in the next release.
-
-## Supported versions
-
-The latest release. This fork tracks CrossPoint daily and has one branch.
+- **Only the latest release is supported.** There is no long-term support
+  branch and no backported fixes.

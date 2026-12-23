@@ -28,8 +28,8 @@ other things a screen that holds still is good at: games you think about rather
 than react to, spaced-repetition flashcards, comics, and two devices that play
 together with nothing to set up.
 
-It is a personal fork, built in the open. Upstream lands on a `base` branch and
-is merged in continuously. The reading side is CrossPoint's and stays CrossPoint's:
+It is a personal project, built in the open, with no promise of support. The
+reading side is CrossPoint's:
 the EPUB engine, sync and the file browser are theirs, and the reader's chrome is
 restyled to match the design language the apps use.
 
@@ -156,13 +156,6 @@ environment remains available for development builds, but no Sticky release
 artifact is published. For every other device CrossPoint supports, CrossPoint
 upstream is the right answer and is excellent.
 
-> **This runs on real hardware.** One tester flashed v1.2.1 and played most
-> of the shelf; the three problems they hit were fixed in v1.2.2. As of
-> v1.3.0 I have an X4 Pro of my own on the desk, and since 2026-08-25 a
-> Sticky next to it, so releases are flashed to both before they ship. That
-> is still a small record: if you flash it, please
-> [say what happened](https://github.com/0b-ivan/inx-4x-pro/issues), either way.
-
 You do not need to have installed CrossPoint first.
 
 ### By hand
@@ -230,8 +223,8 @@ Two things worth knowing before you start:
 
 ## Try it without a device
 
-[**crossplay.ma-r-s.com**](https://crossplay.ma-r-s.com) runs the real firmware
-in the browser: the same `src/` and `lib/` the device build compiles, put
+[**crossplay.ma-r-s.com**](https://crossplay.ma-r-s.com), the original CrossPlay
+site, runs CrossPlay in the browser (its build, not this repository's): the same `src/` and `lib/` the device build compiles, put
 through `em++` instead of `g++`, against an SD card of its own. Click the screen
 in the hero, or ask for two devices and watch them find each other.
 
@@ -249,10 +242,8 @@ pio run -e simulator_x4_pro      # a desktop simulator, SDL2 + a FreeRTOS shim
 
 Every suite green is the only green; nothing is a known failure.
 
-The apps live in `src/apps_local/`, which is what keeps the merge with upstream
-close to conflict-free. It is not the whole diff: the settings screens, the
-reader's menus and parts of `lib/` are reworked too, and those are where a merge
-conflict will come from if one does. Read
+The apps live in `src/apps_local/`; the settings screens, the reader's menus and
+parts of `lib/` are reworked too. Read
 [LOCAL_SCOPE.md](LOCAL_SCOPE.md) and [docs/shelf.md](docs/shelf.md) before
 adding anything, and [docs/building-apps.md](docs/building-apps.md) for how an
 app is put together.
@@ -267,15 +258,21 @@ the assets they name, and the browser build under `site/emulator/`. See
 will not do, the threads need COOP/COEP) and what has to be true before it
 deploys.
 
-## Credit and licence
+## Herkunft und Lizenz
 
-CrossPlay is MIT, like the project it forks, and it is a fork in git's sense as
-well as in the README's: this repository is a GitHub fork of
-[crosspoint-reader/crosspoint-reader](https://github.com/crosspoint-reader/crosspoint-reader),
-shares its commit history, and merges every upstream release rather than
-re-implementing it. It stands on
-[CrossPoint](https://github.com/crosspoint-reader/crosspoint-reader) and the
-[FreeInk SDK](https://freeink.org/); upstream's own README is kept at
+Dieses Projekt ist eigenständig und steht unter der [MIT-Lizenz](LICENSE). Es baut
+auf der Arbeit anderer auf:
+
+- [CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader)
+  (Dave Allie und die CrossPoint-Mitwirkenden): Reader, EPUB-Engine, Sync,
+  Dateibrowser und Netzwerkstack.
+- [CrossPlay](https://github.com/ma-r-s/crossplay) (Mario Ruiz): die
+  Spiele- und App-Sammlung, auf der diese Firmware aufsetzt.
+- [Inx](https://github.com/obijuankenobiii/inx) (obijuankenobiii): Das Repository
+  begann als Fork davon, die ältesten Commits stammen von dort.
+- [FreeInk SDK](https://freeink.org/): liegt unter `freeink-sdk/`.
+
+Die ursprüngliche README von CrossPoint liegt unter
 [docs/crosspoint-readme.md](docs/crosspoint-readme.md).
 
 xkcd comics are by Randall Munroe, [CC BY-NC 2.5](https://xkcd.com/license.html),
@@ -291,6 +288,6 @@ Repos Production. CrossPlay implements the games; it is not affiliated with,
 endorsed by or sponsored by any of them.
 
 Reading positions sync to CrossPoint's own server by default. That is
-upstream's infrastructure rather than this fork's, inherited so that flashing
+upstream's infrastructure rather than this project's, inherited so that flashing
 CrossPlay over CrossPoint does not orphan an existing sync; the address is a
 setting and can be pointed at any KOSync server.

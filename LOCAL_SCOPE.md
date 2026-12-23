@@ -1,6 +1,8 @@
 # Fork Scope
 
-This is a personal fork of [CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader).
+Eigenständiges Projekt auf Basis von [CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader)
+und [CrossPlay](https://github.com/ma-r-s/crossplay). Abschnitte, die von einem
+Fork und laufenden Upstream-Merges sprechen, beschreiben den früheren Stand.
 Target devices: the **Xteink X4 Pro** (ESP32-S3, 480x800 touch panel,
 frontlight) and, since 2026-08-25, the **Seeed reTerminal Sticky** (same S3,
 same 800x480 panel and GT911 touch; three buttons, no frontlight). The design
