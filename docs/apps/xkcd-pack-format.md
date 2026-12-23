@@ -45,9 +45,10 @@ COMICS, one confirm, a few minutes on WiFi. The files land as `.part` names
 and are renamed only when all three are complete, so a torn download leaves
 the card exactly as it was. After that, UPDATE fetches anything newer than
 the pack on-device, so the hosted pack only needs replacing when the gap
-grows large enough to be worth the refresh: build with
-`tools_local/xkcd/build_pack.py`, upload with `gh release upload xkcd-pack
---clobber`, and never attach `read.bin` (it is a reader's personal state).
+grows large enough to be worth the refresh: run
+the `xkcd-pack.yml` workflow by hand (`gh workflow run xkcd-pack.yml`), which
+builds with `tools_local/xkcd/build_pack.py` and uploads the three files. Never
+attach `read.bin` (it is a reader's personal state).
 
 ## Three files
 
