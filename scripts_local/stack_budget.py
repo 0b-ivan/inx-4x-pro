@@ -45,7 +45,8 @@ import re
 import sys
 
 # Task name, the stack it asks for, where that number is written, the entry
-# function, and the signature of any virtual call the entry makes.
+# function, and the signature (or signatures) of the virtual calls the task
+# makes.
 #
 # That last field is the difference between this script working and merely
 # appearing to. renderTaskLoop reaches an activity through
@@ -64,6 +65,23 @@ TASKS = [
         "ActivityManager::renderTaskLoop",
         "::render(RenderLock&&)",
     ),
+    # Der Arduino-Loop-Task: setup() und jedes loop(), onEnter() und onExit()
+    # einer Activity. Die Größe kommt aus der schwachen
+    # getArduinoLoopTaskStackSize() in FreeInkUI, nicht aus den 8192 des Cores.
+    (
+        "loopTask",
+        16384,
+        "freeink-sdk/libs/ui/FreeInkUI/src/FreeInkUI.cpp",
+        "loopTask(",
+        ("::loop()", "::onEnter()", "::onExit()"),
+    ),
+    (
+        "TarotDl",
+        12288,
+        "src/apps_local/tarot/TarotDownloadActivity.cpp",
+        "TarotDownloadActivity::taskEntry",
+        None,
+    ),
     (
         "fi_input",
         4096,
@@ -71,6 +89,9 @@ TASKS = [
         "asyncTaskTrampoline",
         None,
     ),
+    # "ble-conn" (BleKeyboardHost) is absent for the same reason as audio_play
+    # below: the library is not in lib_deps.
+    #
     # AudioManager's "audio_play" task is deliberately absent. The SDK creates
     # one, but FREEINK_CAP_AUDIO is (MURPHY || M5) and AudioManager is not in
     # this firmware's lib_deps, so on an Xteink the task does not exist: no
@@ -82,6 +103,14 @@ TASKS = [
     # which costs exactly the warning that matters. Add it back the day
     # AudioManager joins lib_deps.
 ]
+
+# Von wo ein Task seine virtuellen Aufrufe macht. Ohne Eintrag kommen sie auf den
+# tiefsten direkten Pfad obendrauf. Mit Eintrag zählen nur die Frames dieser Kette
+# darunter: setup() läuft nie unter einem Activity::loop(), beides zu addieren
+# hat dieselben 9 KB doppelt gezählt.
+CALLED_FROM = {
+    "loopTask": ("void loopTask(", "void loop()", "void ActivityManager::loop()"),
+}
 
 # A task that fits with 40 bytes to spare is one commit away from not fitting,
 # and the interrupt frame lands on this stack too.
@@ -117,9 +146,12 @@ def load(build_dir):
     return frames, calls, pretty, len(files)
 
 
-def deepest(root, frames, calls):
-    """Heaviest path from root. Returns (bytes, path, hit_cycle)."""
-    best = {}
+def deepest(root, frames, calls, best):
+    """Heaviest path from root. Returns (bytes, path, hit_cycle).
+
+    `best` is shared between calls: it only holds cycle-free answers, which do
+    not depend on the caller, and hundreds of overrides share most of the graph.
+    """
 
     def walk(fn, on_stack):
         if fn in on_stack:
@@ -198,6 +230,7 @@ def main():
     )
 
     failed = False
+    memo = {}
     for task, budget_spec, where, entry, fanout in TASKS:
         budget, budget_src = budget_of(budget_spec)
         if budget is None:
@@ -214,20 +247,38 @@ def main():
             print(f"  !! {task:<24} entry {entry!r} not in the graph, so NOT checked")
             failed = True
             continue
-        used, path, cycle = deepest(found[0], frames, calls)
+        used, path, cycle = deepest(found[0], frames, calls, memo)
 
         if fanout:
-            impls = match(fanout, pretty, frames)
+            signatures = (fanout,) if isinstance(fanout, str) else fanout
+            impls = []
+            for signature in signatures:
+                hits = match(signature, pretty, frames)
+                if not hits:
+                    print(f"  !! {task:<24} no override of {signature!r} in the graph")
+                    failed = True
+                impls += hits
             worst, worst_path = 0, []
             for impl in impls:
-                depth, trail, looped = deepest(impl, frames, calls)
+                depth, trail, looped = deepest(impl, frames, calls, memo)
                 cycle = cycle or looped
                 if depth > worst:
                     worst, worst_path = depth, trail
-            if worst:
-                used += worst
-                path = path + [f"[virtual: {len(impls)} overrides, worst below]"]
-                path += worst_path
+            below, below_path = used, path
+            if task in CALLED_FROM:
+                below, below_path = 0, []
+                for caller in CALLED_FROM[task]:
+                    hits = match(caller, pretty, frames)
+                    if not hits:
+                        print(f"  !! {task:<24} caller {caller!r} not in the graph")
+                        failed = True
+                        continue
+                    below += frames.get(hits[0], 0)
+                    below_path.append(hits[0])
+            if worst and below + worst > used:
+                used = below + worst
+                marker = f"[virtual: {len(impls)} overrides, worst below]"
+                path = below_path + [marker] + worst_path
 
         head = budget - used
         if head < MIN_HEADROOM:
