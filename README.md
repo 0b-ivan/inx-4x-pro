@@ -4,290 +4,110 @@
 </h1>
 
 <p align="center">
-  <strong>E-ink is good at waiting.</strong><br>
-  So is a chess position, a flashcard, a puzzle you are halfway through.
+  Firmware für den <strong>Xteink X4 Pro</strong>: E-Book-Reader, Spiele, Lernkarten und Werkzeuge.
 </p>
 
 <p align="center">
-  <a href="https://github.com/0b-ivan/inx-4x-pro/releases">Releases</a> &middot;
-  <a href="docs/shelf.md">What is on it</a> &middot;
-  <a href="docs/identity.md">Identity</a> &middot;
-  <a href="LOCAL_SCOPE.md">Scope</a>
+  <a href="https://inx-4x-pro.mjcn5ngxfq-5f3.workers.dev">Im Browser ausprobieren</a> &middot;
+  <a href="https://inx-4x-pro.mjcn5ngxfq-5f3.workers.dev/#get">Installieren</a> &middot;
+  <a href="https://github.com/0b-ivan/inx-4x-pro/releases">Releases</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/0b-ivan/inx-4x-pro/actions/workflows/crossplay-ci.yml"><img src="https://github.com/0b-ivan/inx-4x-pro/actions/workflows/crossplay-ci.yml/badge.svg?branch=main" alt="Build status for main"></a>
+  <a href="https://github.com/0b-ivan/inx-4x-pro/actions/workflows/crossplay-ci.yml"><img src="https://github.com/0b-ivan/inx-4x-pro/actions/workflows/crossplay-ci.yml/badge.svg?branch=main" alt="Build-Status von main"></a>
 </p>
 
-![CrossPlay on the Xteink X4 Pro](site/assets/shots/og.png)
+<p align="center">
+  <img src="site/assets/shots/home.png" width="240" alt="Startbildschirm">
+  <img src="site/assets/shots/chess.png" width="240" alt="Schach">
+  <img src="site/assets/shots/study.png" width="240" alt="Lernkarte">
+</p>
 
-CrossPlay is a fork of [CrossPoint](https://crosspointreader.com/) for the
-**Xteink X4 Pro**. CrossPoint turns the
-device into an excellent e-reader. CrossPlay keeps all of that and adds the
-other things a screen that holds still is good at: games you think about rather
-than react to, spaced-repetition flashcards, comics, and two devices that play
-together with nothing to set up.
+Ein privates Projekt, öffentlich nutzbar, **ohne Support-Versprechen**.
 
-It is a personal project, built in the open, with no promise of support. The
-reading side is CrossPoint's:
-the EPUB engine, sync and the file browser are theirs, and the reader's chrome is
-restyled to match the design language the apps use.
+## Installieren
 
-## What is on it
+Nur für den X4 Pro (ESP32-S3). X4 und X3 sind ESP32-C3: Diese Images dort nicht
+flashen, nimm [CrossPoint](https://crosspointreader.com/).
 
-|                  |                                                                              |
-| ---------------- | ---------------------------------------------------------------------------- |
-| **Chess**        | A full engine on the device, or a board between two of them.                 |
-| **Battleship**   | Lay out a fleet, then hunt someone else's.                                   |
-| **Cards Whatever** | *In development:* X4-hosted card-party game; phones join over local Wi-Fi. |
-| **Connections**  | The daily word grid, with an archive of past boards.                         |
-| **Solitaire**    | Klondike, turned sideways because that is the shape of a tableau.            |
-| **D&Diagrams**   | A nonogram whose clues are a dungeon. 64 of them.                            |
-| **Insider**      | A party game for a table and one device.                                     |
-| **Jaipur**       | The two-player trading game, solo or nearby.                                 |
-| **Murdle**       | A logic grid built through the solver, so you never have to guess.           |
-| **Checkers**     | English draughts, where taking is compulsory and the board says so.          |
-| **Connect Four** | Drop a disc, get four in a line. Seven columns, one tap each.                |
-| **Yahtzee**      | Thirteen boxes, three rolls a turn, and the Joker rules in full.             |
-| **Knucklebones** | Cult of the Lamb's dice game. Matching dice multiply; yours destroy theirs.  |
-| **Minesweeper**  | Tap to dig, hold to flag. The first dig is always safe.                      |
-| **Sudoku**       | Generated on the device and graded by the technique it needs, not the clues. |
-| **Tarot**        | Draw from a full deck and keep a history of your spread on-device.           |
-| **Sea Salt**     | Sea Salt & Paper: collect duos, bet on STOP or LAST CHANCE.                  |
-| **Toy Battle**   | Nine boards of bases and paths. Hold regions, take medals, solo or nearby.   |
-| **Forehead**     | Screen against your forehead, the room shouts clues, sixty seconds.          |
-| **Trivia**       | 50,000 questions off 42 years of Jeopardy. Read them out, or play alone.     |
-| **Wavelength**   | A hidden point on a spectrum, one clue, and the whole table arguing.         |
-| **Study**        | Anki decks with the FSRS scheduler, offline.                                 |
-| **Hacker News**  | The front page in a reading serif, articles kept on the card.                |
-| **RSS Reader**   | Follow RSS feeds directly on the device.                                    |
-| **Authenticator**| Store multiple TOTP accounts and generate codes offline.                    |
-| **WiFi Scanner** | Passive 2.4 GHz survey: AP list, signal meter and channel analyser.          |
-| **xkcd**         | The archive, packed for the card and drawn one to one.                       |
-| **Get Books**    | Browse any OPDS catalog and download straight to the card, no computer.      |
-| **Instapaper**   | Your read-later queue, synced both ways: reading position and archiving.     |
-| **Wifi Scanner** | Passive 2.4 GHz survey: AP list, signal history graph, channel spectrum.     |
-| **Probe Sniffer** | Capture 802.11 probe requests; log MAC, SSID, RSSI, count to CSV. |
-| **Crowd Density** | Estimate crowd size via unique MAC counts with 30-min history graph. |
-| **Deauth Detector** | Monitor for deauth/disassoc frame bursts; alert on spike threshold. |
-| **Packet Monitor** | Count WiFi frames per channel; PCAP and EAPOL capture to SD card. |
-| **Network Monitor** | Frame-anomaly detection and rogue-AP scan with SSID grouping. |
-| **Net Change** | Snapshot the local RF environment and diff against a saved baseline. |
-| **Dev Fingerprint** | Heuristic OS fingerprinting from probe-request patterns. |
-| **AP History** | Periodic AP scan logger; records unique BSSIDs over time to CSV. |
-| **Wardriving** | Continuous WiFi scan logger; exports SSID/BSSID/channel/enc to CSV. |
-| **Wifi Heatmap** | Time-stamped AP readings for post-session signal-strength mapping. |
-| **Triangulation** | Three-point RSSI readings for rough direction-finding of a target AP. |
-| **Vendor OUI** | Resolve OUI prefix to vendor name from a local lookup file. |
-| **Wifi Creds QR** | Generate a WiFi QR code (WPA/WEP/Open) for display or scanning. |
-| **Tracker Detect** | BLE scan for AirTag, Tile, SmartTag and other tracking devices. |
-| **Perimeter Watch** | Baseline the local MAC environment and alert on new devices. |
-| **Cred Viewer** | View and manage sniffed network credentials saved on SD card. |
-| **Barcode Gen** | Generate CODE128, CODE39 and EAN-13 barcodes for display. |
-| **Key Copier** | Edit and save mechanical key cut depths for Kwikset, Schlage, Yale. |
-| **Beacon Flood** | Broadcast random, custom, or themed SSIDs to flood nearby WiFi scanners. |
-| **AP Cloner** | Clone a scanned AP's SSID and channel to run an evil-twin access point. |
-| **BLE Spam** | Flood nearby devices with Apple/Android/Windows/Samsung pairing notifications. |
-| **Captive Portal** | Serve a phishing-style captive portal from a rogue AP and capture credentials. |
-| **WiFi Deauth** | Send IEEE 802.11 deauthentication frames at a selected target AP. |
-| **Fire** | Offense orchestrator: 13 WiFi/BLE attack types with target selection. |
-| **SSID Channel** | Encode short messages in SSIDs for covert proximity communication. |
-| **AirTag Spoof** | Broadcast AirTag BLE advertisements with static or rotating MAC. |
-| **BLE Beacon** | Spam Apple/Samsung/Google/Windows BLE beacon advertisements. |
-| **BLE Keyboard** | Pair as BLE HID keyboard and execute DuckyScript payloads from SD. |
-| **USB HID** | Execute DuckyScript payloads over USB HID from SD card. |
-| **Dead Drop** | Ephemeral WiFi AP + web server for anonymous file exchange. |
-| **Mesh Chat** | ESP-NOW broadcast chat between nearby devices. |
-| **Bulletin Board** | Ephemeral WiFi AP + web board for anonymous local messaging. |
-| **BLE Scanner** | Scan BLE devices and browse GATT services and characteristics. |
-| **BLE Proximity** | Track BLE devices by RSSI for proximity detection. |
-| **BLE Contact** | Exchange contact cards over BLE with nearby devices. |
-| **DNS Lookup** | Resolve hostnames to IP addresses over connected WiFi. |
-| **Host Scanner** | Scan LAN subnet for live hosts and open ports. |
-| **HTTP Client** | Send GET/POST requests and display responses. |
-| **mDNS Browser** | Discover local services via mDNS/Bonjour. |
-| **Ping** | Send ICMP pings to a host and display RTT results. |
-| **WiFi Connect** | Scan and connect to WiFi networks, save credentials. |
-| **Vehicle Finder** | Fingerprint nearby APs to locate a parked vehicle by signal match. |
-| **Calculator** | Four-function calculator with expression history. |
-| **Cipher Tools** | ROT13, Caesar, Vigenere, XOR, Atbash, Base64 encode/decode. |
-| **Clock** | NTP-synced clock with stopwatch and pomodoro timer. |
-| **Countdown** | 7-segment countdown timer with configurable duration. |
-| **Device Info** | System diagnostics: chip info, heap, uptime, WiFi MAC, IP. |
-| **WiFi Diag** | Read-only ESP-IDF WiFi diagnostics: radio mode, link, channel, power save, API errors, and simulator-safe refresh. |
-| **Morse Code** | Encode and decode Morse code with reference chart. |
-| **OTP Generator** | Generate cryptographically random one-time passwords. |
-| **Password Manager** | Store and retrieve passwords with obfuscated SD-card storage. |
-| **QR Generator** | Generate QR codes for text or URLs, displayed on screen. |
-| **SD File Browser** | Browse, view, and delete files on the SD card. |
-| **Unit Converter** | Convert between units of length, weight, temperature, data, speed. |
-| **Steganography** | Hide and extract text messages inside BMP images on SD card. |
-| **SD Encryption** | Encrypt and decrypt files on the SD card with AES-256. |
-| **Security Pin** | Set a PIN lock that activates on idle or manual lock. |
-| **Quick Wipe** | Securely delete selected files or directories from SD card. |
-| **Screen Decoy** | Display a fake idle screen to deter casual snooping. |
-| **QR TOTP** | Scan a TOTP QR code and generate offline OTP codes. |
-| **USB Storage** | Mount the SD card as a USB mass-storage device over USB. |
+**Im Browser:** [die Projektseite](https://inx-4x-pro.mjcn5ngxfq-5f3.workers.dev/#get)
+öffnen (Chrome oder Edge am Computer), Gerät anstecken, installieren.
 
-Nine of them play over **PLAY NEARBY**: Chess, Checkers, Connect Four,
-Yahtzee, Knucklebones, Battleship, Jaipur, Sea Salt and Toy Battle. Put two
-devices next to each other and they find one another. No pairing screen, no room code, no
-account, no router, no internet.
-
-Each game's rules, its state machines and the decisions behind them:
-[Checkers](docs/apps/checkers.md) &middot;
-[Connect Four](docs/apps/connectfour.md) &middot;
-[Yahtzee](docs/apps/yahtzee.md) &middot;
-[Knucklebones](docs/apps/knucklebones.md) &middot;
-[Minesweeper](docs/apps/minesweeper.md) &middot;
-[Sudoku](docs/apps/sudoku.md) &middot;
-[Trivia](docs/apps/trivia.md) &middot;
-[Jaipur](docs/apps/jaipur.md) &middot;
-[Sea Salt](docs/apps/seasalt.md) &middot;
-[Murdle](docs/apps/murdle.md) &middot;
-[Toy Battle](docs/apps/toybattle.md).
-How the two physical buttons are used, and why there are only two:
-[buttons](docs/buttons.md).
-
-## Install it
-
-CrossPlay releases target the **Xteink X4 Pro**. The Seeed reTerminal Sticky
-environment remains available for development builds, but no Sticky release
-artifact is published. For every other device CrossPoint supports, CrossPoint
-upstream is the right answer and is excellent.
-
-You do not need to have installed CrossPoint first.
-
-### By hand
-
-1. Download your device's full image from the
-   [releases page](https://github.com/0b-ivan/inx-4x-pro/releases):
-   `crossplay-<version>-x4pro-full.bin` for the X4 Pro. It is the whole
-   firmware: second-stage bootloader at `0x0`, partition table at `0x8000`,
-   application at `0x10000`, in one file.
-2. Plug the device into a computer over USB.
-3. Install [esptool](https://github.com/espressif/esptool) if you have not
-   (`pip install esptool`, same on Windows, macOS and Linux) and run the line
-   for your device:
-
-   ```bash
-   esptool.py --chip esp32s3 --baud 921600 write_flash 0x0 crossplay-<version>-x4pro-full.bin
-   ```
-
-
-### Updating an install you already have
-
-The release also carries `firmware.bin`, which is the application on its own.
-That is the file for a device that already has a bootloader, and it needs no
-cable: **Settings -> Check for updates** fetches it over Wi-Fi, or you can copy
-it onto the SD card and choose it from the same screen. The updater matches that
-exact filename, so do not rename it.
-
-`-full.bin` is for the USB install only. Do not hand it to the on-device
-updater: that would be writing a bootloader into a slot meant for the
-application.
-
-### Reflashing without a cable
-
-**Settings > System > Developer Mode** turns any device into one you can flash
-over Wi-Fi, including a device that has only ever run shipped releases: it is a
-setting, not a build flag. Pair once with the six-digit code the screen shows,
-then every flash after that is one command.
+**Von Hand:** `crossplay-<version>-x4pro-full.bin` aus den
+[Releases](https://github.com/0b-ivan/inx-4x-pro/releases) laden, dann:
 
 ```bash
-./scripts_local/wifi-flash.sh --pair 123456
-./scripts_local/wifi-flash.sh
-./scripts_local/wifi-flash.sh --disable
+pip install esptool
+esptool.py --chip esp32s3 --baud 921600 write_flash 0x0 crossplay-<version>-x4pro-full.bin
 ```
 
-It is off until you turn it on, it says on the panel that the device will not
-sleep while it is on, and `--disable` closes it again. It also serves the last
-panic, its backtrace and the log lines from before the reset at
-`GET /api/dev/crash`, which used to need a cable to read.
-[docs/developer-mode.md](docs/developer-mode.md) has the rest, including what
-protects it.
+**Update:** am Gerät unter **Settings → Check for updates**, oder `firmware.bin`
+auf die SD-Karte kopieren. Das `-full.bin` ist nur für USB.
 
-Two things worth knowing before you start:
+Die SD-Karte bleibt unberührt. Zurück geht es, indem du CrossPoint darüber
+flashst. Wenn etwas schiefgeht: [docs/fix-bricked-xteink.md](docs/fix-bricked-xteink.md).
 
-- **`--chip esp32s3`, and only these two devices.** The X4 and X3 are
-  ESP32-C3: these binaries are not for them and flashing one there is a
-  cross-chip flash. Install [CrossPoint](https://crosspointreader.com/) on
-  those instead: it is excellent and it is what this is built on. Between the
-  two S3 devices the firmware protects you -- every image carries its board
-  name, and both updaters refuse an image built for the other board.
-- **Flashing replaces the firmware, not the SD card.** Your library, your
-  reading positions and your fonts are files on that card and are left alone.
-  Installing stock CrossPoint over the top puts the device back where it was,
-  which makes this cheap to try. If a flash goes wrong,
-  [docs/fix-bricked-xteink.md](docs/fix-bricked-xteink.md) is the way back.
+## Was drauf ist
 
-## Try it without a device
+Die Menüs sind englisch, deshalb stehen die Namen hier so.
 
-[**crossplay.ma-r-s.com**](https://crossplay.ma-r-s.com), the original CrossPlay
-site, runs CrossPlay in the browser (its build, not this repository's): the same `src/` and `lib/` the device build compiles, put
-through `em++` instead of `g++`, against an SD card of its own. Click the screen
-in the hero, or ask for two devices and watch them find each other.
+| Bereich | Enthalten |
+| --- | --- |
+| Spiele | Chess, Battleship, Cards Whatever (in Entwicklung), Connections, Solitaire, D&Diagrams, Insider, Jaipur, Sea Salt, Murdle, Checkers, Connect Four, Yahtzee, Knucklebones, Minesweeper, Sudoku, Tarot, Toy Battle, Forehead, Trivia, Wavelength |
+| Lesen und Lernen | EPUB-Reader, Study (Anki mit FSRS), Hacker News, xkcd, RSS Reader, Instapaper, Get Books (OPDS), Player |
+| Alltag | Authenticator, Calculator, Clock, Countdown, Unit Converter, QR Generator, QR TOTP, Barcode Gen, OTP Generator, Password Manager, Morse Code, Cipher Tools, Steganography, SD File Browser, SD Encryption, Security PIN, Quick Wipe, Screen Decoy, USB Storage, USB HID, Device Info |
+| Netzwerk | WiFi Scanner, WiFi Connect, WiFi Diag, WiFi Creds QR, WiFi Heatmap, Ping, DNS Lookup, Host Scanner, HTTP Client, mDNS Browser, Network Monitor, Net Change, Packet Monitor, AP History, Vendor OUI, Dev Fingerprint, Probe Sniffer, Crowd Density, Deauth Detector, SSID Channel |
+| Bluetooth und Ortung | BLE Scanner, BLE Proximity, BLE Contact, BLE Beacon, BLE Keyboard, Tracker Detect, Perimeter Watch, Wardriving, Triangulation, Vehicle Finder, Key Copier, Cred Viewer |
+| Aktive Funktionen | Beacon Flood, AP Cloner, Captive Portal, WiFi Deauth, BLE Spam, AirTag Spoof, Dead Drop, Mesh Chat, Bulletin Board, Fire |
 
-The browser build fakes three things, all documented in
-[site/README.md](site/README.md): the network answers from a snapshot, Study's
-headword font is the small cut under the big one's name, and sleep is off.
+Die aktiven Funkfunktionen sind nur für eigene Netze und Geräte gedacht.
 
-## Build it
+Über **PLAY NEARBY** spielen zwei Geräte ohne Router und ohne Kopplung
+gegeneinander: Chess, Checkers, Connect Four, Yahtzee, Knucklebones,
+Battleship, Jaipur, Sea Salt und Toy Battle.
+
+## Bauen
 
 ```bash
-pio run -e x4pro                 # the firmware
-pio run -e simulator_x4_pro      # a desktop simulator, SDL2 + a FreeRTOS shim
-./scripts_local/check.sh         # host tests and both builds
+pio run -e x4pro              # Firmware
+pio run -e simulator_x4_pro   # Desktop-Simulator (SDL2)
+./scripts_local/check.sh      # Host-Tests und Builds
 ```
 
-Every suite green is the only green; nothing is a known failure.
+Ein Release entsteht nur durch einen Versions-Tag. Pushes und PRs werden nur
+gebaut und geprüft.
 
-The apps live in `src/apps_local/`; the settings screens, the reader's menus and
-parts of `lib/` are reworked too. Read
-[LOCAL_SCOPE.md](LOCAL_SCOPE.md) and [docs/shelf.md](docs/shelf.md) before
-adding anything, and [docs/building-apps.md](docs/building-apps.md) for how an
-app is put together.
+Ohne Kabel flashen: am Gerät **Settings → System → Developer Mode** einschalten,
+siehe [docs/developer-mode.md](docs/developer-mode.md).
 
-## The website
-
-`site/` is static: the landing page, the [Study deck
-installer](https://crossplay.ma-r-s.com/study/) (Pyodide converting Anki decks
-in the browser, previewed on the real firmware), their stylesheet and scripts,
-the assets they name, and the browser build under `site/emulator/`. See
-[site/README.md](site/README.md) for how to serve it (a plain `http.server`
-will not do, the threads need COOP/COEP) and what has to be true before it
-deploys.
+| Pfad | Inhalt |
+| --- | --- |
+| `src/apps_local/` | Spiele und Apps |
+| `lib/`, `src/` | Reader und Plattform |
+| `site/` | Projektseite (Cloudflare Worker), siehe [site/README.md](site/README.md) |
+| `server/` | Eigene Dienste |
+| `docs/` | Doku, Einstieg: [shelf.md](docs/shelf.md), [building-apps.md](docs/building-apps.md) |
 
 ## Herkunft und Lizenz
 
-Dieses Projekt ist eigenständig und steht unter der [MIT-Lizenz](LICENSE). Es baut
-auf der Arbeit anderer auf:
+[MIT](LICENSE). Das Projekt baut auf der Arbeit anderer auf:
 
 - [CrossPoint Reader](https://github.com/crosspoint-reader/crosspoint-reader)
   (Dave Allie und die CrossPoint-Mitwirkenden): Reader, EPUB-Engine, Sync,
-  Dateibrowser und Netzwerkstack.
-- [CrossPlay](https://github.com/ma-r-s/crossplay) (Mario Ruiz): die
-  Spiele- und App-Sammlung, auf der diese Firmware aufsetzt.
-- [Inx](https://github.com/obijuankenobiii/inx) (obijuankenobiii): Das Repository
-  begann als Fork davon, die ältesten Commits stammen von dort.
+  Dateibrowser und Netzwerk. Die ursprüngliche README liegt unter
+  [docs/crosspoint-readme.md](docs/crosspoint-readme.md).
+- [CrossPlay](https://github.com/ma-r-s/crossplay) (Mario Ruiz): die Spiele-
+  und App-Sammlung, auf der diese Firmware aufsetzt.
+- [Inx](https://github.com/obijuankenobiii/inx) (obijuankenobiii): Das
+  Repository begann als Fork davon.
 - [FreeInk SDK](https://freeink.org/): liegt unter `freeink-sdk/`.
 
-Die ursprüngliche README von CrossPoint liegt unter
-[docs/crosspoint-readme.md](docs/crosspoint-readme.md).
-
-xkcd comics are by Randall Munroe, [CC BY-NC 2.5](https://xkcd.com/license.html),
-fetched by the device from [xkcd.com](https://xkcd.com). Connections puzzles are
-the New York Times'; CrossPlay ships none of them and downloads only what you
-ask for. Type is Jersey 25 and Instrument Serif, both SIL OFL.
-
-Jaipur, Insider, Murdle, Battleship, Connections, Knucklebones, Sea Salt &
-Paper and Toy Battle are trademarks of their respective owners. Sea Salt & Paper
-was designed by Bruno Cathala and Theo Riviere and is published by Bombyx. Toy
-Battle was designed by Paolo Mori and Alessandro Zucchini and is published by
-Repos Production. CrossPlay implements the games; it is not affiliated with,
-endorsed by or sponsored by any of them.
-
-Reading positions sync to CrossPoint's own server by default. That is
-upstream's infrastructure rather than this project's, inherited so that flashing
-CrossPlay over CrossPoint does not orphan an existing sync; the address is a
-setting and can be pointed at any KOSync server.
+Der Lesefortschritt wird standardmäßig mit dem Server von
+[CrossPoint](https://crosspointreader.com/) synchronisiert; die Adresse ist eine
+Einstellung. xkcd-Comics von Randall Munroe,
+[CC BY-NC 2.5](https://xkcd.com/license.html). Die Connections-Rätsel gehören der
+New York Times und werden nicht mitgeliefert. Schriften: Jersey 25 und
+Instrument Serif (SIL OFL). Die Spielenamen sind Marken ihrer Inhaber; Sea Salt
+& Paper stammt von Bruno Cathala und Théo Rivière (Bombyx), Toy Battle von Paolo
+Mori und Alessandro Zucchini (Repos Production). Keine Verbindung zu diesen
+Rechteinhabern.
