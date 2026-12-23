@@ -65,9 +65,11 @@ doc. If you are AUTHORING rather than reconciling, you are in the wrong tree.
 4. **Add a `### What is new in <version>` section at the top of
    `docs/release-notes.md`.** The release publishes that file. Say what is new;
    do not re-announce what the last release already told people.
-5. Tag `v<version>` and push the tag. Nothing else releases: pushes and pull
-   requests are only built and tested. The workflow's first step refuses a tag
-   that does not match the version in `platformio.ini`.
+5. Merge auf `main`. Sind alle CI-Jobs grün und hat sich die Firmware geändert,
+   entsteht Release und Tag von selbst (`scripts_local/release_plan.py`). Die
+   Schritte 3 und 4 sind dafür optional: ohne sie folgen Version und Notes aus
+   den Commit-Titeln. Ein von Hand gepushter Tag funktioniert weiter (etwa für
+   Vorabversionen) und muss zur Version in `platformio.ini` passen.
 
 `host-tests/release` enforces 3, 4 and 5 -- including that the notes are not
 byte-identical to the previous tag's below the heading, because renaming the

@@ -90,8 +90,17 @@ pio run -e simulator_x4_pro   # Desktop-Simulator (SDL2)
 ./scripts_local/check.sh      # Host-Tests und Builds
 ```
 
-Ein Release entsteht nur durch einen Versions-Tag. Pushes und PRs werden nur
-gebaut und geprüft.
+### Releases
+
+Jeder Merge auf `main` wird veröffentlicht, sobald Build und Tests grün sind und
+sich die Firmware geändert hat. Reine Doku-, Projektseiten- oder CI-Änderungen
+erzeugen kein Release. PRs werden nur gebaut und geprüft.
+
+Die Version folgt aus dem Titel des Squash-Commits: `feat` hebt die
+Nebenversion, `!` die Hauptversion, alles andere die Patchversion. Wer die
+Version oder die Release-Notes selbst bestimmen will, erhöht im PR
+`[crossplay] version` in `platformio.ini` und schreibt den passenden Abschnitt
+in `docs/release-notes.md`.
 
 Ohne Kabel flashen: am Gerät **Settings → System → Developer Mode** einschalten,
 siehe [docs/developer-mode.md](docs/developer-mode.md).

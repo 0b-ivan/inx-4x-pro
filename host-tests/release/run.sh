@@ -773,9 +773,16 @@ else
   # going out together, so by the time CI runs, the newest tag IS this version
   # -- and comparing the notes against themselves skipped the gate in the only
   # run that could have caught anything.
-  PREV_TAG="$(git -C "$ROOT" tag --list --sort=-v:refname |
-    grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | grep -vx "v$NOTES_VERSION" | head -1)"
-  if [ -z "$PREV_TAG" ]; then
+  STABLE_TAGS="$(git -C "$ROOT" tag --list --sort=-v:refname |
+    grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$')"
+  PREV_TAG="$(printf '%s\n' "$STABLE_TAGS" | grep -vx "v$NOTES_VERSION" | head -1)"
+  # Releases aus main zählen die Version nur im Build hoch (release_plan.py),
+  # platformio.ini bleibt dann hinter dem neuesten Tag: nichts steht an.
+  NEWEST="$(printf '%s\nv%s\n' "$(printf '%s\n' "$STABLE_TAGS" | head -1)" "$NOTES_VERSION" |
+    sort -V | tail -1)"
+  if [ "$NEWEST" != "v$NOTES_VERSION" ]; then
+    ok
+  elif [ -z "$PREV_TAG" ]; then
     skip "no previous tag to compare the notes against"
   elif ! git -C "$ROOT" cat-file -e "$PREV_TAG:docs/release-notes.md" 2>/dev/null &&
        ! git -C "$ROOT" cat-file -e "$PREV_TAG:.github/workflows/crossplay-release.yml" 2>/dev/null; then
@@ -815,7 +822,7 @@ GUARD="$(awk '/- name: The tag must be the version being built/{f=1;next}
 if [ -z "$GUARD" ]; then
   bad "$(basename "$WF") has no tag-versus-version step"
 else
-  guard_says() { (cd "$ROOT" && GITHUB_REF_NAME="$1" bash -c "$GUARD" > /dev/null 2>&1); }
+  guard_says() { (cd "$ROOT" && TAG="$1" bash -c "$GUARD" > /dev/null 2>&1); }
   if guard_says "v$NOTES_VERSION"; then
     ok
   else
@@ -861,8 +868,8 @@ else
   ok
   api_boards="$(grep -oE 'crossplay-\{tag\}-[a-z0-9]+-full\.bin' "$API" \
                 | sed -E 's/^crossplay-\{tag\}-//; s/-full\.bin$//' | sort -u)"
-  wf_boards="$(grep -oE 'crossplay-\$\{GITHUB_REF_NAME\}-[a-z0-9]+-full\.bin' "$WF" \
-               | sed -E 's/^crossplay-\$\{GITHUB_REF_NAME\}-//; s/-full\.bin$//' | sort -u)"
+  wf_boards="$(grep -oE 'crossplay-\$\{TAG\}-[a-z0-9]+-full\.bin' "$WF" \
+               | sed -E 's/^crossplay-\$\{TAG\}-//; s/-full\.bin$//' | sort -u)"
   if [ -z "$api_boards" ]; then
     bad "worker/index.js names no -full.bin image, so the Install button can never download one"
   elif [ "$api_boards" = "$wf_boards" ]; then
