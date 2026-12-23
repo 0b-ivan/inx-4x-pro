@@ -145,6 +145,28 @@ class MappedInputManager {
   bool wasPowerConfirmClick() const;
 #endif
   void rememberTouchHeldTime() const;
+  // Wischen blättert, wo sonst die Tasten Auf/Ab nötig wären: eine Seite wird
+  // als Folge einzelner Tastendrücke gemeldet, einer je Durchlauf.
+  void updateSwipeScroll() const;
+  bool isSwipeStep(Button button) const;
+
+ public:
+  // Tipp auf „‹ Zurück“ in der Kopfzeile.
+  bool wasHeaderBackTapped() const;
+  // Index der angetippten Zeile der zuletzt gezeichneten Liste.
+  bool tappedListRow(int& index) const;
+  // Die gezeichneten Schaltflächen wirken wie diese Tasten; für Bildschirme,
+  // die Tasten abfragen, aber keinen eigenen Treffertest haben.
+  void capsulesActAs(Button back, Button confirm, Button left, Button right) const;
+  // Dasselbe für eine einzelne Schaltfläche (0 bis 3).
+  void capsuleActsAs(int slot, Button button) const;
+
+ private:
+  void updateCapsuleTap() const;
+  mutable int capsuleTap = -1;
+  mutable int swipeStepsLeft = 0;
+  mutable int swipeStep = 0;  // +1 weiter, -1 zurück, 0 keiner in diesem Durchlauf
+  mutable int swipeDirection = 0;
 
   mutable bool touchHeldOverrideValid = false;
   mutable unsigned long touchHeldOverrideMs = 0;

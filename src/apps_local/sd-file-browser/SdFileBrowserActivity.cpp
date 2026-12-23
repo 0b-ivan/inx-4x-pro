@@ -1,13 +1,14 @@
 #include "SdFileBrowserActivity.h"
-#include "../Shelf.h"
 
 #include <HalStorage.h>
 #include <I18n.h>
 #include <Logging.h>
+
 #include <algorithm>
 
-#include "MappedInputManager.h"
 #include "../../components/UITheme.h"
+#include "../Shelf.h"
+#include "MappedInputManager.h"
 #include "fontIds.h"
 
 void SdFileBrowserActivity::onEnter() {
@@ -164,9 +165,8 @@ bool SdFileBrowserActivity::isTextFile(const std::string& name) {
   }
 
   static const char* const textExts[] = {
-      ".txt", ".csv",  ".json", ".html", ".htm",  ".md",   ".log",
-      ".xml", ".ini",  ".cfg",  ".yml",  ".yaml", ".toml", ".conf",
-      ".sh",  ".bat",  ".py",   ".js",   ".css",
+      ".txt", ".csv",  ".json", ".html", ".htm", ".md",  ".log", ".xml", ".ini", ".cfg",
+      ".yml", ".yaml", ".toml", ".conf", ".sh",  ".bat", ".py",  ".js",  ".css",
   };
   for (const char* e : textExts) {
     if (ext == e) return true;
@@ -202,7 +202,8 @@ void SdFileBrowserActivity::loop() {
       const int pageItems = std::max(1, contentH / rowStep);
       const int pageStart = (selectorIndex / pageItems) * pageItems;
       const int pageCount = std::min(pageItems, count - pageStart);
-      const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0, renderer.getScreenWidth(), m.listWithSubtitleRowHeight);
+      const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0, renderer.getScreenWidth(),
+                                           m.listWithSubtitleRowHeight);
       if (rt != MappedInputManager::RowTouch::None && touchRow >= 0 && touchRow < pageCount) {
         const int actualIdx = pageStart + touchRow;
         if (actualIdx < count) {
@@ -298,9 +299,7 @@ void SdFileBrowserActivity::loop() {
   }
 
   if (state == CONFIRM_DELETE) {
-    int tx_, ty_;
-    if (mappedInput.wasReleased(MappedInputManager::Button::Confirm) ||
-        mappedInput.wasScreenTapped(tx_, ty_)) {
+    if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
       deleteFile();
     }
     if (mappedInput.wasPressed(MappedInputManager::Button::Back)) {
@@ -331,8 +330,7 @@ void SdFileBrowserActivity::render(RenderLock&&) {
       renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, "Empty directory");
     } else {
       GUI.drawList(
-          renderer, Rect{0, contentTop, pageWidth, contentHeight},
-          static_cast<int>(entries.size()), selectorIndex,
+          renderer, Rect{0, contentTop, pageWidth, contentHeight}, static_cast<int>(entries.size()), selectorIndex,
           [this](int index) -> std::string {
             const auto& e = entries[index];
             return e.isDir ? (e.name + "/") : e.name;
@@ -435,6 +433,8 @@ void SdFileBrowserActivity::render(RenderLock&&) {
     renderer.drawCenteredText(UI_10_FONT_ID, y, deleteTargetPath.c_str());
 
     const auto labels = mappedInput.mapLabels("Cancel", "Delete", "", "");
+    mappedInput.capsulesActAs(MappedInputManager::Button::Back, MappedInputManager::Button::Confirm,
+                              MappedInputManager::Button::Left, MappedInputManager::Button::Right);
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
     renderer.displayBuffer();
     return;

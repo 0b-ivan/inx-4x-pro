@@ -1,22 +1,21 @@
 #include "WifiConnectActivity.h"
-#include "DevMode.h"
-#include "../Shelf.h"
 
 #include <GfxRenderer.h>
 #include <I18n.h>
 #include <Logging.h>
 #include <WiFi.h>
 
-#include "util/RadioManager.h"
-
 #include <algorithm>
 #include <map>
 
+#include "../Shelf.h"
+#include "DevMode.h"
 #include "MappedInputManager.h"
 #include "WifiCredentialStore.h"
 #include "activities/util/KeyboardEntryActivity.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
+#include "util/RadioManager.h"
 
 void WifiConnectActivity::onEnter() {
   devmode::pause();
@@ -206,7 +205,9 @@ void WifiConnectActivity::loop() {
       shelf::leave(renderer, mappedInput);
     }
     int tx_ = 0, ty_ = 0;
-    if (mappedInput.wasScreenTapped(tx_, ty_)) { shelf::leave(renderer, mappedInput); }
+    if (mappedInput.wasScreenTapped(tx_, ty_)) {
+      shelf::leave(renderer, mappedInput);
+    }
     return;
   }
 
@@ -244,9 +245,16 @@ void WifiConnectActivity::loop() {
     int tx_ = 0, ty_ = 0;
     if (mappedInput.wasScreenTapped(tx_, ty_)) {
       const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-      if (btn == 1) { shelf::leave(renderer, mappedInput); return; }
+      if (btn == 1) {
+        shelf::leave(renderer, mappedInput);
+        return;
+      }
       if (btn == 2) {
-        if (!networks.empty()) selectNetwork(selectedIndex); else startScan(); return;
+        if (!networks.empty())
+          selectNetwork(selectedIndex);
+        else
+          startScan();
+        return;
       }
       const int cnt = static_cast<int>(networks.size());
       if (cnt > 0) {
@@ -258,10 +266,11 @@ void WifiConnectActivity::loop() {
         const int pageItems = std::max(1, contentH / rowStep);
         const int pageStart = (selectedIndex / pageItems) * pageItems;
         const int pageCount = std::min(pageItems, cnt - pageStart);
-        const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0,
-                                              renderer.getScreenWidth(), m.listWithSubtitleRowHeight);
+        const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0, renderer.getScreenWidth(),
+                                             m.listWithSubtitleRowHeight);
         if (rt == MappedInputManager::RowTouch::Tap && touchRow >= 0 && touchRow < pageCount) {
-          selectedIndex = pageStart + touchRow; requestUpdate();
+          selectedIndex = pageStart + touchRow;
+          requestUpdate();
         }
       }
     }
@@ -320,6 +329,7 @@ void WifiConnectActivity::renderList() const {
   }
 
   const auto labels = mappedInput.mapLabels(tr(STR_BACK), tr(STR_SELECT), "", "Rescan");
+  mappedInput.capsuleActsAs(3, MappedInputManager::Button::Right);
   GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
 }
 

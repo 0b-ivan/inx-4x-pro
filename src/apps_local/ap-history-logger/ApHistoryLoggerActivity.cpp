@@ -1,14 +1,14 @@
 #include "ApHistoryLoggerActivity.h"
-#include "DevMode.h"
-#include "../Shelf.h"
 
 #include <HalStorage.h>
 #include <WiFi.h>
 
+#include "../Shelf.h"
+#include "../radio/RadioManager.h"
+#include "DevMode.h"
 #include "MappedInputManager.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
-#include "../radio/RadioManager.h"
 
 constexpr unsigned long ApHistoryLoggerActivity::INTERVALS[];
 constexpr const char* ApHistoryLoggerActivity::INTERVAL_LABELS[];
@@ -57,7 +57,12 @@ void ApHistoryLoggerActivity::doScan() {
     // Track unique BSSIDs
     uint64_t id = bssidToU64(bssid);
     bool seen = false;
-    for (uint64_t v : seenBssids) { if (v == id) { seen = true; break; } }
+    for (uint64_t v : seenBssids) {
+      if (v == id) {
+        seen = true;
+        break;
+      }
+    }
     if (!seen && static_cast<int>(seenBssids.size()) < MAX_SEEN) {
       seenBssids.push_back(id);
     }
@@ -66,12 +71,12 @@ void ApHistoryLoggerActivity::doScan() {
       String ssid = WiFi.SSID(i);
       // Escape commas in SSID
       std::string ssidStr = ssid.c_str();
-      for (auto& c : ssidStr) { if (c == ',') c = ';'; }
+      for (auto& c : ssidStr) {
+        if (c == ',') c = ';';
+      }
 
-      snprintf(line, sizeof(line), "%lu,%s,%02X:%02X:%02X:%02X:%02X:%02X,%d,%d",
-               ts, ssidStr.c_str(),
-               bssid[0], bssid[1], bssid[2], bssid[3], bssid[4], bssid[5],
-               static_cast<int>(WiFi.RSSI(i)),
+      snprintf(line, sizeof(line), "%lu,%s,%02X:%02X:%02X:%02X:%02X:%02X,%d,%d", ts, ssidStr.c_str(), bssid[0],
+               bssid[1], bssid[2], bssid[3], bssid[4], bssid[5], static_cast<int>(WiFi.RSSI(i)),
                static_cast<int>(WiFi.channel(i)));
       f.println(line);
     }
@@ -90,7 +95,10 @@ void ApHistoryLoggerActivity::doScan() {
 
 void ApHistoryLoggerActivity::loop() {
   if (state == CONFIG) {
-    if (mappedInput.wasReleased(MappedInputManager::Button::Back)) { shelf::leave(renderer, mappedInput); return; }
+    if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
+      shelf::leave(renderer, mappedInput);
+      return;
+    }
     buttonNavigator.onNext([this] {
       intervalIndex = ButtonNavigator::nextIndex(intervalIndex, NUM_INTERVALS);
       requestUpdate();
@@ -100,16 +108,29 @@ void ApHistoryLoggerActivity::loop() {
       requestUpdate();
     });
     if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
-      state = LOGGING; logStartMs = millis(); lastScanMs = 0;
-      scanCount = 0; fileSize = 0; seenBssids.clear(); requestUpdate();
+      state = LOGGING;
+      logStartMs = millis();
+      lastScanMs = 0;
+      scanCount = 0;
+      fileSize = 0;
+      seenBssids.clear();
+      requestUpdate();
     }
     int tx_ = 0, ty_ = 0;
     if (mappedInput.wasScreenTapped(tx_, ty_)) {
       const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-      if (btn == 1) { shelf::leave(renderer, mappedInput); return; }
+      if (btn == 1) {
+        shelf::leave(renderer, mappedInput);
+        return;
+      }
       if (btn == 2) {
-        state = LOGGING; logStartMs = millis(); lastScanMs = 0;
-        scanCount = 0; fileSize = 0; seenBssids.clear(); requestUpdate();
+        state = LOGGING;
+        logStartMs = millis();
+        lastScanMs = 0;
+        scanCount = 0;
+        fileSize = 0;
+        seenBssids.clear();
+        requestUpdate();
       }
     }
     return;
@@ -117,11 +138,17 @@ void ApHistoryLoggerActivity::loop() {
 
   if (state == LOGGING) {
     if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
-      state = STATS; requestUpdate(); return;
+      state = STATS;
+      requestUpdate();
+      return;
     }
     int tx_ = 0, ty_ = 0;
     if (mappedInput.wasScreenTapped(tx_, ty_)) {
-      if (GUI.tappedAlwaysHintButton(tx_, ty_, renderer) == 1) { state = STATS; requestUpdate(); return; }
+      if (GUI.tappedAlwaysHintButton(tx_, ty_, renderer) == 1) {
+        state = STATS;
+        requestUpdate();
+        return;
+      }
     }
     unsigned long interval = INTERVALS[intervalIndex];
     if (lastScanMs == 0 || millis() - lastScanMs >= interval) {
@@ -131,16 +158,26 @@ void ApHistoryLoggerActivity::loop() {
   }
 
   // STATS
-  if (mappedInput.wasReleased(MappedInputManager::Button::Back)) { shelf::leave(renderer, mappedInput); return; }
+  if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
+    shelf::leave(renderer, mappedInput);
+    return;
+  }
   if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
-    state = CONFIG; requestUpdate();
+    state = CONFIG;
+    requestUpdate();
   }
   {
     int tx_ = 0, ty_ = 0;
     if (mappedInput.wasScreenTapped(tx_, ty_)) {
       const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-      if (btn == 1) { shelf::leave(renderer, mappedInput); return; }
-      if (btn == 2) { state = CONFIG; requestUpdate(); }
+      if (btn == 1) {
+        shelf::leave(renderer, mappedInput);
+        return;
+      }
+      if (btn == 2) {
+        state = CONFIG;
+        requestUpdate();
+      }
     }
   }
 }
@@ -161,6 +198,8 @@ void ApHistoryLoggerActivity::render(RenderLock&&) {
     renderer.drawCenteredText(UI_12_FONT_ID, midY - 20, INTERVAL_LABELS[intervalIndex], true, EpdFontFamily::BOLD);
     renderer.drawCenteredText(SMALL_FONT_ID, midY + 20, "Logs to /crossplay/logs/ap_history.csv");
     const auto labels = mappedInput.mapLabels("Back", "Start", "Prev", "Next");
+    mappedInput.capsuleActsAs(2, MappedInputManager::Button::Left);
+    mappedInput.capsuleActsAs(3, MappedInputManager::Button::Right);
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
   } else if (state == LOGGING) {
     unsigned long elapsed = (millis() - logStartMs) / 1000UL;

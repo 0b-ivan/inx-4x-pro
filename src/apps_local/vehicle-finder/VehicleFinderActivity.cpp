@@ -1,6 +1,4 @@
 #include "VehicleFinderActivity.h"
-#include "DevMode.h"
-#include "../Shelf.h"
 
 #include <HalStorage.h>
 #include <Logging.h>
@@ -9,6 +7,8 @@
 #include <cmath>
 #include <cstring>
 
+#include "../Shelf.h"
+#include "DevMode.h"
 #include "MappedInputManager.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
@@ -49,7 +49,10 @@ void VehicleFinderActivity::loadSpot() {
   auto f = Storage.open(SAVE_PATH);
   if (!f) return;
   uint8_t count = 0;
-  if (f.read(&count, 1) != 1 || count == 0 || count > 10) { f.close(); return; }
+  if (f.read(&count, 1) != 1 || count == 0 || count > 10) {
+    f.close();
+    return;
+  }
   savedApCount = count;
   f.read(reinterpret_cast<uint8_t*>(savedAps), sizeof(Fingerprint) * savedApCount);
   f.close();
@@ -95,7 +98,10 @@ float VehicleFinderActivity::calcMatch(const Fingerprint* current, int count) co
 void VehicleFinderActivity::doScan() {
   static Fingerprint buf[20];
   int n = WiFi.scanNetworks(false, true);
-  if (n <= 0) { WiFi.scanDelete(); return; }
+  if (n <= 0) {
+    WiFi.scanDelete();
+    return;
+  }
   int total = (n > 20) ? 20 : n;
 
   // Sort descending by RSSI
@@ -106,7 +112,9 @@ void VehicleFinderActivity::doScan() {
   for (int i = 0; i < total - 1; i++)
     for (int j = i + 1; j < total; j++)
       if (buf[j].rssi > buf[i].rssi) {
-        Fingerprint tmp = buf[i]; buf[i] = buf[j]; buf[j] = tmp;
+        Fingerprint tmp = buf[i];
+        buf[i] = buf[j];
+        buf[j] = tmp;
       }
 
   prevMatch = currentMatch;
@@ -114,8 +122,10 @@ void VehicleFinderActivity::doScan() {
 
   // Trend: +1 up, -1 down, 0 stable
   int trend = 0;
-  if (currentMatch > prevMatch + 1.0f) trend = 1;
-  else if (currentMatch < prevMatch - 1.0f) trend = -1;
+  if (currentMatch > prevMatch + 1.0f)
+    trend = 1;
+  else if (currentMatch < prevMatch - 1.0f)
+    trend = -1;
   trendHistory[trendHead] = trend;
   trendHead = (trendHead + 1) % 5;
   if (trendCount < 5) trendCount++;
@@ -129,7 +139,10 @@ void VehicleFinderActivity::doScan() {
 
 void VehicleFinderActivity::loop() {
   if (state == IDLE) {
-    if (mappedInput.wasReleased(MappedInputManager::Button::Back)) { shelf::leave(renderer, mappedInput); return; }
+    if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
+      shelf::leave(renderer, mappedInput);
+      return;
+    }
     if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
       int n = WiFi.scanNetworks(false, true);
       if (n > 0) {
@@ -146,14 +159,22 @@ void VehicleFinderActivity::loop() {
       return;
     }
     if (mappedInput.wasReleased(MappedInputManager::Button::Right) && hasSavedSpot) {
-      currentMatch = 0.0f; prevMatch = 0.0f; lastScan = 0; trendHead = 0; trendCount = 0;
-      state = FINDING; requestUpdate();
+      currentMatch = 0.0f;
+      prevMatch = 0.0f;
+      lastScan = 0;
+      trendHead = 0;
+      trendCount = 0;
+      state = FINDING;
+      requestUpdate();
     }
     {
       int tx_ = 0, ty_ = 0;
       if (mappedInput.wasScreenTapped(tx_, ty_)) {
         const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-        if (btn == 1) { shelf::leave(renderer, mappedInput); return; }
+        if (btn == 1) {
+          shelf::leave(renderer, mappedInput);
+          return;
+        }
         if (btn == 2) {
           int n = WiFi.scanNetworks(false, true);
           if (n > 0) {
@@ -165,7 +186,9 @@ void VehicleFinderActivity::loop() {
             WiFi.scanDelete();
             saveSpot();
           }
-          state = SAVED; requestUpdate(); return;
+          state = SAVED;
+          requestUpdate();
+          return;
         }
       }
     }
@@ -173,28 +196,57 @@ void VehicleFinderActivity::loop() {
   }
 
   if (state == SAVED) {
-    if (mappedInput.wasReleased(MappedInputManager::Button::Back)) { state = IDLE; requestUpdate(); return; }
+    if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
+      state = IDLE;
+      requestUpdate();
+      return;
+    }
     if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
-      currentMatch = 0.0f; prevMatch = 0.0f; lastScan = 0; trendHead = 0; trendCount = 0;
-      state = FINDING; requestUpdate();
+      currentMatch = 0.0f;
+      prevMatch = 0.0f;
+      lastScan = 0;
+      trendHead = 0;
+      trendCount = 0;
+      state = FINDING;
+      requestUpdate();
     }
     {
       int tx_ = 0, ty_ = 0;
       if (mappedInput.wasScreenTapped(tx_, ty_)) {
         const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-        if (btn == 1) { state = IDLE; requestUpdate(); return; }
-        if (btn == 2) { currentMatch = 0.0f; prevMatch = 0.0f; lastScan = 0; trendHead = 0; trendCount = 0; state = FINDING; requestUpdate(); }
+        if (btn == 1) {
+          state = IDLE;
+          requestUpdate();
+          return;
+        }
+        if (btn == 2) {
+          currentMatch = 0.0f;
+          prevMatch = 0.0f;
+          lastScan = 0;
+          trendHead = 0;
+          trendCount = 0;
+          state = FINDING;
+          requestUpdate();
+        }
       }
     }
     return;
   }
 
   if (state == FINDING) {
-    if (mappedInput.wasReleased(MappedInputManager::Button::Back)) { state = IDLE; requestUpdate(); return; }
+    if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
+      state = IDLE;
+      requestUpdate();
+      return;
+    }
     {
       int tx_ = 0, ty_ = 0;
       if (mappedInput.wasScreenTapped(tx_, ty_)) {
-        if (GUI.tappedAlwaysHintButton(tx_, ty_, renderer) == 1) { state = IDLE; requestUpdate(); return; }
+        if (GUI.tappedAlwaysHintButton(tx_, ty_, renderer) == 1) {
+          state = IDLE;
+          requestUpdate();
+          return;
+        }
       }
     }
     unsigned long now = millis();
@@ -214,9 +266,15 @@ void VehicleFinderActivity::loop() {
 void VehicleFinderActivity::render(RenderLock&&) {
   renderer.clearScreen();
   switch (state) {
-    case IDLE:    renderIdle();    break;
-    case SAVED:   renderSaved();   break;
-    case FINDING: renderFinding(); break;
+    case IDLE:
+      renderIdle();
+      break;
+    case SAVED:
+      renderSaved();
+      break;
+    case FINDING:
+      renderFinding();
+      break;
   }
   renderer.displayBuffer();
 }
@@ -237,10 +295,11 @@ void VehicleFinderActivity::renderIdle() const {
     snprintf(buf, sizeof(buf), "Saved spot: %d APs", savedApCount);
     renderer.drawCenteredText(SMALL_FONT_ID, y, buf);
     y += 25;
-    renderer.drawCenteredText(SMALL_FONT_ID, y, "Right = Find Car");
+    renderer.drawCenteredText(SMALL_FONT_ID, y, "Tap Find Car to return");
   }
 
-  const auto labels = mappedInput.mapLabels("Back", "Save Spot", "", hasSavedSpot ? "Find Car" : "");
+  const auto labels = mappedInput.mapLabels("Back", "Save", "", hasSavedSpot ? "Find Car" : "");
+  mappedInput.capsuleActsAs(3, MappedInputManager::Button::Right);
   GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
 }
 
@@ -256,7 +315,7 @@ void VehicleFinderActivity::renderSaved() const {
   snprintf(buf, sizeof(buf), "%d APs recorded.", savedApCount);
   renderer.drawCenteredText(UI_10_FONT_ID, y, buf);
   y += 35;
-  renderer.drawCenteredText(SMALL_FONT_ID, y, "Confirm to start finding.");
+  renderer.drawCenteredText(SMALL_FONT_ID, y, "Tap Find Car to start.");
 
   const auto labels = mappedInput.mapLabels("Back", "Find Car", "", "");
   GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
@@ -278,8 +337,10 @@ void VehicleFinderActivity::renderFinding() const {
 
   // Direction indicator
   const char* direction = "STABLE";
-  if (currentMatch > prevMatch + 1.0f) direction = "GETTING CLOSER";
-  else if (currentMatch < prevMatch - 1.0f) direction = "WRONG WAY";
+  if (currentMatch > prevMatch + 1.0f)
+    direction = "GETTING CLOSER";
+  else if (currentMatch < prevMatch - 1.0f)
+    direction = "WRONG WAY";
   renderer.drawCenteredText(UI_10_FONT_ID, y, direction);
   y += 45;
 

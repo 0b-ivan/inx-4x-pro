@@ -9,11 +9,14 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstring>
+#include <initializer_list>
 #include <string>
 #include <vector>
 
 #include "../../icons/shelfIcons.h"  // fork-local seam
 #include "RecentBooksStore.h"
+#include "components/TouchChrome.h"
 #include "components/UITheme.h"
 #include "components/icons/book.h"
 #include "components/icons/book24.h"
@@ -44,6 +47,8 @@ constexpr int mainMenuIconSize = 32;
 constexpr int listIconSize = 24;
 constexpr int mainMenuColumns = 2;
 int coverWidth = 0;
+
+bool showSelectionMark() { return !gpio.hasTouch() || touchchrome::keyNavigation; }
 
 const uint8_t* iconForName(UIIcon icon, int size) {
   if (size == 24) {
@@ -112,11 +117,26 @@ void LyraTheme::drawHeader(const GfxRenderer& renderer, Rect rect, const char* t
 
   const int titleBandTop = rect.y + 34;
   const int titleBandHeight = std::max(0, rect.height - 34);
-  // Zusatztext steht links in der Statuszeile, damit die Überschrift die volle
-  // Breite behält.
+  // Zusatztext steht in der Statuszeile neben dem Akku, damit die Überschrift
+  // die volle Breite behält.
   if (subtitle != nullptr && subtitle[0] != '\0') {
-    const auto value = renderer.truncatedText(SMALL_FONT_ID, subtitle, batteryX - rect.x - 2 * m.headerSidePadding);
-    renderer.drawText(SMALL_FONT_ID, rect.x + m.headerSidePadding, rect.y + 6, value.c_str());
+    const auto value = renderer.truncatedText(SMALL_FONT_ID, subtitle, rect.width / 2 - m.headerSidePadding);
+    renderer.drawText(SMALL_FONT_ID,
+                      batteryX - hPaddingInSelection - renderer.getTextWidth(SMALL_FONT_ID, value.c_str()), rect.y + 6,
+                      value.c_str());
+  }
+
+  // „‹ Zurück“ oben links, auf jedem Bildschirm mit Überschrift.
+  if (title != nullptr && gpio.hasTouch()) {
+    const int tipX = rect.x + m.headerSidePadding;
+    const int midY = rect.y + 6 + renderer.getLineHeight(UI_10_FONT_ID) / 2;
+    renderer.drawLine(tipX + 9, midY - 9, tipX, midY, 3, true);
+    renderer.drawLine(tipX, midY, tipX + 9, midY + 9, 3, true);
+    // Manche Übersetzungen beginnen mit „« “; den Pfeil zeichnen wir selbst.
+    const char* back = tr(STR_BACK);
+    if (strncmp(back, "\xC2\xAB ", 3) == 0) back += 3;
+    renderer.drawText(UI_10_FONT_ID, tipX + 18, rect.y + 6, back);
+    touchchrome::headerBackShown = true;
   }
 
   if (title == nullptr) return;
@@ -281,7 +301,7 @@ void LyraTheme::drawList(const GfxRenderer& renderer, Rect rect, int itemCount, 
                         rect.y + row * rowHeight, true);
     }
   }
-  if (selectedIndex >= 0) {
+  if (selectedIndex >= 0 && showSelectionMark()) {
     renderer.fillRect(cardX + 5, rect.y + selectedIndex % pageItems * rowHeight + 12, selectionMarkWidth,
                       rowHeight - 24, true);
   }
@@ -297,6 +317,11 @@ void LyraTheme::drawList(const GfxRenderer& renderer, Rect rect, int itemCount, 
 
   // Draw all items
   const int pageStartIndex = firstRow;
+  touchchrome::listPageItems = pageItems;
+  touchchrome::listTop = rect.y;
+  touchchrome::listRowStep = rowHeight;
+  touchchrome::listFirst = firstRow;
+  touchchrome::listRows = std::min(itemCount - firstRow, pageItems);
   const int titleLine = renderer.getLineHeight(UI_10_FONT_ID);
   const int subtitleLine = renderer.getLineHeight(SMALL_FONT_ID);
   const int titleY = rowSubtitle != nullptr ? (rowHeight - titleLine - subtitleLine) / 2 : (rowHeight - titleLine) / 2;
@@ -358,6 +383,23 @@ void LyraTheme::drawList(const GfxRenderer& renderer, Rect rect, int itemCount, 
 }
 
 namespace {
+bool isOneOf(const char* label, std::initializer_list<const char*> words) {
+  return std::any_of(words.begin(), words.end(), [label](const char* word) { return strcmp(label, word) == 0; });
+}
+
+// Zurück, Auswählen und Auf/Ab sind auf Touch-Geräten Gesten: Zurück steht in
+// der Kopfzeile (oder Wischen vom linken Rand), Auswählen ist der Tipp auf die
+// Zeile, Auf/Ab ist Wischen. Nur echte Aktionen bleiben als Schaltfläche.
+bool isGestureLabel(int slot, const char* label) {
+  if (slot == 0) {
+    return touchchrome::headerBackShown &&
+           isOneOf(label, {tr(STR_BACK), "Back", "\xC2\xAB Back", "Exit", "\xC2\xAB Exit"});
+  }
+  if (slot == 1) return isOneOf(label, {tr(STR_SELECT), "Select", "Press"});
+  return isOneOf(label,
+                 {tr(STR_DIR_UP), tr(STR_DIR_DOWN), "^", "v", "Up", "Down", "Nav", "Pg Up", "Pg Dn", "PgUp", "PgDn"});
+}
+
 void drawHintCapsules(GfxRenderer& renderer, const char* const (&labels)[4]) {
   const GfxRenderer::Orientation original = renderer.getOrientation();
   renderer.setOrientation(GfxRenderer::Orientation::Portrait);
@@ -373,7 +415,17 @@ void drawHintCapsules(GfxRenderer& renderer, const char* const (&labels)[4]) {
 
   for (int i = 0; i < 4; i++) {
     if (labels[i] == nullptr || labels[i][0] == '\0') continue;
+    if (gpio.hasTouch() && isGestureLabel(i, labels[i])) {
+      if (i >= 2) touchchrome::swipeScrolls = true;
+      touchchrome::capsules[i].hidden = true;
+      continue;
+    }
     const int top = pageHeight - bandHeight;
+    auto& capsule = touchchrome::capsules[i];
+    capsule.x = positions[i];
+    capsule.y = top;
+    capsule.width = buttonWidth;
+    capsule.height = capsuleHeight;
     renderer.fillRoundedRect(positions[i], top, buttonWidth, capsuleHeight, capsuleHeight / 2, Color::White);
     renderer.drawRoundedRect(positions[i], top, buttonWidth, capsuleHeight, cardStroke, capsuleHeight / 2, true);
     BaseTheme::drawHintLabel(renderer, SMALL_FONT_ID, labels[i], positions[i], buttonWidth, top, capsuleHeight,
@@ -577,7 +629,7 @@ void LyraTheme::drawButtonMenu(GfxRenderer& renderer, Rect rect, int buttonCount
     } else if (i > 0) {
       renderer.drawLine(x + 18, y, x + width - 1, y, true);
     }
-    if (selectedIndex == i) {
+    if (selectedIndex == i && showSelectionMark()) {
       renderer.fillRect(x + 5, y + 12, selectionMarkWidth, rowHeight - 24, true);
     }
 

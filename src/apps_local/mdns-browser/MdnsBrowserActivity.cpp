@@ -1,4 +1,5 @@
 #include "MdnsBrowserActivity.h"
+
 #include "../Shelf.h"
 
 #ifndef SIMULATOR
@@ -10,6 +11,7 @@
 #include <I18n.h>
 #include <Logging.h>
 #include <WiFi.h>
+
 #include <algorithm>
 #include <string>
 
@@ -22,24 +24,23 @@
 // ---- static data ----
 
 const MdnsBrowserActivity::ServiceType MdnsBrowserActivity::SERVICE_TYPES[NUM_SERVICES] = {
-    {"_http._tcp",          "Web Servers",      "HTTP services, routers, IoT dashboards"},
-    {"_https._tcp",         "Secure Web",       "HTTPS services"},
-    {"_printer._tcp",       "Printers",         "Network printers (IPP/AirPrint)"},
-    {"_ipp._tcp",           "IPP Printers",     "Internet Printing Protocol"},
-    {"_googlecast._tcp",    "Chromecast",       "Google Cast devices"},
-    {"_sonos._tcp",         "Sonos",            "Sonos speakers"},
-    {"_homeassistant._tcp", "Home Assistant",   "Home automation"},
-    {"_mqtt._tcp",          "MQTT Brokers",     "IoT message brokers"},
-    {"_ssh._tcp",           "SSH Servers",      "Secure Shell services"},
-    {"_ftp._tcp",           "FTP Servers",      "File Transfer Protocol"},
+    {"_http._tcp", "Web Servers", "HTTP services, routers, IoT dashboards"},
+    {"_https._tcp", "Secure Web", "HTTPS services"},
+    {"_printer._tcp", "Printers", "Network printers (IPP/AirPrint)"},
+    {"_ipp._tcp", "IPP Printers", "Internet Printing Protocol"},
+    {"_googlecast._tcp", "Chromecast", "Google Cast devices"},
+    {"_sonos._tcp", "Sonos", "Sonos speakers"},
+    {"_homeassistant._tcp", "Home Assistant", "Home automation"},
+    {"_mqtt._tcp", "MQTT Brokers", "IoT message brokers"},
+    {"_ssh._tcp", "SSH Servers", "Secure Shell services"},
+    {"_ftp._tcp", "FTP Servers", "File Transfer Protocol"},
 };
 
 // ---- helpers ----
 
 // Parse "_http._tcp" into type="http", proto="tcp"
 // Returns false if the format is unexpected.
-static bool parseServiceType(const char* full, char* typeOut, size_t typeLen,
-                             char* protoOut, size_t protoLen) {
+static bool parseServiceType(const char* full, char* typeOut, size_t typeLen, char* protoOut, size_t protoLen) {
   // Expected format: _<type>._<proto>
   // e.g. "_http._tcp"
   const char* p = full;
@@ -69,7 +70,7 @@ static bool parseServiceType(const char* full, char* typeOut, size_t typeLen,
 void MdnsBrowserActivity::onEnter() {
   Activity::onEnter();
 
-  #ifdef SIMULATOR
+#ifdef SIMULATOR
   if (biscuit_sim::wifiConnected(WiFi.status() == WL_CONNECTED)) {
 #else
   if (WiFi.status() == WL_CONNECTED) {
@@ -81,22 +82,21 @@ void MdnsBrowserActivity::onEnter() {
     state = CHECK_WIFI;
     requestUpdate();
     RADIO.ensureWifi();
-    startActivityForResult(
-        std::make_unique<WifiSelectionActivity>(renderer, mappedInput),
-        [this](const ActivityResult& result) {
-          #ifdef SIMULATOR
-          if (!result.isCancelled && biscuit_sim::wifiConnected(WiFi.status() == WL_CONNECTED)) {
+    startActivityForResult(std::make_unique<WifiSelectionActivity>(renderer, mappedInput),
+                           [this](const ActivityResult& result) {
+#ifdef SIMULATOR
+                             if (!result.isCancelled && biscuit_sim::wifiConnected(WiFi.status() == WL_CONNECTED)) {
 #else
           if (!result.isCancelled && WiFi.status() == WL_CONNECTED) {
 #endif
-            state = SERVICE_SELECT;
-            selectorIndex = 0;
-          } else {
-            shelf::leave(renderer, mappedInput);
-            return;
-          }
-          requestUpdate();
-        });
+                               state = SERVICE_SELECT;
+                               selectorIndex = 0;
+                             } else {
+                               shelf::leave(renderer, mappedInput);
+                               return;
+                             }
+                             requestUpdate();
+                           });
   }
 }
 
@@ -127,7 +127,10 @@ void MdnsBrowserActivity::queryService(const char* serviceType) {
     if (results.size() >= 50) break;
     bool duplicate = false;
     for (const auto& existing : results) {
-      if (existing.ip == fixture.ip && existing.port == fixture.port) { duplicate = true; break; }
+      if (existing.ip == fixture.ip && existing.port == fixture.port) {
+        duplicate = true;
+        break;
+      }
     }
     if (duplicate) continue;
     ServiceResult item;
@@ -151,7 +154,10 @@ void MdnsBrowserActivity::queryService(const char* serviceType) {
     // Deduplicate by ip + port
     bool dup = false;
     for (const auto& r : results) {
-      if (r.ip == ip && r.port == port) { dup = true; break; }
+      if (r.ip == ip && r.port == port) {
+        dup = true;
+        break;
+      }
     }
     if (dup) continue;
 
@@ -226,8 +232,7 @@ void MdnsBrowserActivity::saveToCsv() {
 
   file.println("Hostname,IP,Port,ServiceType");
   for (const auto& r : results) {
-    const std::string row = r.hostname + "," + r.ip + "," +
-                            std::to_string(r.port) + "," + r.serviceType;
+    const std::string row = r.hostname + "," + r.ip + "," + std::to_string(r.port) + "," + r.serviceType;
     file.println(row.c_str());
   }
   file.close();
@@ -256,7 +261,10 @@ void MdnsBrowserActivity::loop() {
       });
 
       if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
-        if (selectorIndex == 0) startDiscoveryAll(); else startDiscovery(selectorIndex - 1);
+        if (selectorIndex == 0)
+          startDiscoveryAll();
+        else
+          startDiscovery(selectorIndex - 1);
         return;
       }
       if (mappedInput.wasPressed(MappedInputManager::Button::Back)) {
@@ -267,8 +275,17 @@ void MdnsBrowserActivity::loop() {
         int tx_ = 0, ty_ = 0;
         if (mappedInput.wasScreenTapped(tx_, ty_)) {
           const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-          if (btn == 1) { shelf::leave(renderer, mappedInput); return; }
-          if (btn == 2) { if (selectorIndex == 0) startDiscoveryAll(); else startDiscovery(selectorIndex - 1); return; }
+          if (btn == 1) {
+            shelf::leave(renderer, mappedInput);
+            return;
+          }
+          if (btn == 2) {
+            if (selectorIndex == 0)
+              startDiscoveryAll();
+            else
+              startDiscovery(selectorIndex - 1);
+            return;
+          }
           int touchRow = -1;
           const auto& m = UITheme::getInstance().getMetrics();
           const int contentTop = m.topPadding + m.headerHeight + m.verticalSpacing;
@@ -277,10 +294,11 @@ void MdnsBrowserActivity::loop() {
           const int pageItems = std::max(1, contentH / rowStep);
           const int pageStart = (selectorIndex / pageItems) * pageItems;
           const int pageCount = std::min(pageItems, count - pageStart);
-          const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0,
-                                                renderer.getScreenWidth(), m.listRowHeight);
+          const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0, renderer.getScreenWidth(),
+                                               m.listRowHeight);
           if (rt == MappedInputManager::RowTouch::Tap && touchRow >= 0 && touchRow < pageCount) {
-            selectorIndex = pageStart + touchRow; requestUpdate();
+            selectorIndex = pageStart + touchRow;
+            requestUpdate();
           }
         }
       }
@@ -297,7 +315,11 @@ void MdnsBrowserActivity::loop() {
       {
         int tx_ = 0, ty_ = 0;
         if (mappedInput.wasScreenTapped(tx_, ty_)) {
-          if (GUI.tappedAlwaysHintButton(tx_, ty_, renderer) == 1) { state = SERVICE_SELECT; selectorIndex = 0; requestUpdate(); }
+          if (GUI.tappedAlwaysHintButton(tx_, ty_, renderer) == 1) {
+            state = SERVICE_SELECT;
+            selectorIndex = 0;
+            requestUpdate();
+          }
         }
       }
       break;
@@ -338,8 +360,17 @@ void MdnsBrowserActivity::loop() {
         int tx_ = 0, ty_ = 0;
         if (mappedInput.wasScreenTapped(tx_, ty_)) {
           const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-          if (btn == 1) { state = SERVICE_SELECT; selectorIndex = 0; requestUpdate(); break; }
-          if (btn == 2 && !results.empty()) { detailIndex = selectorIndex; state = DETAIL; requestUpdate(); break; }
+          if (btn == 1) {
+            state = SERVICE_SELECT;
+            selectorIndex = 0;
+            requestUpdate();
+            break;
+          }
+          if (btn == 2) {
+            saveToCsv();
+            requestUpdate();
+            break;
+          }
           if (count > 0) {
             int touchRow = -1;
             const auto& m = UITheme::getInstance().getMetrics();
@@ -349,10 +380,11 @@ void MdnsBrowserActivity::loop() {
             const int pageItems = std::max(1, contentH / rowStep);
             const int pageStart = (selectorIndex / pageItems) * pageItems;
             const int pageCount = std::min(pageItems, count - pageStart);
-            const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0,
-                                                  renderer.getScreenWidth(), m.listRowHeight);
+            const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0, renderer.getScreenWidth(),
+                                                 m.listRowHeight);
             if (rt == MappedInputManager::RowTouch::Tap && touchRow >= 0 && touchRow < pageCount) {
-              selectorIndex = pageStart + touchRow; requestUpdate();
+              selectorIndex = pageStart + touchRow;
+              requestUpdate();
             }
           }
         }
@@ -368,7 +400,10 @@ void MdnsBrowserActivity::loop() {
       {
         int tx_ = 0, ty_ = 0;
         if (mappedInput.wasScreenTapped(tx_, ty_)) {
-          if (GUI.tappedAlwaysHintButton(tx_, ty_, renderer) == 1) { state = RESULTS; requestUpdate(); }
+          if (GUI.tappedAlwaysHintButton(tx_, ty_, renderer) == 1) {
+            state = RESULTS;
+            requestUpdate();
+          }
         }
       }
       break;
@@ -466,7 +501,7 @@ void MdnsBrowserActivity::render(RenderLock&&) {
       }
 
       const auto labels = mappedInput.mapLabels("Back", "Detail", "^", "v");
-      GUI.drawButtonHintsAlways(renderer, labels.btn1, "Hold: CSV", labels.btn3, labels.btn4);
+      GUI.drawButtonHintsAlways(renderer, labels.btn1, "Save CSV", labels.btn3, labels.btn4);
       break;
     }
 
@@ -475,8 +510,7 @@ void MdnsBrowserActivity::render(RenderLock&&) {
       const auto& r = results[detailIndex];
 
       const std::string headerTitle = r.hostname.empty() ? r.ip : r.hostname;
-      GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight},
-                     headerTitle.c_str());
+      GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, headerTitle.c_str());
 
       const int leftPad = metrics.contentSidePadding;
       int y = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing + 20;

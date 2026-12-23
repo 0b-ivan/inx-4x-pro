@@ -1,11 +1,11 @@
 #include "QuickWipeActivity.h"
-#include "../Shelf.h"
 
 #include <HalStorage.h>
 #include <I18n.h>
 #include <Logging.h>
 #include <esp_random.h>
 
+#include "../Shelf.h"
 #include "MappedInputManager.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
@@ -142,9 +142,7 @@ void QuickWipeActivity::onEnter() {
   requestUpdate();
 }
 
-void QuickWipeActivity::onExit() {
-  Activity::onExit();
-}
+void QuickWipeActivity::onExit() { Activity::onExit(); }
 
 void QuickWipeActivity::startWipe() {
   state = WIPING;
@@ -155,7 +153,7 @@ void QuickWipeActivity::startWipe() {
   filesDeleted = wipeDirectory("/crossplay");
   filesDeleted += wipeDirectory("/.crosspoint");
   // Recreate directories so the device stays functional
-  
+
   Storage.mkdir("/.crosspoint");
 
   state = DONE;
@@ -230,8 +228,7 @@ void QuickWipeActivity::loop() {
 
   if (state == DONE) {
     int tx_, ty_;
-    if (mappedInput.wasReleased(MappedInputManager::Button::Confirm) ||
-        mappedInput.wasScreenTapped(tx_, ty_)) {
+    if (mappedInput.wasReleased(MappedInputManager::Button::Confirm) || mappedInput.wasScreenTapped(tx_, ty_)) {
       verifyWipe();
       return;
     }
@@ -261,10 +258,18 @@ void QuickWipeActivity::render(RenderLock&& lock) {
   GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "Quick Wipe");
 
   switch (state) {
-    case CONFIRM:   renderConfirm();   break;
-    case WIPING:    renderWiping();    break;
-    case DONE:      renderDone();      break;
-    case VERIFIED:  renderVerified();  break;
+    case CONFIRM:
+      renderConfirm();
+      break;
+    case WIPING:
+      renderWiping();
+      break;
+    case DONE:
+      renderDone();
+      break;
+    case VERIFIED:
+      renderVerified();
+      break;
   }
 
   renderer.displayBuffer();
@@ -287,7 +292,7 @@ void QuickWipeActivity::renderConfirm() const {
   y += renderer.getLineHeight(UI_10_FONT_ID) + 24;
 
   // Instruction
-  renderer.drawCenteredText(UI_10_FONT_ID, y, "Hold Confirm for 3 seconds to wipe.");
+  renderer.drawCenteredText(UI_10_FONT_ID, y, "Touch and hold for 3 seconds to wipe.");
   y += renderer.getLineHeight(UI_10_FONT_ID) + 8;
 
   // Hold progress bar (only shown while holding)
@@ -317,10 +322,11 @@ void QuickWipeActivity::renderConfirm() const {
 
   // Divider before button hints
   const int divY = pageHeight - metrics.buttonHintsHeight - metrics.verticalSpacing - 1;
-  renderer.drawLine(metrics.contentSidePadding, divY,
-                    pageWidth - metrics.contentSidePadding, divY, true);
+  renderer.drawLine(metrics.contentSidePadding, divY, pageWidth - metrics.contentSidePadding, divY, true);
 
-  const auto labels = mappedInput.mapLabels("Cancel", "Hold to Wipe", "", "");
+  const auto labels = mappedInput.mapLabels("Cancel", "Wipe", "", "");
+  mappedInput.capsulesActAs(MappedInputManager::Button::Back, MappedInputManager::Button::Confirm,
+                            MappedInputManager::Button::Left, MappedInputManager::Button::Right);
   GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
 }
 
@@ -346,12 +352,11 @@ void QuickWipeActivity::renderDone() const {
   renderer.drawCenteredText(UI_10_FONT_ID, y, buf);
   y += renderer.getLineHeight(UI_10_FONT_ID) + 8;
 
-  renderer.drawCenteredText(SMALL_FONT_ID, y, "Press Confirm to verify.");
+  renderer.drawCenteredText(SMALL_FONT_ID, y, "Tap Verify to check.");
 
   // Bottom divider
   const int divY = pageHeight - metrics.buttonHintsHeight - metrics.verticalSpacing - 1;
-  renderer.drawLine(metrics.contentSidePadding, divY,
-                    pageWidth - metrics.contentSidePadding, divY, true);
+  renderer.drawLine(metrics.contentSidePadding, divY, pageWidth - metrics.contentSidePadding, divY, true);
 
   const auto labels = mappedInput.mapLabels("Exit", "Verify", "", "");
   GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
@@ -381,8 +386,7 @@ void QuickWipeActivity::renderVerified() const {
 
   // Bottom divider
   const int divY = pageHeight - metrics.buttonHintsHeight - metrics.verticalSpacing - 1;
-  renderer.drawLine(metrics.contentSidePadding, divY,
-                    pageWidth - metrics.contentSidePadding, divY, true);
+  renderer.drawLine(metrics.contentSidePadding, divY, pageWidth - metrics.contentSidePadding, divY, true);
 
   const auto labels = mappedInput.mapLabels("Back", "", "", "");
   GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);

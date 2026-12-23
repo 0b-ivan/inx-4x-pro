@@ -1,26 +1,28 @@
 #include "ProbeSnifferActivity.h"
-#include "DevMode.h"
-#include "../Shelf.h"
 
 #include <HalStorage.h>
 #include <I18n.h>
 #include <Logging.h>
+
+#include "../Shelf.h"
+#include "DevMode.h"
 #ifndef SIMULATOR
 #include <WiFi.h>
 #include <esp_wifi.h>
 #else
-#include "platform/sim_biscuit_wifi_frames.h"
 #include <cstdio>
 #include <cstdlib>
+
+#include "platform/sim_biscuit_wifi_frames.h"
 #endif
 
 #include <algorithm>
 #include <string>
 
+#include "../radio/RadioManager.h"
 #include "MappedInputManager.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
-#include "../radio/RadioManager.h"
 
 #ifndef SIMULATOR
 static ProbeSnifferActivity* activeSniffer = nullptr;
@@ -124,8 +126,7 @@ void ProbeSnifferActivity::onExit() {
 #endif
   RADIO.shutdown();
 #ifdef SIMULATOR
-  probeSimTrace(RADIO.getState() == RadioManager::RadioState::OFF
-                   ? "radio-off" : "radio-leak", entries.size());
+  probeSimTrace(RADIO.getState() == RadioManager::RadioState::OFF ? "radio-off" : "radio-leak", entries.size());
 #endif
   Activity::onExit();
   devmode::resume();
@@ -269,12 +270,10 @@ void ProbeSnifferActivity::loop() {
         shelf::leave(renderer, mappedInput);
         return;
       }
-      if (btn == 2 && !entries.empty()) {
-        detailIndex = selectorIndex; state = DETAIL;
-#ifdef SIMULATOR
-        probeSimTrace("touch-detail", entries.size());
-#endif
-        requestUpdate(); return;
+      if (btn == 2) {
+        saveToCsv();
+        requestUpdate();
+        return;
       }
       const int cnt = static_cast<int>(entries.size());
       if (cnt > 0) {
@@ -286,8 +285,8 @@ void ProbeSnifferActivity::loop() {
         const int pageItems = std::max(1, contentH / rowStep);
         const int pageStart = (selectorIndex / pageItems) * pageItems;
         const int pageCount = std::min(pageItems, cnt - pageStart);
-        const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0,
-                                              renderer.getScreenWidth(), m.listWithSubtitleRowHeight);
+        const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0, renderer.getScreenWidth(),
+                                             m.listWithSubtitleRowHeight);
         if (rt == MappedInputManager::RowTouch::Tap && touchRow >= 0 && touchRow < pageCount) {
           selectorIndex = pageStart + touchRow;
 #ifdef SIMULATOR
@@ -330,8 +329,7 @@ void ProbeSnifferActivity::render(RenderLock&&) {
 
       renderer.drawText(SMALL_FONT_ID, leftPad, y, "SSID", true, EpdFontFamily::BOLD);
       y += 22;
-      renderer.drawText(UI_10_FONT_ID, leftPad, y,
-                        entry.ssid.empty() ? "(broadcast)" : entry.ssid.c_str());
+      renderer.drawText(UI_10_FONT_ID, leftPad, y, entry.ssid.empty() ? "(broadcast)" : entry.ssid.c_str());
       y += lineH;
 
       renderer.drawText(SMALL_FONT_ID, leftPad, y, "RSSI", true, EpdFontFamily::BOLD);
@@ -369,8 +367,7 @@ void ProbeSnifferActivity::render(RenderLock&&) {
 
   char subtitle[24];
   snprintf(subtitle, sizeof(subtitle), "%d probes", entryCount);
-  GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight},
-                 "Probe Sniffer", subtitle);
+  GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "Probe Sniffer", subtitle);
 
   const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
   const int contentHeight = pageHeight - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
@@ -397,15 +394,14 @@ void ProbeSnifferActivity::render(RenderLock&&) {
           const uint32_t count = entries[i].count;
           portEXIT_CRITICAL(&dataMux);
           char buf[48];
-          snprintf(buf, sizeof(buf), "%02X:%02X:%02X:%02X:%02X:%02X %ddBm %lux",
-                   mac[0], mac[1], mac[2], mac[3], mac[4], mac[5],
-                   rssi, static_cast<unsigned long>(count));
+          snprintf(buf, sizeof(buf), "%02X:%02X:%02X:%02X:%02X:%02X %ddBm %lux", mac[0], mac[1], mac[2], mac[3], mac[4],
+                   mac[5], rssi, static_cast<unsigned long>(count));
           return std::string(buf);
         });
   }
 
   const auto labels = mappedInput.mapLabels("« Exit", "Select", "^", "v");
-  GUI.drawButtonHintsAlways(renderer, labels.btn1, "Hold:CSV", labels.btn3, labels.btn4);
+  GUI.drawButtonHintsAlways(renderer, labels.btn1, "Save CSV", labels.btn3, labels.btn4);
   renderer.displayBuffer();
 }
 
@@ -424,10 +420,9 @@ void ProbeSnifferActivity::saveToCsv() {
   const size_t count = entriesCopy.size();
   for (size_t i = 0; i < count; i++) {
     char line[96];
-    snprintf(line, sizeof(line), "%02X:%02X:%02X:%02X:%02X:%02X,%s,%d,%lu\n",
-             entriesCopy[i].mac[0], entriesCopy[i].mac[1], entriesCopy[i].mac[2],
-             entriesCopy[i].mac[3], entriesCopy[i].mac[4], entriesCopy[i].mac[5],
-             entriesCopy[i].ssid.c_str(), entriesCopy[i].rssi,
+    snprintf(line, sizeof(line), "%02X:%02X:%02X:%02X:%02X:%02X,%s,%d,%lu\n", entriesCopy[i].mac[0],
+             entriesCopy[i].mac[1], entriesCopy[i].mac[2], entriesCopy[i].mac[3], entriesCopy[i].mac[4],
+             entriesCopy[i].mac[5], entriesCopy[i].ssid.c_str(), entriesCopy[i].rssi,
              static_cast<unsigned long>(entriesCopy[i].count));
     csv += line;
   }
@@ -438,7 +433,6 @@ void ProbeSnifferActivity::saveToCsv() {
 
 std::string ProbeSnifferActivity::macToString(const uint8_t* mac) {
   char buf[18];
-  snprintf(buf, sizeof(buf), "%02X:%02X:%02X:%02X:%02X:%02X",
-           mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+  snprintf(buf, sizeof(buf), "%02X:%02X:%02X:%02X:%02X:%02X", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
   return std::string(buf);
 }

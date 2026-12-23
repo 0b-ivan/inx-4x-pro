@@ -4,10 +4,10 @@
 
 #include <string>
 
-#include "MappedInputManager.h"
 #include "../../components/UITheme.h"
-#include "fontIds.h"
+#include "MappedInputManager.h"
 #include "PasswordStore.h"
+#include "fontIds.h"
 
 void PasswordDetailActivity::onEnter() {
   Activity::onEnter();
@@ -26,9 +26,8 @@ void PasswordDetailActivity::loop() {
   }
 
   if (state == CONFIRM_DELETE) {
-    int tx_, ty_;
-    if (mappedInput.wasReleased(MappedInputManager::Button::Confirm) ||
-        mappedInput.wasScreenTapped(tx_, ty_)) {
+    // Löschen nur über die Schaltfläche, nicht durch einen Tipp irgendwohin.
+    if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
       PASSWORD_STORE.removeEntry(entryIndex);
       state = DELETED;
       requestUpdate();
@@ -47,6 +46,12 @@ void PasswordDetailActivity::loop() {
       showPassword = !showPassword;
     }
     requestUpdate();
+  }
+
+  if (mappedInput.wasReleased(MappedInputManager::Button::Left)) {
+    state = CONFIRM_DELETE;
+    requestUpdate();
+    return;
   }
 
   // Short tap on screen toggles password visibility (mirrors short Confirm press)
@@ -83,6 +88,8 @@ void PasswordDetailActivity::render(RenderLock&&) {
     GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, tr(STR_PASSWORD_MANAGER));
     renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, tr(STR_DELETE_ENTRY), true, EpdFontFamily::BOLD);
     const auto labels = mappedInput.mapLabels(tr(STR_CANCEL), tr(STR_CONFIRM), "", "");
+    mappedInput.capsulesActAs(MappedInputManager::Button::Back, MappedInputManager::Button::Confirm,
+                              MappedInputManager::Button::Left, MappedInputManager::Button::Right);
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
     renderer.displayBuffer();
     return;
@@ -121,7 +128,9 @@ void PasswordDetailActivity::render(RenderLock&&) {
   }
 
   const auto labels = mappedInput.mapLabels(tr(STR_BACK), showPassword ? tr(STR_HIDE) : tr(STR_SHOW), "", "");
-  GUI.drawButtonHintsAlways(renderer, labels.btn1, "Hold: Delete", labels.btn3, labels.btn4);
+  mappedInput.capsulesActAs(MappedInputManager::Button::Back, MappedInputManager::Button::Confirm,
+                            MappedInputManager::Button::Left, MappedInputManager::Button::Right);
+  GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, "Delete", labels.btn4);
 
   renderer.displayBuffer();
 }

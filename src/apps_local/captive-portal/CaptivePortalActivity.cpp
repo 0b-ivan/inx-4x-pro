@@ -1,11 +1,4 @@
 #include "CaptivePortalActivity.h"
-#include "../Shelf.h"
-#include "../util/RadioManager.h"
-#include "DevMode.h"
-#include "MappedInputManager.h"
-#include "activities/util/KeyboardEntryActivity.h"
-#include "components/UITheme.h"
-#include "fontIds.h"
 
 #include <HalStorage.h>
 #include <Logging.h>
@@ -13,6 +6,14 @@
 
 #include <cstdio>
 #include <string>
+
+#include "../Shelf.h"
+#include "../util/RadioManager.h"
+#include "DevMode.h"
+#include "MappedInputManager.h"
+#include "activities/util/KeyboardEntryActivity.h"
+#include "components/UITheme.h"
+#include "fontIds.h"
 
 static const char BUILTIN_HTML[] = R"rawhtml(<!DOCTYPE html><html><head>
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -68,8 +69,7 @@ void CaptivePortalActivity::loadTemplates() {
     if (!entry.isDirectory()) {
       entry.getName(name, sizeof(name));
       std::string fname(name);
-      if (fname.size() > 5 && fname.substr(fname.size() - 5) == ".html")
-        templates.push_back(fname);
+      if (fname.size() > 5 && fname.substr(fname.size() - 5) == ".html") templates.push_back(fname);
     }
   }
 }
@@ -81,7 +81,7 @@ void CaptivePortalActivity::startPortal() {
   delay(100);
 
   dnsServer = makeUniqueNoThrow<DNSServer>();
-  webServer  = makeUniqueNoThrow<WebServer>(80);
+  webServer = makeUniqueNoThrow<WebServer>(80);
   if (!dnsServer || !webServer) {
     LOG_ERR("PORTAL", "OOM: server alloc failed");
     state = STOPPED;
@@ -90,7 +90,7 @@ void CaptivePortalActivity::startPortal() {
   }
 
   dnsServer->start(53, "*", WiFi.softAPIP());
-  webServer->on("/", HTTP_GET,   [this] { handleRoot(); });
+  webServer->on("/", HTTP_GET, [this] { handleRoot(); });
   webServer->on("/login", HTTP_POST, [this] { handleLogin(); });
   webServer->onNotFound([this] { handleNotFound(); });
   webServer->begin();
@@ -104,8 +104,14 @@ void CaptivePortalActivity::startPortal() {
 }
 
 void CaptivePortalActivity::stopPortal() {
-  if (webServer) { webServer->stop(); webServer.reset(); }
-  if (dnsServer) { dnsServer->stop(); dnsServer.reset(); }
+  if (webServer) {
+    webServer->stop();
+    webServer.reset();
+  }
+  if (dnsServer) {
+    dnsServer->stop();
+    dnsServer.reset();
+  }
   WiFi.softAPdisconnect(true);
 }
 
@@ -161,8 +167,8 @@ void CaptivePortalActivity::logCredentials(const std::string& username, const st
   if (!Storage.openFileForAppend("PORTAL", logPath, file)) return;
   if (!exists) file.println("timestamp,ssid,username,password");
   char line[256];
-  snprintf(line, sizeof(line), "%lu,%s,%s,%s",
-           (unsigned long)millis(), apSsid.c_str(), username.c_str(), password.c_str());
+  snprintf(line, sizeof(line), "%lu,%s,%s,%s", (unsigned long)millis(), apSsid.c_str(), username.c_str(),
+           password.c_str());
   file.println(line);
   LOG_INF("PORTAL", "Captured: %s / %s", username.c_str(), password.c_str());
 }
@@ -202,10 +208,16 @@ void CaptivePortalActivity::loop() {
   // SELECT_TEMPLATE
   const int count = static_cast<int>(templates.size());
   buttonNavigator.onNext([this, count] {
-    if (count > 0) { selectorIndex = ButtonNavigator::nextIndex(selectorIndex, count); requestUpdate(); }
+    if (count > 0) {
+      selectorIndex = ButtonNavigator::nextIndex(selectorIndex, count);
+      requestUpdate();
+    }
   });
   buttonNavigator.onPrevious([this, count] {
-    if (count > 0) { selectorIndex = ButtonNavigator::previousIndex(selectorIndex, count); requestUpdate(); }
+    if (count > 0) {
+      selectorIndex = ButtonNavigator::previousIndex(selectorIndex, count);
+      requestUpdate();
+    }
   });
 
   if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
@@ -215,40 +227,55 @@ void CaptivePortalActivity::loop() {
   if (mappedInput.wasReleased(MappedInputManager::Button::Confirm) && !templates.empty()) {
     selectedTemplate = templates[selectorIndex];
     state = ENTER_SSID;
-    startActivityForResult(
-        makeUniqueNoThrow<KeyboardEntryActivity>(renderer, mappedInput, "AP Name", "Free WiFi", 32),
-        [this](const ActivityResult& result) {
-          if (result.isCancelled) { state = SELECT_TEMPLATE; requestUpdate(); return; }
-          apSsid = std::get<KeyboardResult>(result.data).text;
-          if (apSsid.empty()) apSsid = "Free WiFi";
-          startPortal();
-        });
+    startActivityForResult(makeUniqueNoThrow<KeyboardEntryActivity>(renderer, mappedInput, "AP Name", "Free WiFi", 32),
+                           [this](const ActivityResult& result) {
+                             if (result.isCancelled) {
+                               state = SELECT_TEMPLATE;
+                               requestUpdate();
+                               return;
+                             }
+                             apSsid = std::get<KeyboardResult>(result.data).text;
+                             if (apSsid.empty()) apSsid = "Free WiFi";
+                             startPortal();
+                           });
     return;
   }
 
   int x = 0, y = 0;
   if (!mappedInput.wasScreenTapped(x, y)) return;
   const int hint = GUI.tappedAlwaysHintButton(x, y, renderer);
-  if (hint == 1) { shelf::leave(renderer, mappedInput); return; }
+  if (hint == 1) {
+    shelf::leave(renderer, mappedInput);
+    return;
+  }
   if (hint == 2 && !templates.empty()) {
     selectedTemplate = templates[selectorIndex];
     state = ENTER_SSID;
-    startActivityForResult(
-        makeUniqueNoThrow<KeyboardEntryActivity>(renderer, mappedInput, "AP Name", "Free WiFi", 32),
-        [this](const ActivityResult& result) {
-          if (result.isCancelled) { state = SELECT_TEMPLATE; requestUpdate(); return; }
-          apSsid = std::get<KeyboardResult>(result.data).text;
-          if (apSsid.empty()) apSsid = "Free WiFi";
-          startPortal();
-        });
+    startActivityForResult(makeUniqueNoThrow<KeyboardEntryActivity>(renderer, mappedInput, "AP Name", "Free WiFi", 32),
+                           [this](const ActivityResult& result) {
+                             if (result.isCancelled) {
+                               state = SELECT_TEMPLATE;
+                               requestUpdate();
+                               return;
+                             }
+                             apSsid = std::get<KeyboardResult>(result.data).text;
+                             if (apSsid.empty()) apSsid = "Free WiFi";
+                             startPortal();
+                           });
     return;
   }
   if (hint == 3) {
-    if (count > 0) { selectorIndex = ButtonNavigator::previousIndex(selectorIndex, count); requestUpdate(); }
+    if (count > 0) {
+      selectorIndex = ButtonNavigator::previousIndex(selectorIndex, count);
+      requestUpdate();
+    }
     return;
   }
   if (hint == 4) {
-    if (count > 0) { selectorIndex = ButtonNavigator::nextIndex(selectorIndex, count); requestUpdate(); }
+    if (count > 0) {
+      selectorIndex = ButtonNavigator::nextIndex(selectorIndex, count);
+      requestUpdate();
+    }
     return;
   }
 
@@ -260,7 +287,20 @@ void CaptivePortalActivity::loop() {
     const int row = (y - top) / rowStep;
     if (row >= 0 && row < count) {
       selectorIndex = row;
-      requestUpdate();
+      selectedTemplate = templates[selectorIndex];
+      state = ENTER_SSID;
+      startActivityForResult(
+          makeUniqueNoThrow<KeyboardEntryActivity>(renderer, mappedInput, "AP Name", "Free WiFi", 32),
+          [this](const ActivityResult& result) {
+            if (result.isCancelled) {
+              state = SELECT_TEMPLATE;
+              requestUpdate();
+              return;
+            }
+            apSsid = std::get<KeyboardResult>(result.data).text;
+            if (apSsid.empty()) apSsid = "Free WiFi";
+            startPortal();
+          });
     }
   }
 }
@@ -277,8 +317,7 @@ void CaptivePortalActivity::render(RenderLock&&) {
     int y = m.topPadding + m.headerHeight + 30;
     constexpr int lineH = 45;
 
-    renderer.drawText(SMALL_FONT_ID, left, y,
-                      state == RUNNING ? "ACTIVE" : "Stopped", true, EpdFontFamily::BOLD);
+    renderer.drawText(SMALL_FONT_ID, left, y, state == RUNNING ? "ACTIVE" : "Stopped", true, EpdFontFamily::BOLD);
     y += lineH;
     renderer.drawText(SMALL_FONT_ID, left, y, "SSID:", true, EpdFontFamily::BOLD);
     renderer.drawText(UI_10_FONT_ID, left + 60, y, apSsid.c_str());
@@ -306,9 +345,7 @@ void CaptivePortalActivity::render(RenderLock&&) {
   } else if (state == SELECT_TEMPLATE) {
     const int top = m.topPadding + m.headerHeight + m.verticalSpacing;
     const int bottom = h - BaseMetrics::values.buttonHintsHeight - m.verticalSpacing;
-    GUI.drawList(renderer,
-                 Rect{0, top, w, bottom - top},
-                 static_cast<int>(templates.size()), selectorIndex,
+    GUI.drawList(renderer, Rect{0, top, w, bottom - top}, static_cast<int>(templates.size()), selectorIndex,
                  [this](int i) -> std::string { return templates[i]; });
     const auto labels = mappedInput.mapLabels("Back", "Select", "^", "v");
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);

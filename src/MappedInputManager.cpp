@@ -9,6 +9,7 @@
 #include <cstdlib>
 
 #include "CrossPointSettings.h"
+#include "components/TouchChrome.h"
 #include "components/UITheme.h"
 
 namespace fui = freeink::ui;
@@ -26,6 +27,82 @@ void MappedInputManager::update() const {
     simButtonDown = false;
   }
 #endif
+  // Seitentasten schalten die Auswahlmarke ein, ein Tipp schaltet sie aus.
+  float nx = 0.0f;
+  float ny = 0.0f;
+  if (gpio.wasPressed(HalGPIO::BTN_UP) || gpio.wasPressed(HalGPIO::BTN_DOWN)) {
+    touchchrome::keyNavigation = true;
+  } else if (gpio.wasTouchTap(nx, ny)) {
+    touchchrome::keyNavigation = false;
+  }
+  updateSwipeScroll();
+  updateCapsuleTap();
+}
+
+void MappedInputManager::updateCapsuleTap() const {
+  capsuleTap = -1;
+  float nx = 0.0f;
+  float ny = 0.0f;
+  if (!gpio.wasTouchTap(nx, ny)) return;
+  int x = 0;
+  int y = 0;
+  renderer.tapToLogical(nx, ny, x, y);
+  for (const auto& capsule : touchchrome::capsules) {
+    if (capsule.button >= 0 && x >= capsule.x && x < capsule.x + capsule.width && y >= capsule.y &&
+        y < capsule.y + capsule.height) {
+      capsuleTap = capsule.button;
+    }
+  }
+}
+
+void MappedInputManager::capsulesActAs(Button back, Button confirm, Button left, Button right) const {
+  const Button buttons[] = {back, confirm, left, right};
+  for (int i = 0; i < 4; i++) touchchrome::capsules[i].button = static_cast<int>(buttons[i]);
+}
+
+void MappedInputManager::capsuleActsAs(int slot, Button button) const {
+  touchchrome::capsules[slot].button = static_cast<int>(button);
+}
+
+bool MappedInputManager::tappedListRow(int& index) const {
+  int x = 0;
+  int y = 0;
+  if (touchchrome::listRows <= 0 || !wasScreenTapped(x, y) || y < touchchrome::listTop) return false;
+  const int row = (y - touchchrome::listTop) / touchchrome::listRowStep;
+  if (row >= touchchrome::listRows) return false;
+  index = touchchrome::listFirst + row;
+  return true;
+}
+
+void MappedInputManager::updateSwipeScroll() const {
+  swipeStep = 0;
+  if (touchchrome::swipeScrolls) {
+    const SwipeDir swipe = wasSwipe();
+    if (swipe == SwipeDir::Up || swipe == SwipeDir::Down) {
+      swipeDirection = swipe == SwipeDir::Up ? 1 : -1;
+      swipeStepsLeft = touchchrome::listPageItems;
+    }
+  }
+  if (swipeStepsLeft > 0) {
+    swipeStep = swipeDirection;
+    swipeStepsLeft--;
+  }
+}
+
+bool MappedInputManager::isSwipeStep(const Button button) const {
+  if (swipeStep > 0) return button == Button::Down || button == Button::NavNext;
+  if (swipeStep < 0) return button == Button::Up || button == Button::NavPrevious;
+  return false;
+}
+
+bool MappedInputManager::wasHeaderBackTapped() const {
+  float nx = 0.0f;
+  float ny = 0.0f;
+  if (!touchchrome::headerBackShown || !gpio.wasTouchTap(nx, ny)) return false;
+  int x = 0;
+  int y = 0;
+  renderer.tapToLogical(nx, ny, x, y);
+  return touchchrome::backHit(x, y);
 }
 
 bool MappedInputManager::isNavDirectionSwapped() const {
@@ -149,6 +226,7 @@ void MappedInputManager::rememberTouchHeldTime() const {
 }
 
 bool MappedInputManager::wasScreenTapped(int& x, int& y) const {
+  if (capsuleTap >= 0) return false;  // gilt schon als Tastendruck
   float nx = 0.0f;
   float ny = 0.0f;
   if (!gpio.wasTouchTap(nx, ny)) return false;
@@ -315,7 +393,8 @@ bool MappedInputManager::wasPowerConfirmClick() const {
 #endif
 
 bool MappedInputManager::wasPressed(const Button button) const {
-  if (button == Button::Back && wasBackGesture()) return true;
+  if (button == Button::Back && (wasBackGesture() || wasHeaderBackTapped())) return true;
+  if (isSwipeStep(button) || capsuleTap == static_cast<int>(button)) return true;
 #if FREEINK_CAP_TOUCH
   if (button == Button::Confirm && wasPowerConfirmClick()) return true;
 #endif
@@ -323,7 +402,8 @@ bool MappedInputManager::wasPressed(const Button button) const {
 }
 
 bool MappedInputManager::wasReleased(const Button button) const {
-  if (button == Button::Back && wasBackGesture()) return true;
+  if (button == Button::Back && (wasBackGesture() || wasHeaderBackTapped())) return true;
+  if (isSwipeStep(button) || capsuleTap == static_cast<int>(button)) return true;
 #if FREEINK_CAP_TOUCH
   if (button == Button::Confirm && wasPowerConfirmClick()) return true;
 #endif

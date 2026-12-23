@@ -14,6 +14,7 @@
 #include "../../activities/network/WifiSelectionActivity.h"
 #include "../../components/UITheme.h"
 #include "../../network/HttpDownloader.h"
+#include "../Shelf.h"
 #include "../ui/ToyboxFonts.h"
 #include "../ui/ToyboxTheme.h"
 
@@ -43,8 +44,7 @@ constexpr const char* kSelectedStudyDeck = "/trivia/study-selected";
 // Public GitHub data packs only. Never publish proprietary exam questions.
 constexpr const char* kStudyCatalogUrl =
     "https://github.com/0b-ivan/inx-4x-pro/releases/download/trivia-study-packs/catalog.txt";
-constexpr const char* kStudyAssetBase =
-    "https://github.com/0b-ivan/inx-4x-pro/releases/download/trivia-study-packs/";
+constexpr const char* kStudyAssetBase = "https://github.com/0b-ivan/inx-4x-pro/releases/download/trivia-study-packs/";
 constexpr const char* kStudyCatalogTemp = "/trivia/study-catalog.part";
 constexpr uint32_t kStudyPathCapacity = 96;
 
@@ -152,7 +152,8 @@ bool TriviaActivity::openPack() {
   // A German UI must never misidentify the legacy English data as translated.
   // Until an actual German pack is installed, continue to allow English play.
   if (trivia::shouldUseGerman(wantsGerman, Storage.exists(trivia::kGermanPackLocation.packPath)) &&
-      tryOpen(trivia::kGermanPackLocation, true)) return true;
+      tryOpen(trivia::kGermanPackLocation, true))
+    return true;
   if (tryOpen(trivia::kEnglishPackLocation, false)) return true;
   LOG_ERR("TRIVIA", "No readable German or English question pack");
   return false;
@@ -216,10 +217,9 @@ bool TriviaActivity::openAwsPack() {
   awsInstalled_ = false;
   char packPath[kStudyPathCapacity], statePath[kStudyPathCapacity];
   char idPath[kStudyPathCapacity], prefsPath[kStudyPathCapacity];
-  if (!studyPath(".dat", packPath, sizeof(packPath)) ||
-      !studyPath(".state", statePath, sizeof(statePath)) ||
-      !studyPath(".state.id", idPath, sizeof(idPath)) ||
-      !studyPath(".prefs", prefsPath, sizeof(prefsPath))) return false;
+  if (!studyPath(".dat", packPath, sizeof(packPath)) || !studyPath(".state", statePath, sizeof(statePath)) ||
+      !studyPath(".state.id", idPath, sizeof(idPath)) || !studyPath(".prefs", prefsPath, sizeof(prefsPath)))
+    return false;
   if (!Storage.openFileForRead("TRIVIA", packPath, g_awsPackFile)) return false;
   g_awsPackSource.attach(g_awsPackFile);
   if (!awsPack_.open(g_awsPackSource)) {
@@ -234,16 +234,14 @@ bool TriviaActivity::openAwsPack() {
       uint8_t id[4] = {};
       const uint32_t fingerprint = awsPack_.fingerprint();
       if (stamp.read(id, 4) == 4) {
-        sameContent = id[0] == static_cast<uint8_t>(fingerprint) &&
-                      id[1] == static_cast<uint8_t>(fingerprint >> 8) &&
+        sameContent = id[0] == static_cast<uint8_t>(fingerprint) && id[1] == static_cast<uint8_t>(fingerprint >> 8) &&
                       id[2] == static_cast<uint8_t>(fingerprint >> 16) &&
                       id[3] == static_cast<uint8_t>(fingerprint >> 24);
       }
     }
   }
   g_awsStateFile = Storage.open(statePath, O_RDWR);
-  if (!sameContent || !g_awsStateFile.isOpen() ||
-      static_cast<uint32_t>(g_awsStateFile.size()) != awsPack_.count()) {
+  if (!sameContent || !g_awsStateFile.isOpen() || static_cast<uint32_t>(g_awsStateFile.size()) != awsPack_.count()) {
     g_awsStateFile.close();
     HalFile fresh;
     if (!Storage.openFileForWrite("TRIVIA", statePath, fresh)) return false;
@@ -262,11 +260,8 @@ bool TriviaActivity::openAwsPack() {
     HalFile stamp;
     if (!Storage.openFileForWrite("TRIVIA", idPath, stamp)) return false;
     const uint32_t fingerprint = awsPack_.fingerprint();
-    const uint8_t id[4] = {
-        static_cast<uint8_t>(fingerprint),
-        static_cast<uint8_t>(fingerprint >> 8),
-        static_cast<uint8_t>(fingerprint >> 16),
-        static_cast<uint8_t>(fingerprint >> 24)};
+    const uint8_t id[4] = {static_cast<uint8_t>(fingerprint), static_cast<uint8_t>(fingerprint >> 8),
+                           static_cast<uint8_t>(fingerprint >> 16), static_cast<uint8_t>(fingerprint >> 24)};
     if (stamp.write(id, sizeof(id)) != sizeof(id)) return false;
     stamp.flush();
     stamp.close();
@@ -279,8 +274,7 @@ bool TriviaActivity::openAwsPack() {
   awsDomains_ = trivia::kAwsAllDomains;
   if (prefs.isOpen() && prefs.size() == 1) {
     uint8_t mask = 0;
-    if (prefs.read(&mask, 1) == 1 && !(mask & ~trivia::kAwsAllDomains))
-      awsDomains_ = mask;
+    if (prefs.read(&mask, 1) == 1 && !(mask & ~trivia::kAwsAllDomains)) awsDomains_ = mask;
   }
   awsChooser_.begin(awsPack_, awsState_, rng_);
   loadStudyTopics();
@@ -292,9 +286,9 @@ bool TriviaActivity::openAwsPack() {
 }
 
 bool TriviaActivity::awsResetProgress() {
-  if (!awsInstalled_ || !g_awsStateFile.isOpen() ||
-      static_cast<uint32_t>(g_awsStateFile.size()) != awsPack_.count() ||
-      !g_awsStateFile.seekSet(0)) return false;
+  if (!awsInstalled_ || !g_awsStateFile.isOpen() || static_cast<uint32_t>(g_awsStateFile.size()) != awsPack_.count() ||
+      !g_awsStateFile.seekSet(0))
+    return false;
   // Only the SELECTED deck's .state is modified. Never touch the .dat,
   // .topics, .prefs, the fingerprint or another certification's state.
   const uint8_t zeros[256] = {};
@@ -318,19 +312,17 @@ bool TriviaActivity::awsResetProgress() {
 }
 
 namespace {
-bool readAwsSessionSlot(const char* path, const uint32_t fingerprint, const uint32_t count,
-                        trivia::AwsSession& out) {
+bool readAwsSessionSlot(const char* path, const uint32_t fingerprint, const uint32_t count, trivia::AwsSession& out) {
   HalFile file = Storage.open(path, O_RDONLY);
   if (!file.isOpen() || file.size() != trivia::kAwsSessionBytes) return false;
   uint8_t raw[trivia::kAwsSessionBytes] = {};
   if (file.read(raw, sizeof(raw)) != static_cast<int>(sizeof(raw))) return false;
   return trivia::decodeAwsSession(raw, sizeof(raw), fingerprint, count, out);
 }
-} // namespace
+}  // namespace
 
 bool TriviaActivity::saveAwsSession() {
-  if (!awsInstalled_ || !awsSessionActive_ || !awsHaveLast_ ||
-      awsCurrent_ >= awsPack_.count()) return false;
+  if (!awsInstalled_ || !awsSessionActive_ || !awsHaveLast_ || awsCurrent_ >= awsPack_.count()) return false;
   trivia::AwsSession snap;
   snap.fingerprint = awsPack_.fingerprint();
   snap.count = awsPack_.count();
@@ -348,21 +340,28 @@ bool TriviaActivity::saveAwsSession() {
   snap.summaryScroll = awsSummaryScroll_;
   snap.domains = awsDomains_;
   switch (view_) {
-    case View::AwsQuestion: snap.view = trivia::kAwsSessionQuestion; break;
-    case View::AwsOption: snap.view = trivia::kAwsSessionOption; break;
-    case View::AwsExplanation: snap.view = trivia::kAwsSessionExplanation; break;
-    case View::AwsSummary: snap.view = trivia::kAwsSessionSummary; break;
-    default: return false;
+    case View::AwsQuestion:
+      snap.view = trivia::kAwsSessionQuestion;
+      break;
+    case View::AwsOption:
+      snap.view = trivia::kAwsSessionOption;
+      break;
+    case View::AwsExplanation:
+      snap.view = trivia::kAwsSessionExplanation;
+      break;
+    case View::AwsSummary:
+      snap.view = trivia::kAwsSessionSummary;
+      break;
+    default:
+      return false;
   }
   if (!trivia::awsSessionValid(snap, snap.fingerprint, snap.count)) return false;
   char path[kStudyPathCapacity] = {};
-  if (!studyPath((snap.generation & 1u) ? ".session1" : ".session0",
-                 path, sizeof(path))) return false;
+  if (!studyPath((snap.generation & 1u) ? ".session1" : ".session0", path, sizeof(path))) return false;
   uint8_t bytes[trivia::kAwsSessionBytes] = {};
   trivia::encodeAwsSession(snap, bytes);
   HalFile out;
-  if (!Storage.openFileForWrite("TRIVIA", path, out) ||
-      out.write(bytes, sizeof(bytes)) != sizeof(bytes)) {
+  if (!Storage.openFileForWrite("TRIVIA", path, out) || out.write(bytes, sizeof(bytes)) != sizeof(bytes)) {
     LOG_ERR("TRIVIA", "Failed to save AWS study session");
     return false;
   }
@@ -375,22 +374,18 @@ bool TriviaActivity::saveAwsSession() {
 bool TriviaActivity::restoreAwsSession() {
   if (!awsInstalled_) return false;
   char path0[kStudyPathCapacity] = {}, path1[kStudyPathCapacity] = {};
-  if (!studyPath(".session0", path0, sizeof(path0)) ||
-      !studyPath(".session1", path1, sizeof(path1))) return false;
+  if (!studyPath(".session0", path0, sizeof(path0)) || !studyPath(".session1", path1, sizeof(path1))) return false;
   trivia::AwsSession a, b;
   const bool va = readAwsSessionSlot(path0, awsPack_.fingerprint(), awsPack_.count(), a);
   const bool vb = readAwsSessionSlot(path1, awsPack_.fingerprint(), awsPack_.count(), b);
   if (!va && !vb) return false;
-  const trivia::AwsSession& s =
-      va && (!vb || trivia::awsSessionNewer(a.generation, b.generation)) ? a : b;
+  const trivia::AwsSession& s = va && (!vb || trivia::awsSessionNewer(a.generation, b.generation)) ? a : b;
   if (!awsPack_.read(s.current, awsQuestion_)) return false;
-  if (s.option >= awsQuestion_.optionCount() ||
-      (s.selected >> awsQuestion_.optionCount()) != 0) return false;
+  if (s.option >= awsQuestion_.optionCount() || (s.selected >> awsQuestion_.optionCount()) != 0) return false;
   if (s.view == trivia::kAwsSessionExplanation &&
-      (s.hasQuestion == 0 || s.selected == 0 ||
-       awsQuestion_.evaluate(s.selected) != (s.correct != 0))) return false;
-  if (s.domains != awsDomains_ ||
-      (awsDomains_ & (1u << (awsQuestion_.domain() - 1))) == 0) return false;
+      (s.hasQuestion == 0 || s.selected == 0 || awsQuestion_.evaluate(s.selected) != (s.correct != 0)))
+    return false;
+  if (s.domains != awsDomains_ || (awsDomains_ & (1u << (awsQuestion_.domain() - 1))) == 0) return false;
   awsCurrent_ = s.current;
   awsSessionGeneration_ = s.generation;
   awsScore_.asked = static_cast<int>(s.asked);
@@ -405,10 +400,18 @@ bool TriviaActivity::restoreAwsSession() {
   awsResetPages();
   awsPageIndex_ = s.page;
   switch (s.view) {
-    case trivia::kAwsSessionQuestion: view_ = View::AwsQuestion; break;
-    case trivia::kAwsSessionOption: view_ = View::AwsOption; break;
-    case trivia::kAwsSessionExplanation: view_ = View::AwsExplanation; break;
-    default: view_ = View::AwsSummary; break;
+    case trivia::kAwsSessionQuestion:
+      view_ = View::AwsQuestion;
+      break;
+    case trivia::kAwsSessionOption:
+      view_ = View::AwsOption;
+      break;
+    case trivia::kAwsSessionExplanation:
+      view_ = View::AwsExplanation;
+      break;
+    default:
+      view_ = View::AwsSummary;
+      break;
   }
   awsSessionActive_ = true;
   return true;
@@ -424,8 +427,7 @@ void TriviaActivity::clearAwsSession() {
 void TriviaActivity::saveAwsDomains() const {
   HalFile prefs;
   char path[kStudyPathCapacity] = {};
-  if (!studyPath(".prefs", path, sizeof(path)) ||
-      !Storage.openFileForWrite("TRIVIA", path, prefs)) return;
+  if (!studyPath(".prefs", path, sizeof(path)) || !Storage.openFileForWrite("TRIVIA", path, prefs)) return;
   prefs.write(&awsDomains_, 1);
 }
 
@@ -463,18 +465,15 @@ void TriviaActivity::onEnter() {
   // Avoid opening any pack until an existing checkpoint is found.
   if (deckCatalog_.count()) {
     char slot0[kStudyPathCapacity] = {}, slot1[kStudyPathCapacity] = {};
-    if (studyPath(".session0", slot0, sizeof(slot0)) &&
-        studyPath(".session1", slot1, sizeof(slot1)) &&
-        (Storage.exists(slot0) || Storage.exists(slot1)) &&
-        openAwsPack() && restoreAwsSession()) {
+    if (studyPath(".session0", slot0, sizeof(slot0)) && studyPath(".session1", slot1, sizeof(slot1)) &&
+        (Storage.exists(slot0) || Storage.exists(slot1)) && openAwsPack() && restoreAwsSession()) {
       LOG_INF("TRIVIA", "Resumed study question %u", static_cast<unsigned>(awsCurrent_));
     }
   }
   // Opening Trivia on an empty card must still expose the GitHub-pack
   // selector; creating state files is deferred until a deck is chosen.
   if (!awsSessionActive_) view_ = View::Menu;
-  LOG_INF("TRIVIA", "Available packs: trivia=%u certificates=%u",
-          static_cast<unsigned>(haveTrivia ? pack_.count() : 0),
+  LOG_INF("TRIVIA", "Available packs: trivia=%u certificates=%u", static_cast<unsigned>(haveTrivia ? pack_.count() : 0),
           static_cast<unsigned>(deckCatalog_.count()));
 
   flashOnNextPaint_ = true;
@@ -533,8 +532,7 @@ void TriviaActivity::onWifiChosen(const bool connected) {
 
 void TriviaActivity::onStudyWifiChosen(const bool connected) {
   if (!connected) {
-    showNotice("NO WIFI", "Connect to WiFi to get the public GitHub packs.",
-               "TRY AGAIN", triviaui::ActionStudyOnline);
+    showNotice("NO WIFI", "Connect to WiFi to get the public GitHub packs.", "TRY AGAIN", triviaui::ActionStudyOnline);
     return;
   }
   studyDownloadQueued_ = true;
@@ -547,9 +545,7 @@ void TriviaActivity::startStudyFetch() {
   }
   WiFi.mode(WIFI_STA);
   startActivityForResult(std::make_unique<WifiSelectionActivity>(renderer, mappedInput),
-                         [this](const ActivityResult& r) {
-                           onStudyWifiChosen(!r.isCancelled);
-                         });
+                         [this](const ActivityResult& r) { onStudyWifiChosen(!r.isCancelled); });
 }
 
 // Download only a small text catalog from this hardcoded GitHub release.
@@ -557,27 +553,24 @@ void TriviaActivity::startStudyFetch() {
 // no remote URL, path, or unbounded collection is accepted from the network.
 void TriviaActivity::runStudyCatalogFetch() {
   if (!Storage.exists("/trivia") && !Storage.mkdir("/trivia")) {
-    showNotice("CARD ERROR", "Cannot create /trivia on SD.",
-               "RETRY", triviaui::ActionStudyOnline);
+    showNotice("CARD ERROR", "Cannot create /trivia on SD.", "RETRY", triviaui::ActionStudyOnline);
     return;
   }
   downloadCancel_ = false;
   showNotice("GITHUB", "Fetching the public study pack list.", nullptr, 0);
   requestUpdateAndWait();
-  const auto err = HttpDownloader::downloadToFile(kStudyCatalogUrl, kStudyCatalogTemp,
-                                                  nullptr, &downloadCancel_);
+  const auto err = HttpDownloader::downloadToFile(kStudyCatalogUrl, kStudyCatalogTemp, nullptr, &downloadCancel_);
   if (err != HttpDownloader::OK) {
     Storage.remove(kStudyCatalogTemp);
-    showNotice("NETWORK ERROR", "GitHub catalog unavailable. Connect to WiFi and retry.",
-               "RETRY", triviaui::ActionStudyOnline);
+    showNotice("NETWORK ERROR", "GitHub catalog unavailable. Connect to WiFi and retry.", "RETRY",
+               triviaui::ActionStudyOnline);
     return;
   }
   char bytes[1024] = {};
   const size_t size = Storage.readFileToBuffer(kStudyCatalogTemp, bytes, sizeof(bytes));
   Storage.remove(kStudyCatalogTemp);
   if (size == 0 || size >= sizeof(bytes)) {
-    showNotice("BAD CATALOG", "GitHub list is empty or too large.",
-               "RETRY", triviaui::ActionStudyOnline);
+    showNotice("BAD CATALOG", "GitHub list is empty or too large.", "RETRY", triviaui::ActionStudyOnline);
     return;
   }
   trivia::StudyDeckCatalog candidate;
@@ -585,15 +578,21 @@ void TriviaActivity::runStudyCatalogFetch() {
   bool valid = true;
   while (*cursor) {
     char* end = std::strchr(cursor, '\n');
-    if (!end) { valid = false; break; }
+    if (!end) {
+      valid = false;
+      break;
+    }
     *end = '\0';
     if (end > cursor && end[-1] == '\r') end[-1] = '\0';
-    if (!candidate.addManifestLine(cursor)) { valid = false; break; }
+    if (!candidate.addManifestLine(cursor)) {
+      valid = false;
+      break;
+    }
     cursor = end + 1;
   }
   if (!valid || candidate.count() == 0) {
-    showNotice("BAD CATALOG", "GitHub returned invalid pack names. No files were changed.",
-               "RETRY", triviaui::ActionStudyOnline);
+    showNotice("BAD CATALOG", "GitHub returned invalid pack names. No files were changed.", "RETRY",
+               triviaui::ActionStudyOnline);
     return;
   }
   remoteCatalog_ = candidate;
@@ -603,20 +602,21 @@ void TriviaActivity::runStudyCatalogFetch() {
 
 void TriviaActivity::runStudyPackFetch() {
   const auto* entry = remoteCatalog_.at(remoteSelected_);
-  if (!entry) { go(View::RemoteStudyDecks); return; }
+  if (!entry) {
+    go(View::RemoteStudyDecks);
+    return;
+  }
   const char* directory = entry->aws ? trivia::kAwsStudyDeckFolder : trivia::kStudyDeckFolder;
   if ((!Storage.exists("/trivia") && !Storage.mkdir("/trivia")) ||
       (!Storage.exists(directory) && !Storage.mkdir(directory))) {
-    showNotice("CARD ERROR", "Cannot create study pack directory.", "PACKS",
-               triviaui::ActionStudyDecks);
+    showNotice("CARD ERROR", "Cannot create study pack directory.", "PACKS", triviaui::ActionStudyDecks);
     return;
   }
   char pack[96], topics[96], part[112], topicPart[112], backup[112];
   if (!remoteCatalog_.path(remoteSelected_, ".dat", pack, sizeof(pack)) ||
       !remoteCatalog_.path(remoteSelected_, ".topics", topics, sizeof(topics)) ||
       std::snprintf(part, sizeof(part), "%s.part", pack) >= static_cast<int>(sizeof(part)) ||
-      std::snprintf(topicPart, sizeof(topicPart), "%s.part", topics) >=
-          static_cast<int>(sizeof(topicPart)) ||
+      std::snprintf(topicPart, sizeof(topicPart), "%s.part", topics) >= static_cast<int>(sizeof(topicPart)) ||
       std::snprintf(backup, sizeof(backup), "%s.bak", pack) >= static_cast<int>(sizeof(backup)))
     return;
   const std::string url = std::string(kStudyAssetBase) + entry->slug + ".dat";
@@ -626,8 +626,7 @@ void TriviaActivity::runStudyPackFetch() {
   const auto err = HttpDownloader::downloadToFile(url, part, nullptr, &downloadCancel_);
   if (err != HttpDownloader::OK) {
     Storage.remove(part);
-    showNotice("DOWNLOAD FAILED", "The previous questions were not changed.",
-               "PACKS", triviaui::ActionStudyDecks);
+    showNotice("DOWNLOAD FAILED", "The previous questions were not changed.", "PACKS", triviaui::ActionStudyDecks);
     return;
   }
   // Validate before replacing a local pack. Never swap in an HTML error page,
@@ -635,35 +634,30 @@ void TriviaActivity::runStudyPackFetch() {
   HalFile file;
   if (!Storage.openFileForRead("TRIVIA", part, file)) {
     Storage.remove(part);
-    showNotice("BAD PACK", "Downloaded data cannot be read.", "PACKS",
-               triviaui::ActionStudyDecks);
+    showNotice("BAD PACK", "Downloaded data cannot be read.", "PACKS", triviaui::ActionStudyDecks);
     return;
   }
   FileSource source;
   source.attach(file);
   trivia::AwsPack candidate;
-  const bool valid = candidate.open(source) &&
-                     candidate.read(0, awsQuestion_) &&
-                     candidate.read(candidate.count() - 1, awsQuestion_);
+  const bool valid =
+      candidate.open(source) && candidate.read(0, awsQuestion_) && candidate.read(candidate.count() - 1, awsQuestion_);
   file.close();
   if (!valid) {
     Storage.remove(part);
-    showNotice("BAD PACK", "GitHub file failed format validation.", "PACKS",
-               triviaui::ActionStudyDecks);
+    showNotice("BAD PACK", "GitHub file failed format validation.", "PACKS", triviaui::ActionStudyDecks);
     return;
   }
   Storage.remove(backup);
   const bool hadOld = Storage.exists(pack);
   if (hadOld && !Storage.rename(pack, backup)) {
     Storage.remove(part);
-    showNotice("CARD ERROR", "Could not safeguard your installed pack.",
-               "PACKS", triviaui::ActionStudyDecks);
+    showNotice("CARD ERROR", "Could not safeguard your installed pack.", "PACKS", triviaui::ActionStudyDecks);
     return;
   }
   if (!Storage.rename(part, pack)) {
     if (hadOld) Storage.rename(backup, pack);
-    showNotice("CARD ERROR", "Could not install file; previous pack restored.",
-               "PACKS", triviaui::ActionStudyDecks);
+    showNotice("CARD ERROR", "Could not install file; previous pack restored.", "PACKS", triviaui::ActionStudyDecks);
     return;
   }
   if (hadOld) Storage.remove(backup);
@@ -680,8 +674,7 @@ void TriviaActivity::runStudyPackFetch() {
 
   scanStudyDecks();
   char message[150];
-  std::snprintf(message, sizeof(message), "%s installed. Choose it under Study Packs.",
-                entry->slug);
+  std::snprintf(message, sizeof(message), "%s installed. Choose it under Study Packs.", entry->slug);
   showNotice("PACK READY", message, "PACKS", triviaui::ActionStudyDecks);
 }
 
@@ -690,8 +683,7 @@ void TriviaActivity::runPackDownload() {
   // and their local seen/flagged state files isolated from one another.
   const bool downloadingGerman = I18N.getLanguage() == Language::DE;
   const char* const partPath = downloadingGerman ? kGermanPartPath : kPartPath;
-  const char* const packPath =
-      downloadingGerman ? trivia::kGermanPackLocation.packPath : kPackPath;
+  const char* const packPath = downloadingGerman ? trivia::kGermanPackLocation.packPath : kPackPath;
   const char* const packUrl = downloadingGerman ? kGermanPackUrl : kPackUrl;
   const uint8_t requiredPackFlag = downloadingGerman ? trivia::kPackGermanFlag : 0;
   // exists() first, because SdFat's mkdir returns FALSE for a directory that
@@ -746,15 +738,13 @@ void TriviaActivity::runPackDownload() {
       std::snprintf(body, sizeof(body),
                     "The questions need about %u MB free and the card has %u MB. "
                     "Delete something from the card, then try again. Nothing was written.",
-                    static_cast<unsigned>(trivia::kPackFreeFloorBytes >> 20),
-                    static_cast<unsigned>(freeNow >> 20));
+                    static_cast<unsigned>(trivia::kPackFreeFloorBytes >> 20), static_cast<unsigned>(freeNow >> 20));
       showNotice("NO ROOM", body, "TRY AGAIN", triviaui::ActionGetPack);
       return;
     }
     case trivia::Room::Ok:
       break;
   }
-
 
   g_packFile.close();
   g_stateFile.close();
@@ -810,21 +800,20 @@ void TriviaActivity::runPackDownload() {
     HalFile candidate;
     if (!Storage.openFileForRead("TRIVIA", partPath, candidate)) {
       Storage.remove(partPath);
-      showNotice("BAD PACK", "Cannot read downloaded data; no questions replaced.",
-                 "TRY AGAIN", triviaui::ActionGetPack);
+      showNotice("BAD PACK", "Cannot read downloaded data; no questions replaced.", "TRY AGAIN",
+                 triviaui::ActionGetPack);
       return;
     }
     FileSource candidateSource;
     candidateSource.attach(candidate);
     trivia::Pack candidatePack;
-    const bool valid = candidatePack.open(candidateSource) &&
-                       candidatePack.flags() == requiredPackFlag &&
-                       candidatePack.count() > 0;
+    const bool valid =
+        candidatePack.open(candidateSource) && candidatePack.flags() == requiredPackFlag && candidatePack.count() > 0;
     candidate.close();
     if (!valid) {
       Storage.remove(partPath);
-      showNotice("BAD PACK", "Wrong-language or damaged pack; no questions replaced.",
-                 "TRY AGAIN", triviaui::ActionGetPack);
+      showNotice("BAD PACK", "Wrong-language or damaged pack; no questions replaced.", "TRY AGAIN",
+                 triviaui::ActionGetPack);
       return;
     }
   }
@@ -885,8 +874,7 @@ uint32_t TriviaActivity::awsMissedCount() const {
   for (uint32_t i = 0; i < awsState_.count(); ++i) {
     if (!(awsState_.flags(i) & trivia::kAwsMissed)) continue;
     uint8_t domain = 0;
-    if (awsPack_.domainAt(i, domain) &&
-        (awsDomains_ & (1u << (domain - 1)))) ++count;
+    if (awsPack_.domainAt(i, domain) && (awsDomains_ & (1u << (domain - 1)))) ++count;
   }
   return count;
 }
@@ -894,8 +882,7 @@ uint32_t TriviaActivity::awsMissedCount() const {
 void TriviaActivity::awsDeal() {
   uint32_t index = 0;
   awsHasQuestion_ = false;
-  if (!awsChooser_.next(index, awsDomains_, awsReviewMissed_,
-                        awsHaveLast_ ? awsCurrent_ : UINT32_MAX) ||
+  if (!awsChooser_.next(index, awsDomains_, awsReviewMissed_, awsHaveLast_ ? awsCurrent_ : UINT32_MAX) ||
       !awsPack_.read(index, awsQuestion_)) {
     if (awsReviewMissed_ && awsScore_.asked > 0) {
       go(View::AwsSummary);
@@ -922,10 +909,14 @@ void TriviaActivity::awsDeal() {
 
 const char* TriviaActivity::awsPageSource() const {
   switch (view_) {
-    case View::AwsQuestion: return awsQuestion_.question();
-    case View::AwsOption: return awsQuestion_.option(awsOption_);
-    case View::AwsExplanation: return awsQuestion_.explanation();
-    default: return "";
+    case View::AwsQuestion:
+      return awsQuestion_.question();
+    case View::AwsOption:
+      return awsQuestion_.option(awsOption_);
+    case View::AwsExplanation:
+      return awsQuestion_.explanation();
+    default:
+      return "";
   }
 }
 
@@ -950,8 +941,8 @@ void TriviaActivity::awsBuildPage(fui::DrawTarget& target, const fui::Rect& view
     // tapping the rail can seek immediately, without allocations.
     uint32_t off = 0;
     do {
-      const triviaui::AwsTextFit page = triviaui::awsFitText(
-          target, toybox::kBodyFont, text + off, viewport, sizeof(awsPageBuffer_) - 1);
+      const triviaui::AwsTextFit page =
+          triviaui::awsFitText(target, toybox::kBodyFont, text + off, viewport, sizeof(awsPageBuffer_) - 1);
       ++awsPageCount_;
       off += page.length;
       if (!page.more || page.length == 0 || awsPageCount_ >= kAwsMaxPages) break;
@@ -963,8 +954,8 @@ void TriviaActivity::awsBuildPage(fui::DrawTarget& target, const fui::Rect& view
   if (start > total) start = total;
   // A codepoint is never split by the fitter; this only guards a stale offset.
   while (start > 0 && (static_cast<uint8_t>(text[start]) & 0xC0u) == 0x80u) --start;
-  const triviaui::AwsTextFit fit = triviaui::awsFitText(
-      target, toybox::kBodyFont, text + start, awsTextRect_, sizeof(awsPageBuffer_) - 1);
+  const triviaui::AwsTextFit fit =
+      triviaui::awsFitText(target, toybox::kBodyFont, text + start, awsTextRect_, sizeof(awsPageBuffer_) - 1);
   if (fit.length != 0) std::memcpy(awsPageBuffer_, text + start, fit.length);
   awsPageBuffer_[fit.length] = '\0';
   awsPageLength_ = fit.length;
@@ -1013,8 +1004,7 @@ void TriviaActivity::awsNextPage(const bool fromSwipe) {
 }
 
 void TriviaActivity::awsPreviousPage(const bool fromSwipe) {
-  if (view_ != View::AwsOption && view_ != View::AwsQuestion &&
-      view_ != View::AwsExplanation) return;
+  if (view_ != View::AwsOption && view_ != View::AwsQuestion && view_ != View::AwsExplanation) return;
   if (awsPageIndex_ > 0) {
     --awsPageIndex_;
     awsLayoutReady_ = false;
@@ -1070,8 +1060,7 @@ void TriviaActivity::routeAction(const int action, const int value) {
         // A user can install only the private AWS deck. In that case the
         // public Jeopardy pack is absent, but the legacy menu still renders.
         // Do not start an empty round or call an uninitialized chooser.
-        showNotice("TRIVIA PACK MISSING",
-                   "Install the general questions pack to use Solo or Quizmaster.",
+        showNotice("TRIVIA PACK MISSING", "Install the general questions pack to use Solo or Quizmaster.",
                    "BACK TO MENU", triviaui::ActionAwsHome);
         break;
       }
@@ -1089,9 +1078,8 @@ void TriviaActivity::routeAction(const int action, const int value) {
       } else if (value == 3) {
         scanStudyDecks();
         if (!deckCatalog_.count()) {
-          showNotice("NO STUDY PACKS",
-                     "Place AWS certificates in /trivia/aws or other packs in /trivia/decks.",
-                     "BACK", triviaui::ActionAwsHome);
+          showNotice("NO STUDY PACKS", "Place AWS certificates in /trivia/aws or other packs in /trivia/decks.", "BACK",
+                     triviaui::ActionAwsHome);
         } else {
           // Even with one certificate, first show the explicit selection.
           // Only ActionStudySelect opens the file and initializes progress.
@@ -1113,15 +1101,13 @@ void TriviaActivity::routeAction(const int action, const int value) {
       break;
     case triviaui::ActionStudyRemoteNextPage:
       if (view_ == View::RemoteStudyDecks && remoteCatalog_.count()) {
-        const uint8_t pages = (remoteCatalog_.count() + trivia::kStudyDecksPerPage - 1) /
-                              trivia::kStudyDecksPerPage;
+        const uint8_t pages = (remoteCatalog_.count() + trivia::kStudyDecksPerPage - 1) / trivia::kStudyDecksPerPage;
         remotePage_ = static_cast<uint8_t>((remotePage_ + 1) % pages);
         requestUpdate();
       }
       break;
     case triviaui::ActionStudyRemoteSelect:
-      if (view_ == View::RemoteStudyDecks &&
-          value >= 0 && value < remoteCatalog_.count()) {
+      if (view_ == View::RemoteStudyDecks && value >= 0 && value < remoteCatalog_.count()) {
         remoteSelected_ = static_cast<uint8_t>(value);
         studyFetch_ = StudyFetch::Pack;
         startStudyFetch();
@@ -1129,8 +1115,7 @@ void TriviaActivity::routeAction(const int action, const int value) {
       break;
     case triviaui::ActionStudyNextPage:
       if (view_ == View::StudyDecks && deckCatalog_.count()) {
-        const uint8_t pages = (deckCatalog_.count() + trivia::kStudyDecksPerPage - 1) /
-                              trivia::kStudyDecksPerPage;
+        const uint8_t pages = (deckCatalog_.count() + trivia::kStudyDecksPerPage - 1) / trivia::kStudyDecksPerPage;
         deckPage_ = static_cast<uint8_t>((deckPage_ + 1) % pages);
         requestUpdate();
       }
@@ -1142,15 +1127,14 @@ void TriviaActivity::routeAction(const int action, const int value) {
         if (!openAwsPack()) {
           selectedDeck_ = previous;
           if (deckCatalog_.at(previous)) openAwsPack();
-          showNotice("INVALID STUDY PACK", "Pack invalid or missing. Progress preserved.",
-                     "PACKS", triviaui::ActionStudyDecks);
+          showNotice("INVALID STUDY PACK", "Pack invalid or missing. Progress preserved.", "PACKS",
+                     triviaui::ActionStudyDecks);
           break;
         }
         const auto* selected = deckCatalog_.at(selectedDeck_);
         HalFile saved;
         if (selected && Storage.openFileForWrite("TRIVIA", kSelectedStudyDeck, saved)) {
-          saved.write(reinterpret_cast<const uint8_t*>(selected->slug),
-                      std::strlen(selected->slug));
+          saved.write(reinterpret_cast<const uint8_t*>(selected->slug), std::strlen(selected->slug));
           saved.flush();
         }
         go(View::AwsMenu);
@@ -1164,9 +1148,8 @@ void TriviaActivity::routeAction(const int action, const int value) {
       go(View::AwsMenu);
       break;
     case triviaui::ActionAwsFinish:
-      if (awsInstalled_ && (view_ == View::AwsQuestion ||
-                            view_ == View::AwsExplanation ||
-                            view_ == View::AwsOption)) go(View::AwsSummary);
+      if (awsInstalled_ && (view_ == View::AwsQuestion || view_ == View::AwsExplanation || view_ == View::AwsOption))
+        go(View::AwsSummary);
       break;
     case triviaui::ActionAwsDomains:
       go(View::AwsDomains);
@@ -1179,15 +1162,16 @@ void TriviaActivity::routeAction(const int action, const int value) {
       break;
     case triviaui::ActionAwsResetConfirm:
       if (view_ == View::AwsResetConfirm) {
-        if (awsResetProgress()) go(View::AwsMenu);
-        else showNotice("RESET FAILED", "Could not clear study progress on SD card.",
-                        "BACK", triviaui::ActionAwsBackToMenu);
+        if (awsResetProgress())
+          go(View::AwsMenu);
+        else
+          showNotice("RESET FAILED", "Could not clear study progress on SD card.", "BACK",
+                     triviaui::ActionAwsBackToMenu);
       }
       break;
     case triviaui::ActionAwsScrollTo:
-      if ((view_ == View::AwsQuestion || view_ == View::AwsOption ||
-           view_ == View::AwsExplanation) && awsLayoutReady_ &&
-          value >= 0 && value < awsPageCount_) {
+      if ((view_ == View::AwsQuestion || view_ == View::AwsOption || view_ == View::AwsExplanation) &&
+          awsLayoutReady_ && value >= 0 && value < awsPageCount_) {
         awsPageIndex_ = static_cast<uint8_t>(value);
         awsLayoutReady_ = false;
         requestUpdate();
@@ -1209,8 +1193,7 @@ void TriviaActivity::routeAction(const int action, const int value) {
     case triviaui::ActionAwsReview:
       if (!awsInstalled_) break;
       if (awsDomains_ == 0) {
-        showNotice("NO DOMAINS", "Enable at least one study topic.",
-                   "DOMAINS", triviaui::ActionAwsDomains);
+        showNotice("NO DOMAINS", "Enable at least one study topic.", "DOMAINS", triviaui::ActionAwsDomains);
         break;
       }
       awsScore_.reset();
@@ -1225,29 +1208,26 @@ void TriviaActivity::routeAction(const int action, const int value) {
       if (view_ == View::AwsExplanation || view_ == View::AwsSummary) {
         // Completing every missed-question retry must not strand the NEXT
         // button in an empty review queue. Continue with ordinary study.
-        if (view_ == View::AwsSummary && awsReviewMissed_ &&
-            awsMissedCount() == 0) awsReviewMissed_ = false;
+        if (view_ == View::AwsSummary && awsReviewMissed_ && awsMissedCount() == 0) awsReviewMissed_ = false;
         awsDeal();
       }
       break;
     case triviaui::ActionAwsGlossaryTerm:
-      if ((view_ == View::AwsQuestion || view_ == View::AwsOption ||
-           view_ == View::AwsExplanation) &&
-          value >= 0 &&
-          value < static_cast<int>(sizeof(trivia::kAwsGlossary) /
-                                   sizeof(trivia::kAwsGlossary[0]))) {
+      if ((view_ == View::AwsQuestion || view_ == View::AwsOption || view_ == View::AwsExplanation) && value >= 0 &&
+          value < static_cast<int>(sizeof(trivia::kAwsGlossary) / sizeof(trivia::kAwsGlossary[0]))) {
         awsGlossarySelected_ = static_cast<uint8_t>(value);
         awsGlossaryOpen_ = true;
         requestUpdate();
-      } else if (view_ == View::AwsGlossary && value >= 0 &&
-                 value < awsGlossaryCount_) {
+      } else if (view_ == View::AwsGlossary && value >= 0 && value < awsGlossaryCount_) {
         awsGlossarySelected_ = static_cast<uint8_t>(value);
         go(View::AwsGlossaryDetail);
       }
       break;
     case triviaui::ActionAwsGlossaryBack:
-      if (view_ == View::AwsGlossaryDetail) go(View::AwsGlossary);
-      else if (view_ == View::AwsGlossary) go(awsGlossaryReturn_);
+      if (view_ == View::AwsGlossaryDetail)
+        go(View::AwsGlossary);
+      else if (view_ == View::AwsGlossary)
+        go(awsGlossaryReturn_);
       break;
     case triviaui::ActionAwsGlossaryResume:
       if (awsGlossaryOpen_) {
@@ -1266,8 +1246,7 @@ void TriviaActivity::routeAction(const int action, const int value) {
         const uint8_t bit = static_cast<uint8_t>(1u << awsOption_);
         // Single choice replaces the mark, or clears it when the marked
         // option is tapped again -- the button reads UNMARK in that state.
-        awsSelected_ = awsQuestion_.multiple() || awsSelected_ == bit
-                          ? static_cast<uint8_t>(awsSelected_ ^ bit) : bit;
+        awsSelected_ = awsQuestion_.multiple() || awsSelected_ == bit ? static_cast<uint8_t>(awsSelected_ ^ bit) : bit;
         requestUpdate();
       }
       break;
@@ -1327,8 +1306,7 @@ void TriviaActivity::routeAction(const int action, const int value) {
         // had any effect at all and stopped pressing it.
         flagReturn_ = view_;
         char body[160];
-        std::snprintf(body, sizeof(body),
-                      "That question will not come back. %u hidden so far.",
+        std::snprintf(body, sizeof(body), "That question will not come back. %u hidden so far.",
                       static_cast<unsigned>(state_.flaggedCount()));
         showNotice("HIDDEN", body, "NEXT QUESTION", triviaui::ActionNext);
       }
@@ -1346,13 +1324,28 @@ void TriviaActivity::loop() {
     studyDownloadQueued_ = false;
     const StudyFetch current = studyFetch_;
     studyFetch_ = StudyFetch::None;
-    if (current == StudyFetch::Catalog) runStudyCatalogFetch();
-    else if (current == StudyFetch::Pack) runStudyPackFetch();
+    if (current == StudyFetch::Catalog)
+      runStudyCatalogFetch();
+    else if (current == StudyFetch::Pack)
+      runStudyPackFetch();
     return;
   }
   if (downloadQueued_) {
     downloadQueued_ = false;
     runPackDownload();
+    return;
+  }
+
+  // Zurück (Wischen vom linken Rand): Unterseiten zum Menü, das Menü zum Regal.
+  if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
+    if (awsGlossaryOpen_) {
+      routeAction(triviaui::ActionAwsGlossaryBack, 0);
+    } else if (view_ != View::Menu) {
+      if (awsSessionActive_) saveAwsSession();
+      go(View::Menu);
+    } else {
+      shelf::leave(renderer, mappedInput);
+    }
     return;
   }
 
@@ -1362,8 +1355,7 @@ void TriviaActivity::loop() {
     // Swiping over the glossary is ignored, preserving the underlying question.
     if (mappedInput.wasSwipe() != MappedInputManager::SwipeDir::None) return;
   }
-  const auto swipe = awsGlossaryOpen_ ? MappedInputManager::SwipeDir::None
-                                     : mappedInput.wasSwipe();
+  const auto swipe = awsGlossaryOpen_ ? MappedInputManager::SwipeDir::None : mappedInput.wasSwipe();
   if (swipe != MappedInputManager::SwipeDir::None) {
     if (view_ == View::AwsSummary) {
       if (swipe == MappedInputManager::SwipeDir::Up && !awsSummaryScroll_) {
@@ -1375,8 +1367,7 @@ void TriviaActivity::loop() {
       }
       return;
     }
-    if (view_ == View::AwsQuestion || view_ == View::AwsOption ||
-        view_ == View::AwsExplanation) {
+    if (view_ == View::AwsQuestion || view_ == View::AwsOption || view_ == View::AwsExplanation) {
       if (view_ == View::AwsOption && swipe == MappedInputManager::SwipeDir::Left) {
         if (awsOption_ + 1 < awsQuestion_.optionCount()) {
           ++awsOption_;
@@ -1402,15 +1393,13 @@ void TriviaActivity::loop() {
       return;
     }
   }
-  if ((view_ == View::AwsQuestion || view_ == View::AwsOption ||
-       view_ == View::AwsExplanation) && awsLayoutReady_) {
+  if ((view_ == View::AwsQuestion || view_ == View::AwsOption || view_ == View::AwsExplanation) && awsLayoutReady_) {
     // Claim a hold only inside the painted text. wasScreenLongPress() also
     // swallows the lift, so claiming it over a footer button would turn a slow
     // press of GRADE or NEXT into nothing at all.
     int heldX = 0, heldY = 0;
     const fui::Rect& t = awsTextRect_;
-    if (!awsGlossaryOpen_ && mappedInput.isScreenTouchHeld(heldX, heldY) &&
-        heldX >= t.x && heldX < t.right() &&
+    if (!awsGlossaryOpen_ && mappedInput.isScreenTouchHeld(heldX, heldY) && heldX >= t.x && heldX < t.right() &&
         heldY >= t.y && heldY < t.bottom() && mappedInput.wasScreenLongPress(heldX, heldY)) {
       openAwsGlossary(heldX, heldY);
       return;
@@ -1443,13 +1432,10 @@ void TriviaActivity::render(RenderLock&&) {
   // shape -- a headline with a sentence under it -- because at the 20px UI cut
   // a sentence runs off the panel and is truncated with an ellipsis Jersey
   // does not carry, so the line simply stops. See ToyboxTheme.h.
-  const bool studyText = view_ == View::AwsQuestion || view_ == View::AwsOption ||
-                         view_ == View::AwsExplanation;
-  const bool prose = view_ == View::Quizmaster || view_ == View::Solo || view_ == View::Notice ||
-                     studyText || view_ == View::AwsDomains ||
-                     view_ == View::AwsGlossaryDetail;
-  auto target = toybox::makeTarget(renderer, prose ? toybox::readingChromeFaces()
-                                                  : toybox::proseMenuFaces());
+  const bool studyText = view_ == View::AwsQuestion || view_ == View::AwsOption || view_ == View::AwsExplanation;
+  const bool prose = view_ == View::Quizmaster || view_ == View::Solo || view_ == View::Notice || studyText ||
+                     view_ == View::AwsDomains || view_ == View::AwsGlossaryDetail;
+  auto target = toybox::makeTarget(renderer, prose ? toybox::readingChromeFaces() : toybox::proseMenuFaces());
   const fui::InputSnapshot noInput{};
   toybox::Frame frame(target, target.deviceContext(), noInput, interactions_);
   toybox::Screen screen(frame);
@@ -1458,9 +1444,8 @@ void TriviaActivity::render(RenderLock&&) {
     // (the floor) for longer texts. Beyond one 11px page the text is paged,
     // never shrunk further. Decided per text, so every page of it keeps one size.
     const fui::Rect viewport = triviaui::awsStudyTextViewport(screen);
-    const bool compact = triviaui::awsFitText(target, toybox::kBodyFont, awsPageSource(), viewport,
-                                              sizeof(awsPageBuffer_) - 1)
-                             .more;
+    const bool compact =
+        triviaui::awsFitText(target, toybox::kBodyFont, awsPageSource(), viewport, sizeof(awsPageBuffer_) - 1).more;
     if (compact) target.setFont(fui::GfxRendererTarget::FONT_BODY, toybox::kReadingSmallFontId);
     awsBuildPage(target, viewport);
   }
@@ -1492,8 +1477,7 @@ void TriviaActivity::render(RenderLock&&) {
       model.total = remoteCatalog_.count();
       model.offset = remotePage_ * trivia::kStudyDecksPerPage;
       model.current = remoteSelected_;
-      for (uint8_t i = model.offset; i < remoteCatalog_.count() &&
-           model.visible < trivia::kStudyDecksPerPage; ++i) {
+      for (uint8_t i = model.offset; i < remoteCatalog_.count() && model.visible < trivia::kStudyDecksPerPage; ++i) {
         const auto* entry = remoteCatalog_.at(i);
         model.indices[model.visible] = i;
         model.names[model.visible] = entry ? entry->slug : "";
@@ -1508,8 +1492,7 @@ void TriviaActivity::render(RenderLock&&) {
       model.total = deckCatalog_.count();
       model.offset = deckPage_ * trivia::kStudyDecksPerPage;
       model.current = selectedDeck_;
-      for (uint8_t i = model.offset; i < deckCatalog_.count() &&
-           model.visible < trivia::kStudyDecksPerPage; ++i) {
+      for (uint8_t i = model.offset; i < deckCatalog_.count() && model.visible < trivia::kStudyDecksPerPage; ++i) {
         const auto* deck = deckCatalog_.at(i);
         model.indices[model.visible] = i;
         model.names[model.visible] = deck ? deck->slug : "";
@@ -1555,10 +1538,8 @@ void TriviaActivity::render(RenderLock&&) {
       triviaui::AwsGlossaryModel model;
       model.german = I18N.getLanguage() == Language::DE;
       model.count = awsGlossaryCount_;
-      for (uint8_t i = 0; i < model.count; ++i)
-        model.terms[i] = trivia::kAwsGlossary[awsGlossaryMatches_[i]].term;
-      if (view_ == View::AwsGlossaryDetail &&
-          awsGlossarySelected_ < awsGlossaryCount_) {
+      for (uint8_t i = 0; i < model.count; ++i) model.terms[i] = trivia::kAwsGlossary[awsGlossaryMatches_[i]].term;
+      if (view_ == View::AwsGlossaryDetail && awsGlossarySelected_ < awsGlossaryCount_) {
         const auto& entry = trivia::kAwsGlossary[awsGlossaryMatches_[awsGlossarySelected_]];
         model.term = entry.term;
         model.description = model.german ? entry.de : entry.en;

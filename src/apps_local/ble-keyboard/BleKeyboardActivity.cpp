@@ -1,6 +1,7 @@
 #include "BleKeyboardActivity.h"
-#include "DevMode.h"
+
 #include "../Shelf.h"
+#include "DevMode.h"
 
 #ifndef SIMULATOR
 #include <BLEDevice.h>
@@ -18,20 +19,16 @@
 #include <algorithm>
 #include <cstring>
 
+#include "../util/RadioManager.h"
 #include "MappedInputManager.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
-#include "../util/RadioManager.h"
 
 #ifndef SIMULATOR
-static const uint8_t HID_REPORT_DESCRIPTOR[] = {
-    0x05, 0x01, 0x09, 0x06, 0xA1, 0x01, 0x85, 0x01,
-    0x05, 0x07, 0x19, 0xE0, 0x29, 0xE7, 0x15, 0x00,
-    0x25, 0x01, 0x75, 0x01, 0x95, 0x08, 0x81, 0x02,
-    0x95, 0x01, 0x75, 0x08, 0x81, 0x01, 0x95, 0x06,
-    0x75, 0x08, 0x15, 0x00, 0x25, 0x65, 0x05, 0x07,
-    0x19, 0x00, 0x29, 0x65, 0x81, 0x00, 0xC0
-};
+static const uint8_t HID_REPORT_DESCRIPTOR[] = {0x05, 0x01, 0x09, 0x06, 0xA1, 0x01, 0x85, 0x01, 0x05, 0x07, 0x19, 0xE0,
+                                                0x29, 0xE7, 0x15, 0x00, 0x25, 0x01, 0x75, 0x01, 0x95, 0x08, 0x81, 0x02,
+                                                0x95, 0x01, 0x75, 0x08, 0x81, 0x01, 0x95, 0x06, 0x75, 0x08, 0x15, 0x00,
+                                                0x25, 0x65, 0x05, 0x07, 0x19, 0x00, 0x29, 0x65, 0x81, 0x00, 0xC0};
 #endif
 
 // Built-in demo scripts (no SD card needed)
@@ -57,6 +54,7 @@ static const char* BUILTIN_DEMO_LINES[] = {
 #ifndef SIMULATOR
 class BleKeyboardActivity::ServerCallbacks : public BLEServerCallbacks {
   BleKeyboardActivity& activity;
+
  public:
   explicit ServerCallbacks(BleKeyboardActivity& act) : activity(act) {}
   void onConnect(BLEServer*) override {
@@ -76,8 +74,7 @@ class BleKeyboardActivity::ServerCallbacks : public BLEServerCallbacks {
 #else
 static void keyboardSimTrace(const char* stage, int value) {
   const char* v = std::getenv("CROSSPLAY_SIM_KEYBOARD_TRACE");
-  if (v && v[0] == '1' && v[1] == '\0')
-    std::fprintf(stderr, "[BISCUIT_SIM] BLE_KEYBOARD:%s:%d\n", stage, value);
+  if (v && v[0] == '1' && v[1] == '\0') std::fprintf(stderr, "[BISCUIT_SIM] BLE_KEYBOARD:%s:%d\n", stage, value);
 }
 #endif
 
@@ -114,8 +111,7 @@ void BleKeyboardActivity::onExit() {
   stopAdvertising();
   RADIO.shutdown();
 #ifdef SIMULATOR
-  keyboardSimTrace(RADIO.getState() == RadioManager::RadioState::OFF
-                      ? "radio-off" : "radio-leak", simKeys);
+  keyboardSimTrace(RADIO.getState() == RadioManager::RadioState::OFF ? "radio-off" : "radio-leak", simKeys);
 #endif
   Activity::onExit();
   devmode::resume();
@@ -247,9 +243,7 @@ void BleKeyboardActivity::sendKey(uint8_t keyCode, uint8_t modifiers) {
 #endif
 }
 
-void BleKeyboardActivity::sendKeyCombo(uint8_t modifiers, uint8_t keyCode) {
-  sendKey(keyCode, modifiers);
-}
+void BleKeyboardActivity::sendKeyCombo(uint8_t modifiers, uint8_t keyCode) { sendKey(keyCode, modifiers); }
 
 void BleKeyboardActivity::releaseKeys() {
 #ifdef SIMULATOR
@@ -278,31 +272,68 @@ uint8_t BleKeyboardActivity::charToKeyCode(char c) {
   if (c >= '1' && c <= '9') return 0x1E + (c - '1');
   if (c == '0') return 0x27;
   switch (c) {
-    case '\n': case '\r': return 0x28;
-    case '\t': return 0x2B;
-    case ' ':  return 0x2C;
-    case '-': case '_': return 0x2D;
-    case '=': case '+': return 0x2E;
-    case '[': case '{': return 0x2F;
-    case ']': case '}': return 0x30;
-    case '\\': case '|': return 0x31;
-    case ';': case ':': return 0x33;
-    case '\'': case '"': return 0x34;
-    case '`': case '~': return 0x35;
-    case ',': case '<': return 0x36;
-    case '.': case '>': return 0x37;
-    case '/': case '?': return 0x38;
-    case '!': return 0x1E;
-    case '@': return 0x1F;
-    case '#': return 0x20;
-    case '$': return 0x21;
-    case '%': return 0x22;
-    case '^': return 0x23;
-    case '&': return 0x24;
-    case '*': return 0x25;
-    case '(': return 0x26;
-    case ')': return 0x27;
-    default: return 0;
+    case '\n':
+    case '\r':
+      return 0x28;
+    case '\t':
+      return 0x2B;
+    case ' ':
+      return 0x2C;
+    case '-':
+    case '_':
+      return 0x2D;
+    case '=':
+    case '+':
+      return 0x2E;
+    case '[':
+    case '{':
+      return 0x2F;
+    case ']':
+    case '}':
+      return 0x30;
+    case '\\':
+    case '|':
+      return 0x31;
+    case ';':
+    case ':':
+      return 0x33;
+    case '\'':
+    case '"':
+      return 0x34;
+    case '`':
+    case '~':
+      return 0x35;
+    case ',':
+    case '<':
+      return 0x36;
+    case '.':
+    case '>':
+      return 0x37;
+    case '/':
+    case '?':
+      return 0x38;
+    case '!':
+      return 0x1E;
+    case '@':
+      return 0x1F;
+    case '#':
+      return 0x20;
+    case '$':
+      return 0x21;
+    case '%':
+      return 0x22;
+    case '^':
+      return 0x23;
+    case '&':
+      return 0x24;
+    case '*':
+      return 0x25;
+    case '(':
+      return 0x26;
+    case ')':
+      return 0x27;
+    default:
+      return 0;
   }
 }
 
@@ -332,12 +363,18 @@ uint8_t BleKeyboardActivity::specialKeyCode(const std::string& keyName) {
   if (keyName == "PRINTSCREEN") return 0x46;
   if (keyName == "SCROLLLOCK") return 0x47;
   if (keyName == "PAUSE") return 0x48;
-  if (keyName == "F1") return 0x3A;  if (keyName == "F2") return 0x3B;
-  if (keyName == "F3") return 0x3C;  if (keyName == "F4") return 0x3D;
-  if (keyName == "F5") return 0x3E;  if (keyName == "F6") return 0x3F;
-  if (keyName == "F7") return 0x40;  if (keyName == "F8") return 0x41;
-  if (keyName == "F9") return 0x42;  if (keyName == "F10") return 0x43;
-  if (keyName == "F11") return 0x44; if (keyName == "F12") return 0x45;
+  if (keyName == "F1") return 0x3A;
+  if (keyName == "F2") return 0x3B;
+  if (keyName == "F3") return 0x3C;
+  if (keyName == "F4") return 0x3D;
+  if (keyName == "F5") return 0x3E;
+  if (keyName == "F6") return 0x3F;
+  if (keyName == "F7") return 0x40;
+  if (keyName == "F8") return 0x41;
+  if (keyName == "F9") return 0x42;
+  if (keyName == "F10") return 0x43;
+  if (keyName == "F11") return 0x44;
+  if (keyName == "F12") return 0x45;
   return 0;
 }
 
@@ -431,40 +468,65 @@ void BleKeyboardActivity::executeCurrentLine() {
 
   executeLine(scriptLines[currentLine]);
   currentLine++;
-  if (currentLine % 5 == 0) { yield(); }
+  if (currentLine % 5 == 0) {
+    yield();
+  }
   requestUpdate();
 }
 
 void BleKeyboardActivity::loop() {
   if (state == SELECT_SCRIPT) {
-    if (mappedInput.wasPressed(MappedInputManager::Button::Back)) { shelf::leave(renderer, mappedInput); return; }
+    if (mappedInput.wasPressed(MappedInputManager::Button::Back)) {
+      shelf::leave(renderer, mappedInput);
+      return;
+    }
     if (mappedInput.wasPressed(MappedInputManager::Button::Confirm) && !scriptFiles.empty()) {
       selectedScript = scriptFiles[selectedIndex];
-      { RenderLock lock(*this); loadScriptContent(selectedScript); }
-      state = PREVIEW; requestUpdate(); return;
+      {
+        RenderLock lock(*this);
+        loadScriptContent(selectedScript);
+      }
+      state = PREVIEW;
+      requestUpdate();
+      return;
     }
     int listSize = static_cast<int>(scriptFiles.size());
-    buttonNavigator.onNext([this, listSize] { selectedIndex = ButtonNavigator::nextIndex(selectedIndex, listSize); requestUpdate(); });
-    buttonNavigator.onPrevious([this, listSize] { selectedIndex = ButtonNavigator::previousIndex(selectedIndex, listSize); requestUpdate(); });
+    buttonNavigator.onNext([this, listSize] {
+      selectedIndex = ButtonNavigator::nextIndex(selectedIndex, listSize);
+      requestUpdate();
+    });
+    buttonNavigator.onPrevious([this, listSize] {
+      selectedIndex = ButtonNavigator::previousIndex(selectedIndex, listSize);
+      requestUpdate();
+    });
     {
       int tx_ = 0, ty_ = 0;
       if (mappedInput.wasScreenTapped(tx_, ty_)) {
         const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-        if (btn == 1) { shelf::leave(renderer, mappedInput); return; }
+        if (btn == 1) {
+          shelf::leave(renderer, mappedInput);
+          return;
+        }
         if (btn == 2 && !scriptFiles.empty()) {
           selectedScript = scriptFiles[selectedIndex];
-          { RenderLock lock(*this); loadScriptContent(selectedScript); }
-          state = PREVIEW; requestUpdate(); return;
+          {
+            RenderLock lock(*this);
+            loadScriptContent(selectedScript);
+          }
+          state = PREVIEW;
+          requestUpdate();
+          return;
         }
         if (!scriptFiles.empty()) {
           int touchRow = -1;
           const auto& m = UITheme::getInstance().getMetrics();
           const int contentTop = m.topPadding + m.headerHeight + m.verticalSpacing;
           const int rowStep = GUI.getListRowStep(false);
-          const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, listSize, 0,
-                                                renderer.getScreenWidth(), m.listRowHeight);
+          const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, listSize, 0, renderer.getScreenWidth(),
+                                               m.listRowHeight);
           if (rt == MappedInputManager::RowTouch::Tap && touchRow >= 0 && touchRow < listSize) {
-            selectedIndex = touchRow; requestUpdate();
+            selectedIndex = touchRow;
+            requestUpdate();
           }
         }
       }
@@ -473,67 +535,139 @@ void BleKeyboardActivity::loop() {
   }
 
   if (state == PREVIEW) {
-    if (mappedInput.wasPressed(MappedInputManager::Button::Back)) { state = SELECT_SCRIPT; requestUpdate(); return; }
-    if (mappedInput.wasPressed(MappedInputManager::Button::Confirm)) { state = ADVERTISING; startAdvertising(); requestUpdate(); return; }
+    if (mappedInput.wasPressed(MappedInputManager::Button::Back)) {
+      state = SELECT_SCRIPT;
+      requestUpdate();
+      return;
+    }
+    if (mappedInput.wasPressed(MappedInputManager::Button::Confirm)) {
+      state = ADVERTISING;
+      startAdvertising();
+      requestUpdate();
+      return;
+    }
     {
       int tx_ = 0, ty_ = 0;
       if (mappedInput.wasScreenTapped(tx_, ty_)) {
         const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-        if (btn == 1) { state = SELECT_SCRIPT; requestUpdate(); return; }
-        if (btn == 2) { state = ADVERTISING; startAdvertising(); requestUpdate(); return; }
+        if (btn == 1) {
+          state = SELECT_SCRIPT;
+          requestUpdate();
+          return;
+        }
+        if (btn == 2) {
+          state = ADVERTISING;
+          startAdvertising();
+          requestUpdate();
+          return;
+        }
       }
     }
     return;
   }
 
   if (state == ADVERTISING) {
-    if (mappedInput.wasPressed(MappedInputManager::Button::Back)) { stopAdvertising(); state = SELECT_SCRIPT; requestUpdate(); return; }
+    if (mappedInput.wasPressed(MappedInputManager::Button::Back)) {
+      stopAdvertising();
+      state = SELECT_SCRIPT;
+      requestUpdate();
+      return;
+    }
     {
       int tx_ = 0, ty_ = 0;
       if (mappedInput.wasScreenTapped(tx_, ty_)) {
-        if (GUI.tappedAlwaysHintButton(tx_, ty_, renderer) == 1) { stopAdvertising(); state = SELECT_SCRIPT; requestUpdate(); return; }
+        if (GUI.tappedAlwaysHintButton(tx_, ty_, renderer) == 1) {
+          stopAdvertising();
+          state = SELECT_SCRIPT;
+          requestUpdate();
+          return;
+        }
       }
     }
     return;
   }
 
   if (state == PAIRED) {
-    if (mappedInput.wasPressed(MappedInputManager::Button::Back)) { stopAdvertising(); state = SELECT_SCRIPT; requestUpdate(); return; }
+    if (mappedInput.wasPressed(MappedInputManager::Button::Back)) {
+      stopAdvertising();
+      state = SELECT_SCRIPT;
+      requestUpdate();
+      return;
+    }
     if (mappedInput.wasPressed(MappedInputManager::Button::Confirm)) {
-      state = EXECUTING; currentLine = 0; repeatCount = 0; delayUntil = 0; lastCommand.clear();
+      state = EXECUTING;
+      currentLine = 0;
+      repeatCount = 0;
+      delayUntil = 0;
+      lastCommand.clear();
 #ifdef SIMULATOR
       keyboardSimTrace("executing", scriptLines.size());
 #endif
-      requestUpdate(); return;
+      requestUpdate();
+      return;
     }
     {
       int tx_ = 0, ty_ = 0;
       if (mappedInput.wasScreenTapped(tx_, ty_)) {
         const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-        if (btn == 1) { stopAdvertising(); state = SELECT_SCRIPT; requestUpdate(); return; }
-        if (btn == 2) { state = EXECUTING; currentLine = 0; repeatCount = 0; delayUntil = 0; lastCommand.clear(); requestUpdate(); return; }
+        if (btn == 1) {
+          stopAdvertising();
+          state = SELECT_SCRIPT;
+          requestUpdate();
+          return;
+        }
+        if (btn == 2) {
+          state = EXECUTING;
+          currentLine = 0;
+          repeatCount = 0;
+          delayUntil = 0;
+          lastCommand.clear();
+          requestUpdate();
+          return;
+        }
       }
     }
     return;
   }
 
   if (state == EXECUTING) {
-    if (mappedInput.wasPressed(MappedInputManager::Button::Back)) { stopAdvertising(); state = DONE; requestUpdate(); return; }
-    if (!deviceConnected) { state = DONE; requestUpdate(); return; }
-    if (delayUntil > 0) { if (millis() < delayUntil) return; delayUntil = 0; }
+    if (mappedInput.wasPressed(MappedInputManager::Button::Back)) {
+      stopAdvertising();
+      state = DONE;
+      requestUpdate();
+      return;
+    }
+    if (!deviceConnected) {
+      state = DONE;
+      requestUpdate();
+      return;
+    }
+    if (delayUntil > 0) {
+      if (millis() < delayUntil) return;
+      delayUntil = 0;
+    }
     executeCurrentLine();
     return;
   }
 
   if (state == DONE) {
-    if (mappedInput.wasPressed(MappedInputManager::Button::Back) || mappedInput.wasPressed(MappedInputManager::Button::Confirm)) {
-      stopAdvertising(); state = SELECT_SCRIPT; requestUpdate(); return;
+    if (mappedInput.wasPressed(MappedInputManager::Button::Back) ||
+        mappedInput.wasPressed(MappedInputManager::Button::Confirm)) {
+      stopAdvertising();
+      state = SELECT_SCRIPT;
+      requestUpdate();
+      return;
     }
     {
       int tx_ = 0, ty_ = 0;
       if (mappedInput.wasScreenTapped(tx_, ty_)) {
         const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-        if (btn == 1 || btn == 2) { stopAdvertising(); state = SELECT_SCRIPT; requestUpdate(); return; }
+        if (btn == 1 || btn == 2) {
+          stopAdvertising();
+          state = SELECT_SCRIPT;
+          requestUpdate();
+          return;
+        }
       }
     }
   }
@@ -555,15 +689,14 @@ void BleKeyboardActivity::render(RenderLock&&) {
       renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 - 10, "No scripts found");
       renderer.drawCenteredText(SMALL_FONT_ID, pageHeight / 2 + 15, "Place .txt files in /crossplay/ducky/");
     } else {
-      GUI.drawList(renderer, Rect{0, contentTop, pageWidth, contentHeight},
-          static_cast<int>(scriptFiles.size()), selectedIndex,
-          [this](int index) {
-            std::string name = scriptFiles[index];
-            // Don't strip extension for built-in demo
-            if (name == BUILTIN_DEMO_NAME) return name;
-            if (name.size() > 4) name = name.substr(0, name.size() - 4);
-            return name;
-          });
+      GUI.drawList(renderer, Rect{0, contentTop, pageWidth, contentHeight}, static_cast<int>(scriptFiles.size()),
+                   selectedIndex, [this](int index) {
+                     std::string name = scriptFiles[index];
+                     // Don't strip extension for built-in demo
+                     if (name == BUILTIN_DEMO_NAME) return name;
+                     if (name.size() > 4) name = name.substr(0, name.size() - 4);
+                     return name;
+                   });
     }
 
     const auto labels = mappedInput.mapLabels("Back", scriptFiles.empty() ? "" : "Select", "^", "v");
@@ -600,7 +733,7 @@ void BleKeyboardActivity::render(RenderLock&&) {
   } else if (state == PAIRED) {
     const int centerY = pageHeight / 2 - 20;
     renderer.drawCenteredText(UI_12_FONT_ID, centerY - 15, "Connected!", true, EpdFontFamily::BOLD);
-    renderer.drawCenteredText(UI_10_FONT_ID, centerY + 15, "Press OK to execute script");
+    renderer.drawCenteredText(UI_10_FONT_ID, centerY + 15, "Tap Execute to run the script");
     const auto labels = mappedInput.mapLabels("Cancel", "Execute", "", "");
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
 
