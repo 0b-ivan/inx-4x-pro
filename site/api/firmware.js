@@ -31,7 +31,7 @@
 const { Readable } = require("node:stream");
 const { pipeline } = require("node:stream/promises");
 
-const REPO = "ma-r-s/crossplay";
+const REPO = "0b-ivan/inx-4x-pro";
 
 // Must match the artefact names in .github/workflows/crossplay-release.yml.
 // Renaming there without changing this line breaks the Install button and

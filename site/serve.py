@@ -33,7 +33,7 @@ FIRMWARE_NAMES = {
     "x4pro": "crossplay-{tag}-x4pro-full.bin",
 }
 TAG_RE = re.compile(r"^v\d{1,3}\.\d{1,3}\.\d{1,3}$")
-RELEASES = "https://github.com/ma-r-s/crossplay/releases/download"
+RELEASES = "https://github.com/0b-ivan/inx-4x-pro/releases/download"
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
