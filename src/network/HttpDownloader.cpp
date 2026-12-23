@@ -3,6 +3,8 @@
 #include <Arduino.h>
 #include <Logging.h>
 #include <Memory.h>
+#include <RedirectPolicy.h>
+#include <TlsRoots.h>
 #include <WiFi.h>
 #include <base64.h>
 
@@ -80,7 +82,7 @@ HttpDownloader::DownloadError runGetWolf(const std::string& startUrl, const std:
   for (int hop = 0; hop <= MAX_REDIRECTS; ++hop) {
     freeink::SecureHttpClient http;
     http.setTimeout(HTTP_TIMEOUT_MS);
-    http.setInsecure();
+    http.setCACert(tlsroots::bundle());
     if (!http.begin(url)) {
       LOG_ERR("HTTP", "wolfSSL bad URL: %s", url.c_str());
       return HttpDownloader::HTTP_ERROR;
@@ -89,7 +91,7 @@ HttpDownloader::DownloadError runGetWolf(const std::string& startUrl, const std:
     // append a second User-Agent header, which strict servers reject (aiohttp
     // answers 400 "Duplicate 'User-Agent' header found").
     http.setUserAgent("CrossPlay-ESP32-" CROSSPOINT_VERSION);
-    if (!username.empty() && !password.empty()) {
+    if (!username.empty() && !password.empty() && tlsroots::mayForwardCredentials(startUrl, url)) {
       const std::string credentials = username + ":" + password;
       const String encoded = base64::encode(credentials.c_str());
       http.addHeader("Authorization", std::string("Basic ") + encoded.c_str());
@@ -116,10 +118,16 @@ HttpDownloader::DownloadError runGetWolf(const std::string& startUrl, const std:
     }
     if (isRedirect(status)) {
       const std::string location = http.getHeader("location");
-      if (location.empty() || !freeink::SecureHttpClient::resolveUrl(url, location, url)) {
+      std::string next;
+      if (location.empty() || !freeink::SecureHttpClient::resolveUrl(url, location, next)) {
         LOG_ERR("HTTP", "wolfSSL bad redirect: %d", status);
         return HttpDownloader::HTTP_ERROR;
       }
+      if (!tlsroots::redirectAllowed(url, next)) {
+        LOG_ERR("HTTP", "Weiterleitung von https auf http abgelehnt: %s", next.c_str());
+        return HttpDownloader::HTTP_ERROR;
+      }
+      url = next;
       continue;
     }
     if (status != 200) {
@@ -269,6 +277,8 @@ HttpDownloader::DownloadError runGetSecure(const std::string& url, const std::st
     return HttpDownloader::HTTP_ERROR;
   }
 #if defined(FREEINK_NET_WOLFSSL)
+  // Auch bei http:// nötig: die erste Antwort kann auf https weiterleiten.
+  tlsroots::ensureClock();
   return runGetWolf(url, username, password, sink);
 #else
   return runGet(url, username, password, sink);
