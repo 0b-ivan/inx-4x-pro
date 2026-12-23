@@ -743,7 +743,9 @@ NOTES_VERSION="$(awk '/^\[crossplay\]/{f=1;next} /^\[/{f=0} f && /^version *=/{p
 if [ -z "$NOTES_VERSION" ]; then
   bad "could not read the crossplay version out of platformio.ini"
 else
-  if grep -qF 'body_path: docs/release-notes.md' "$WF"; then
+  # Gebaut wird in $WF, veröffentlicht in crossplay-publish.yml.
+  if grep -qF 'cp docs/release-notes.md notes/' "$WF" &&
+     grep -qF 'body_path: out/notes/release-notes.md' "$ROOT/.github/workflows/crossplay-publish.yml"; then
     ok
   else
     bad "the release workflow no longer publishes docs/release-notes.md"

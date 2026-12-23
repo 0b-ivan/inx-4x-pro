@@ -36,8 +36,22 @@ runs:
           "cryptography>=45.0.3" "certifi>=2025.8.3" "ecdsa>=0.19.1" "bitstring>=4.3.1" \
           "reedsolo>=1.5.3,<1.8" "esp-idf-size>=2.0.0" "esp-coredump>=1.14.0"
 
+    # Ohne die Versionszeile: release_plan.py --apply ändert sie vor jedem
+    # Release-Build, der Cache träfe sonst nie.
+    - name: Cache-Schlüssel berechnen
+      id: key
+      shell: bash
+      run: |
+        set -euo pipefail
+        echo "hash=$(cat platformio.ini platformio.sim.ini | grep -v '^version *=' | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+    # sdkconfig.defaults gehört zu den in ~/.platformio neu gebauten
+    # Arduino-Bibliotheken (custom_sdkconfig). Fehlt die Datei, baut pioarduino
+    # sie bei jedem Lauf neu, rund sechs Minuten.
     - name: Cache PlatformIO packages
       uses: actions/cache@v5
       with:
-        path: ~/.platformio
-        key: ${{ inputs.cache-key }}-${{ runner.os }}-${{ hashFiles('platformio.ini', 'platformio.sim.ini') }}
+        path: |
+          ~/.platformio
+          sdkconfig.defaults
+        key: ${{ inputs.cache-key }}-${{ runner.os }}-${{ steps.key.outputs.hash }}

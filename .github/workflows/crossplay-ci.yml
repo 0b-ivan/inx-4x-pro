@@ -1,6 +1,7 @@
 # Build and check every push to main and every pull request. Pull requests
-# publish nothing. A push to main that passes every job goes on to
-# crossplay-release.yml, which releases it if the firmware changed.
+# publish nothing. On main, crossplay-release.yml builds the release images
+# alongside the checks; crossplay-publish.yml publishes them only once every job
+# has passed and the firmware changed.
 #
 # The release train is X4 Pro-only. Sticky remains a local development target
 # in platformio.ini, but does not gate main or tagged X4 Pro releases.
@@ -88,9 +89,15 @@ jobs:
           retention-days: 7
 
   simulator:
-    name: simulator (x4 pro)
+    name: simulator (x4 pro, ${{ matrix.suite }})
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    # Die Smoke-Tests warten überwiegend auf feste Zeitpunkte im Skript,
+    # deshalb auf zwei Runner verteilt statt nacheinander.
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [biscuit, games]
 
     steps:
       - uses: actions/checkout@v6
@@ -99,6 +106,8 @@ jobs:
           fetch-depth: 1
 
       - uses: ./.github/actions/setup-pio
+        with:
+          cache-key: pio-sim
 
       - name: Restore compiler cache
         uses: actions/cache@v5
@@ -115,13 +124,15 @@ jobs:
         run: python3 -m platformio run -e simulator_x4_pro
 
       - name: Biscuit app UI smoke (headless X4 Pro)
+        if: matrix.suite == 'biscuit'
         run: bash scripts_local/biscuit_sim_smoke.sh
 
       - name: Cards Against Whatever X4 SDL six-state game smoke
+        if: matrix.suite == 'games'
         run: bash scripts_local/cardparty_sim_smoke.sh
 
       - name: Upload CardParty SDL screenshots
-        if: always()
+        if: always() && matrix.suite == 'games'
         uses: actions/upload-artifact@v6
         with:
           name: cardparty-simulator-phases
@@ -129,16 +140,19 @@ jobs:
           if-no-files-found: ignore
 
       - name: Verify real SDL screenshot visual goldens
+        if: matrix.suite == 'biscuit'
         run: python3 host-tests/biscuit-sim/test_visual_goldens.py .pio/biscuit-ui-smoke
 
       - name: AWS Trivia study/review touch smoke (synthetic SD pack)
+        if: matrix.suite == 'games'
         run: bash scripts_local/trivia_aws_sim_smoke.sh
 
       - name: AWS Trivia study reader UX smoke (paging, hold glossary, no swipe grading)
+        if: matrix.suite == 'games'
         run: bash scripts_local/trivia_aws_sim_ux.sh
 
       - name: Upload AWS study simulator captures
-        if: always()
+        if: always() && matrix.suite == 'games'
         uses: actions/upload-artifact@v6
         with:
           name: aws-study-simulator-debug
@@ -148,7 +162,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Upload Biscuit UI screenshots
-        if: always()
+        if: always() && matrix.suite == 'biscuit'
         uses: actions/upload-artifact@v6
         with:
           name: biscuit-simulator-smoke
@@ -216,10 +230,22 @@ jobs:
           path: .pio/biscuit-native-previews/
           if-no-files-found: ignore
 
-  release:
-    name: release
-    needs: [firmware, simulator, host-tests]
+  # Läuft parallel zu den Prüfungen und veröffentlicht nichts.
+  release-build:
+    name: release-build
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     permissions:
+      # Der aufgerufene Workflow enthält den (hier übersprungenen) Publish-Job
+      # für Tags; GitHub prüft dessen Rechte schon beim Start.
       contents: write
     uses: ./.github/workflows/crossplay-release.yml
+
+  release:
+    name: release
+    needs: [firmware, simulator, host-tests, release-build]
+    if: needs.release-build.outputs.release == 'true'
+    permissions:
+      contents: write
+    uses: ./.github/workflows/crossplay-publish.yml
+    with:
+      tag: ${{ needs.release-build.outputs.tag }}
