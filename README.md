@@ -9,14 +9,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ma-r-s/crossplay/releases">Releases</a> &middot;
+  <a href="https://github.com/0b-ivan/inx-4x-pro/releases">Releases</a> &middot;
   <a href="docs/shelf.md">What is on it</a> &middot;
   <a href="docs/identity.md">Identity</a> &middot;
   <a href="LOCAL_SCOPE.md">Scope</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/ma-r-s/crossplay/actions/workflows/crossplay-ci.yml"><img src="https://github.com/ma-r-s/crossplay/actions/workflows/crossplay-ci.yml/badge.svg?branch=xteink" alt="Build status for the xteink branch"></a>
+  <a href="https://github.com/0b-ivan/inx-4x-pro/actions/workflows/crossplay-ci.yml"><img src="https://github.com/0b-ivan/inx-4x-pro/actions/workflows/crossplay-ci.yml/badge.svg?branch=main" alt="Build status for main"></a>
 </p>
 
 ![CrossPlay on the Xteink X4 Pro](site/assets/shots/og.png)
@@ -161,23 +161,14 @@ upstream is the right answer and is excellent.
 > v1.3.0 I have an X4 Pro of my own on the desk, and since 2026-08-25 a
 > Sticky next to it, so releases are flashed to both before they ship. That
 > is still a small record: if you flash it, please
-> [say what happened](https://github.com/ma-r-s/crossplay/issues), either way.
+> [say what happened](https://github.com/0b-ivan/inx-4x-pro/issues), either way.
 
 You do not need to have installed CrossPoint first.
-
-### From the browser
-
-Open [**crossplay.ma-r-s.com/#get**](https://crossplay.ma-r-s.com/#get) in
-Chrome or Edge on a computer, plug the device in, wake it, and press **Install**.
-The page downloads the current release and writes it over USB itself; there is
-nothing to install first and no command to type. Safari and Firefox have no Web
-Serial, and no phone or tablet does either, so the button says so rather than
-failing when pressed.
 
 ### By hand
 
 1. Download your device's full image from the
-   [releases page](https://github.com/ma-r-s/crossplay/releases):
+   [releases page](https://github.com/0b-ivan/inx-4x-pro/releases):
    `crossplay-<version>-x4pro-full.bin` for the X4 Pro. It is the whole
    firmware: second-stage bootloader at `0x0`, partition table at `0x8000`,
    application at `0x10000`, in one file.

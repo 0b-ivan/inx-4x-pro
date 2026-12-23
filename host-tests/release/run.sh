@@ -863,5 +863,24 @@ else
   fi
 fi
 
+# -- every installer downloads from the repository the device updates from -----
+#
+# The site kept pointing at the project this one was forked from, so Install
+# flashed somebody else's firmware while every other check stayed green.
+own="$(grep -oE 'api\.github\.com/repos/[^/]+/[^/]+/releases/latest' "$ROOT/src/network/OtaUpdater.cpp" |
+  sed -E 's#^api\.github\.com/repos/##; s#/releases/latest$##')"
+if [ -z "$own" ]; then
+  bad "cannot read the release repository out of OtaUpdater.cpp"
+else
+  for f in site/api/firmware.js site/assets/install.js; do
+    if grep -qF "REPO = \"$own\"" "$ROOT/$f"; then ok; else bad "$f does not download from $own"; fi
+  done
+  if grep -qF "github.com/$own/releases/download" "$ROOT/site/serve.py"; then
+    ok
+  else
+    bad "site/serve.py does not download from $own"
+  fi
+fi
+
 echo "$checks checks, $failed failed"
 [ "$failed" -eq 0 ]

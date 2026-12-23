@@ -29,7 +29,7 @@
 (function () {
   "use strict";
 
-  var REPO = "ma-r-s/crossplay";
+  var REPO = "0b-ivan/inx-4x-pro";
 
   // The check is "this is not one of the ESP32-C3 Xteinks", which is a real
   // mistake someone will make, and one that used to cost them a bricked
