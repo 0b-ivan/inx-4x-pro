@@ -66,6 +66,9 @@ Die aktiven Funkfunktionen sind nur für eigene Netze und Geräte gedacht.
 gegeneinander: Chess, Checkers, Connect Four, Yahtzee, Knucklebones,
 Battleship, Jaipur, Sea Salt und Toy Battle.
 
+Study-Sync mit Anki ist vorerst abgeschaltet. Decks kommen über die
+[Study-Seite](https://inx-4x-pro.mjcn5ngxfq-5f3.workers.dev/study/) auf die Karte.
+
 ## HTTPS und eigene Zertifikate
 
 Jede HTTPS-Verbindung (Updates, Downloads, OPDS, Synchronisation) prüft das

@@ -79,6 +79,8 @@ struct DeckModel {
   // Paired readers get a fourth door: which Anki decks this reader carries is
   // otherwise answerable only once, during the first sync.
   bool paired = false;
+  // Ohne Sync fallen die Zeilen SYNC und DECKS FROM ANKI weg.
+  bool syncEnabled = true;
   // Cards waiting in the reader's other decks, so the headline cannot say
   // ALL CLEAR while work sits one tap away.
   int otherWaiting = 0;

@@ -32,6 +32,10 @@
 
 namespace study {
 
+// Study-Sync ist vorerst abgeschaltet: die App bietet weder Koppeln noch SYNC
+// an. Lernen mit den Decks auf der Karte bleibt. Zum Einschalten auf true.
+constexpr bool kSyncEnabled = false;
+
 constexpr char kBridgeHost[] = "anki.obivan.org";
 // One slot per deck folder the app can open (StudyActivity::kMaxDecks). When
 // this was the smaller number, a deck past it got no slot and every setter
