@@ -62,14 +62,12 @@ doc. If you are AUTHORING rather than reconciling, you are in the wrong tree.
 2. Rebuild `site/emulator/`.
 3. Bump `version` under **`[crossplay]`** in `platformio.ini`. There are two
    `version` keys in that file; the other one is upstream's.
-4. **Rewrite the `### What is new in <version>` section inside
-   `.github/workflows/crossplay-release.yml`, and change the heading to the
-   version you are about to tag.** The notes live in the workflow, not in a
-   notes file, which is why v1.6.2 published v1.6.1's text word for word to
-   announce a multiplayer fix it never mentioned. Say what is new; do not
-   re-announce what the last release already told people.
-5. Tag `v<version>` and push. The workflow's first step refuses a tag that does
-   not match the version in `platformio.ini`.
+4. **Add a `### What is new in <version>` section at the top of
+   `docs/release-notes.md`.** The release publishes that file. Say what is new;
+   do not re-announce what the last release already told people.
+5. Tag `v<version>` and push the tag. Nothing else releases: pushes and pull
+   requests are only built and tested. The workflow's first step refuses a tag
+   that does not match the version in `platformio.ini`.
 
 `host-tests/release` enforces 3, 4 and 5 -- including that the notes are not
 byte-identical to the previous tag's below the heading, because renaming the

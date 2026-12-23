@@ -1,7 +1,7 @@
 name: "PR Formatting"
 
 on:
-  pull_request_target:
+  pull_request:
     types:
       - opened
       - reopened
@@ -15,13 +15,8 @@ jobs:
   title-check:
     name: Title Check
     if: ${{ !github.event.pull_request.draft }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
-      - name: Harden Runner
-        uses: step-security/harden-runner@ec9f2d5744a09debf3a187a3f4f675c53b671911 # v2.13.0
-        with:
-          egress-policy: audit
-
       - name: Check PR Title
         uses: amannn/action-semantic-pull-request@v6
         env:

@@ -25,6 +25,7 @@ set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 WF="$ROOT/.github/workflows/crossplay-release.yml"
+NOTES="$ROOT/docs/release-notes.md"
 PARSER="$ROOT/lib/JsonParser/ReleaseJsonParser.cpp"
 
 checks=0
@@ -43,7 +44,7 @@ skip() {
   fi
 }
 
-for f in "$WF" "$PARSER" "$ROOT/README.md" "$ROOT/site/index.html"; do
+for f in "$WF" "$NOTES" "$PARSER" "$ROOT/README.md" "$ROOT/site/index.html"; do
   [ -f "$f" ] || { echo "FAIL release  missing $f"; exit 1; }
 done
 
@@ -742,11 +743,13 @@ NOTES_VERSION="$(awk '/^\[crossplay\]/{f=1;next} /^\[/{f=0} f && /^version *=/{p
 if [ -z "$NOTES_VERSION" ]; then
   bad "could not read the crossplay version out of platformio.ini"
 else
-  # The notes block only, not the whole workflow. A cold reviewer defeated the
-  # file-wide version of this with a one-line YAML comment -- `# TODO: What is
-  # new in 1.6.4 -- write the notes` satisfied the gate while every bullet
-  # below it stayed the previous release's.
-  NOTES_BODY="$(awk '/^ *body: \|/{f=1;next} f && /^ *[a-z_-]+:/{f=0} f' "$WF")"
+  if grep -qF 'body_path: docs/release-notes.md' "$WF"; then
+    ok
+  else
+    bad "the release workflow no longer publishes docs/release-notes.md"
+  fi
+  # Headings only: an HTML comment naming the version must not satisfy this.
+  NOTES_BODY="$(grep -E '^### ' "$NOTES")"
   # Escaped dots AND a boundary. Two attempts got this wrong: an unanchored grep
   # treats . as a wildcard, and a "not followed by a dot" guard still passed
   # "1.6.31" because what follows 1.6.3 there is a digit. The version must be the
@@ -754,7 +757,7 @@ else
   # or a dot.
   ESCAPED="$(printf '%s' "$NOTES_VERSION" | sed 's/\./\\./g')"
   if ! printf '%s' "$NOTES_BODY" | grep -qE "What is new in $ESCAPED([^0-9.]|$)"; then
-    bad "the release notes in $(basename "$WF") do not say \"What is new in $NOTES_VERSION\" -- they are the previous release's, and the tag will publish them"
+    bad "the release notes in $(basename "$NOTES") do not say \"What is new in $NOTES_VERSION\" -- they are the previous release's, and the tag will publish them"
   else
     ok
   fi
@@ -774,16 +777,22 @@ else
     grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | grep -vx "v$NOTES_VERSION" | head -1)"
   if [ -z "$PREV_TAG" ]; then
     skip "no previous tag to compare the notes against"
-  elif ! git -C "$ROOT" cat-file -e "$PREV_TAG:.github/workflows/crossplay-release.yml" 2>/dev/null; then
-    skip "$PREV_TAG has no release workflow to compare against"
+  elif ! git -C "$ROOT" cat-file -e "$PREV_TAG:docs/release-notes.md" 2>/dev/null &&
+       ! git -C "$ROOT" cat-file -e "$PREV_TAG:.github/workflows/crossplay-release.yml" 2>/dev/null; then
+    skip "$PREV_TAG has no release notes to compare against"
   else
+    # Tags from before docs/release-notes.md kept the notes inside the workflow.
+    prev_notes() {
+      git -C "$ROOT" show "$PREV_TAG:docs/release-notes.md" 2>/dev/null ||
+        git -C "$ROOT" show "$PREV_TAG:.github/workflows/crossplay-release.yml" |
+        awk '/^ *body: \|/{f=1;next} f && /^      - /{exit} f {sub(/^            /, ""); print}'
+    }
     # Whitespace-normalised on both sides. Comparing raw text let one inserted
     # blank line pass a body that was otherwise the previous release's word for
     # word -- which is the same mistake with one keystroke of camouflage.
     norm() { grep -v 'What is new in' | tr -s '[:space:]' ' ' | sed 's/^ //; s/ $//'; }
-    PREV_BODY="$(git -C "$ROOT" show "$PREV_TAG:.github/workflows/crossplay-release.yml" |
-      awk '/^ *body: \|/{f=1;next} f && /^ *[a-z_-]+:/{f=0} f' | norm)"
-    THIS_BODY="$(printf '%s' "$NOTES_BODY" | norm)"
+    PREV_BODY="$(prev_notes | norm)"
+    THIS_BODY="$(norm < "$NOTES")"
     if [ "$PREV_BODY" = "$THIS_BODY" ]; then
       bad "the release notes are byte-identical to $PREV_TAG's below the heading -- only the version was renamed, and $NOTES_VERSION would publish that tag's text again"
     else
