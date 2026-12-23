@@ -32,7 +32,7 @@
 
 namespace study {
 
-constexpr char kBridgeHost[] = "sync.ma-r-s.com";
+constexpr char kBridgeHost[] = "anki.obivan.org";
 // One slot per deck folder the app can open (StudyActivity::kMaxDecks). When
 // this was the smaller number, a deck past it got no slot and every setter
 // no-opped in silence: its whole review log re-uploaded and its whole build

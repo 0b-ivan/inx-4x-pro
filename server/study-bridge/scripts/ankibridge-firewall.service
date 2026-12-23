@@ -1,5 +1,5 @@
 [Unit]
-Description=Network isolation for the ankibridge containers
+Description=Abschottung des ankibridge-Containers
 After=docker.service
 Requires=docker.service
 

@@ -8,7 +8,7 @@ usable credentials. The plan's honesty paragraph owns this tradeoff.
 
 Login is a credential-stuffing oracle by construction, so callers must gate
 it with the rate limits in app.py, and registration is refused for usernames
-outside BRIDGE_ALLOWLIST until Mario opens it.
+outside BRIDGE_ALLOWLIST until the operator opens it.
 """
 
 import logging
