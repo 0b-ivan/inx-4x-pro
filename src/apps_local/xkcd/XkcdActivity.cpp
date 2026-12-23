@@ -774,7 +774,7 @@ void XkcdActivity::onWifiChosen(const bool connected) {
 // nothing else pumps while this blocks, and without it Back could not cancel
 // a multi-minute download.
 void XkcdActivity::runPackDownload() {
-  constexpr const char* kPackBase = "https://github.com/ma-r-s/crossplay/releases/download/xkcd-pack/";
+  constexpr const char* kPackBase = "https://github.com/0b-ivan/inx-4x-pro/releases/download/xkcd-pack/";
   struct Part {
     const char* file;   // asset name and final basename
     const char* label;  // what the progress line calls it

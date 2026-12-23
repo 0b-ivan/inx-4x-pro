@@ -1,0 +1,48 @@
+# Baut das xkcd-Pack und lädt es in das rollende Release "xkcd-pack", aus dem
+# die xkcd-App es herunterlädt. Läuft nur von Hand:
+#
+#   gh workflow run xkcd-pack.yml
+#
+# Das Release ist ein Prerelease und nie "latest", damit die OTA-Suche über
+# releases/latest es nicht sieht.
+name: xkcd-Pack
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: xkcd-pack
+
+jobs:
+  pack:
+    # Nur von main: sonst würde ein beliebiger Branch veröffentlichen.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Pillow installieren
+        run: pip install pillow
+
+      - name: Pack bauen
+        run: python3 tools_local/xkcd/build_pack.py --out dist/xkcd --cache .xkcd-cache
+
+      - name: Release aktualisieren
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view xkcd-pack >/dev/null 2>&1; then
+            gh release create xkcd-pack --prerelease --latest=false \
+              --target "$GITHUB_SHA" --title "xkcd-Pack" \
+              --notes "Datenpaket für die xkcd-App. Comics von Randall Munroe, https://xkcd.com, Lizenz CC BY-NC 2.5."
+          fi
+          gh release upload xkcd-pack --clobber \
+            dist/xkcd/index.dat dist/xkcd/text.dat dist/xkcd/images.dat
