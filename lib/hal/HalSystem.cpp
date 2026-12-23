@@ -5,10 +5,15 @@
 #include "Arduino.h"
 #include "HalStorage.h"
 #include "Logging.h"
+#include "PanicReport.h"
 #include "esp_debug_helpers.h"
 #include "esp_private/esp_cpu_internal.h"
 #include "esp_private/esp_system_attr.h"
 #include "esp_private/panic_internal.h"
+#if !__riscv
+#include "esp_cpu_utils.h"
+#include "xtensa_context.h"
+#endif
 
 #define MAX_PANIC_STACK_DEPTH 32
 #define PANIC_CAPTURE_MAGIC 0x50414E49u
@@ -18,6 +23,12 @@ RTC_NOINIT_ATTR HalSystem::StackFrame panicStack[MAX_PANIC_STACK_DEPTH];
 // RTC_NOINIT is uninitialized on cold boot, so only this exact marker proves a
 // panic diagnostic was captured before the reset.
 RTC_NOINIT_ATTR volatile uint32_t panicCaptureMarker;
+#if !__riscv
+RTC_NOINIT_ATTR panicreport::Backtrace panicTrace;
+// Liegt in .bss und ist damit nach jedem Neustart false. Bei Watchdog-Abstürzen
+// gibt der Panic-Handler beide Kerne aus; nur der erste wird festgehalten.
+static bool panicTraceTaken;
+#endif
 
 extern "C" {
 
@@ -45,8 +56,26 @@ void IRAM_ATTR __wrap_panic_print_backtrace(const void* frame, int core) {
   }
 
 #if !__riscv
+  if (!panicTraceTaken) {
+    panicTraceTaken = true;
+    const auto* exc = static_cast<const XtExcFrame*>(frame);
+    // Ohne abort() gibt es keine Meldung; eine alte darf nicht stehen bleiben.
+    if (panicCaptureMarker != PANIC_CAPTURE_MAGIC) panicMessage[0] = '\0';
+    panicTrace.cause = exc->exccause;
+    panicTrace.address = exc->excvaddr;
+    esp_backtrace_frame_t bt = {static_cast<uint32_t>(exc->pc), static_cast<uint32_t>(exc->a1),
+                                static_cast<uint32_t>(exc->a0), exc};
+    int depth = 0;
+    panicTrace.pc[depth++] = esp_cpu_process_stack_pc(bt.pc);
+    while (depth < panicreport::kMaxFrames && bt.next_pc != 0) {
+      const bool sane = esp_backtrace_get_next_frame(&bt);
+      panicTrace.pc[depth++] = esp_cpu_process_stack_pc(bt.pc);
+      if (!sane) break;
+    }
+    panicTrace.depth = depth;
+    panicCaptureMarker = PANIC_CAPTURE_MAGIC;
+  }
   __real_panic_print_backtrace(frame, core);
-  return;
 #else
   for (size_t i = 0; i < MAX_PANIC_STACK_DEPTH; i++) {
     panicStack[i].sp = 0;
@@ -122,6 +151,9 @@ void checkPanic() {
 void clearPanic() {
   panicCaptureMarker = 0;
   panicMessage[0] = '\0';
+#if !__riscv
+  panicTrace.depth = 0;
+#endif
   for (size_t i = 0; i < MAX_PANIC_STACK_DEPTH; i++) {
     panicStack[i].sp = 0;
   }
@@ -130,12 +162,19 @@ void clearPanic() {
 
 std::string getPanicInfo(bool full) {
   if (!full) {
+#if !__riscv
+    if (panicMessage[0] == '\0') return panicreport::summary(panicTrace);
+#endif
     return panicMessage;
   } else {
     std::string info;
 
     info += "CrossPlay version: " CROSSPOINT_VERSION;
     info += "\n\nPanic reason: " + std::string(panicMessage);
+#if !__riscv
+    info += "\n\n" + panicreport::summary(panicTrace);
+    info += "\n" + panicreport::backtrace(panicTrace);
+#endif
     info += "\n\nLast logs:\n" + getLastLogs();
     info += "\n\nStack memory:\n";
 
