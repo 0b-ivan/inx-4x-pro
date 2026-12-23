@@ -5,7 +5,7 @@
 # library the `esptool` command line is a Python cousin of. It has to arrive as
 # ONE same-origin ES module, for two reasons that both fail silently otherwise:
 #
-#   * vercel.json sets Cross-Origin-Embedder-Policy: require-corp, so a <script
+#   * site/_headers sets Cross-Origin-Embedder-Policy: require-corp, so a <script
 #     src> pointing at unpkg or jsDelivr is refused by the browser rather than
 #     warned about. Everything the page loads is same-origin, and this is no
 #     exception.

@@ -845,7 +845,7 @@ fi
 
 # -- the Install button asks for a file the release actually publishes ---------
 #
-# site/api/firmware.js builds the download URL from a filename template rather
+# site/worker/index.js builds the download URL from a filename template rather
 # than looking the asset up, which is the trade that keeps the GitHub API's
 # per-IP rate limit off a shared server address. The cost is a literal filename
 # in a second file, and nothing else would ever notice it drifting: renaming the
@@ -854,9 +854,9 @@ fi
 #
 # Read from the JS rather than listed here, so adding a third board fails until
 # the workflow names its image too.
-API="$ROOT/site/api/firmware.js"
+API="$ROOT/site/worker/index.js"
 if [ ! -f "$API" ]; then
-  bad "site/api/firmware.js is gone -- the Install button has nothing to download from"
+  bad "site/worker/index.js is gone -- the Install button has nothing to download from"
 else
   ok
   api_boards="$(grep -oE 'crossplay-\{tag\}-[a-z0-9]+-full\.bin' "$API" \
@@ -864,7 +864,7 @@ else
   wf_boards="$(grep -oE 'crossplay-\$\{GITHUB_REF_NAME\}-[a-z0-9]+-full\.bin' "$WF" \
                | sed -E 's/^crossplay-\$\{GITHUB_REF_NAME\}-//; s/-full\.bin$//' | sort -u)"
   if [ -z "$api_boards" ]; then
-    bad "api/firmware.js names no -full.bin image, so the Install button can never download one"
+    bad "worker/index.js names no -full.bin image, so the Install button can never download one"
   elif [ "$api_boards" = "$wf_boards" ]; then
     ok
   else
@@ -881,7 +881,7 @@ own="$(grep -oE 'api\.github\.com/repos/[^/]+/[^/]+/releases/latest' "$ROOT/src/
 if [ -z "$own" ]; then
   bad "cannot read the release repository out of OtaUpdater.cpp"
 else
-  for f in site/api/firmware.js site/assets/install.js; do
+  for f in site/worker/index.js site/assets/install.js; do
     if grep -qF "REPO = \"$own\"" "$ROOT/$f"; then ok; else bad "$f does not download from $own"; fi
   done
   if grep -qF "github.com/$own/releases/download" "$ROOT/site/serve.py"; then

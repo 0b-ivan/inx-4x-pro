@@ -3,8 +3,8 @@
 Static. No build step, no framework, no dependencies. `index.html`, one
 stylesheet, and the assets it names.
 
-One exception, and it is deliberate: `api/firmware.js`, a single Vercel
-function that exists so the Install button can work at all. See **The Install
+One exception, and it is deliberate: `worker/index.js`, a small Cloudflare
+Worker that exists so the Install button can work at all. See **The Install
 button** below before touching it.
 
 ## Before it deploys
@@ -19,63 +19,45 @@ uv run --with playwright python site/make-og.py  # only if the mark, headline or
 Nothing on the page shows you the share card, so it is the one asset that goes
 stale without anyone noticing.
 
-## Deploying
+## Deployen
 
-Vercel builds `xteink` to production on every push. That branch has to be
-named in the project's Production Branch setting, not just be the repo's
-default: this repository is a GitHub fork, and Vercel took `master` from the
-fork network rather than the branch GitHub reports. The API rejects
-`productionBranch` as an unknown field, so it is a dashboard setting only,
-and getting it wrong makes every push a preview while the live domain
-silently keeps serving the last manual deploy.
+Die Seite läuft als Cloudflare Worker `inx-4x-pro` mit statischen Assets:
+<https://inx-4x-pro.mjcn5ngxfq-5f3.workers.dev>. Ein Push deployt nichts,
+deployt wird von Hand:
 
-Point Vercel at this directory as the project root. There is nothing to build,
-so the framework preset is **Other** and the build command is empty.
+```bash
+cd site && npx wrangler deploy
+```
 
-`vercel.json` sets `Cross-Origin-Opener-Policy: same-origin` and
-`Cross-Origin-Embedder-Policy: require-corp`. Those are there for the in-browser
-simulator, which needs `SharedArrayBuffer` for its thread pool. They also mean
-**every subresource must be same-origin or explicitly CORP-marked**: the page
-loads no third-party fonts, scripts or images, and it must stay that way. Adding
-an analytics snippet or a Google Fonts link will silently fail to load under
-these headers rather than warn.
+Zum lokalen Testen mit derselben Laufzeit: `npx wrangler dev`.
 
-The one sanctioned exception is the study installer's Pyodide runtime, which
-`site/study/worker.js` loads from `cdn.jsdelivr.net` first and from the
-same-origin `/pyodide/` mirror only as fallback. Vercel's platform attack
-mitigation intermittently challenges worker fetches (it stranded two real
-installs on 2026-08-25) and has no off switch, while jsDelivr sends both CORS
-and `Cross-Origin-Resource-Policy: cross-origin` on every file, which is what
-makes it legal under the headers above; that was verified per-file before the
-exception was made. Any new third-party source must clear the same bar.
+| Datei           | Aufgabe                                                     |
+| --------------- | ----------------------------------------------------------- |
+| `wrangler.jsonc`| Name, Asset-Verzeichnis, Pfade, für die der Worker läuft    |
+| `_headers`      | COOP/COEP, Caching, `Content-Encoding`                      |
+| `.assetsignore` | was nicht veröffentlicht wird                               |
+| `worker/`       | Firmware-Download und Durchreichen der brotli-Dateien       |
 
-**The big binaries ship already brotli-compressed, and that is not an
-optimisation you may quietly undo.** Vercel compresses static files at its
-edge on every cache MISS, and on a multi-megabyte binary it streams that
-output at roughly 35 KB/s. Measured on the live site, same file same minute:
-`crossplay.data` took **34.3s** compressed and **1.2s** uncompressed. Sending
-three times the bytes is thirty times faster, so it is compression CPU, not
-bandwidth. Edge caches are per region and every deploy empties all of them,
-which is how a page that "used to load in under a second" starts taking
-minutes for everyone who is not near the region you last tested from.
+`_headers` setzt `Cross-Origin-Opener-Policy: same-origin` und
+`Cross-Origin-Embedder-Policy: require-corp`. Das braucht der Simulator im
+Browser für `SharedArrayBuffer`. Damit muss **jede Unterressource same-origin
+sein oder CORP senden**: Ein Analyse-Snippet oder Google Fonts lädt dann ohne
+Warnung nicht.
 
-So `site/emulator/`, `site/pyodide/` and `site/study/NotoSansCJK.otf` are
-committed as brotli, with `Content-Encoding: br` declared for those paths in
-`vercel.json`; Vercel sees an encoded body and passes it through (34.3s ->
-0.99s, decoding byte-identically). `tools_local/site/precompress.py` does the
-compressing, `tools_local/wasm/build.py` and `fetch_pyodide.py` call it so a
-rebuild cannot leave raw bytes behind a header promising brotli, `serve.py`
-sends the same header locally, and `check.sh`'s `encoding` gate fails when a
-file served as `br` is not. **Adding a big binary to the site means adding it
-to that script and to `vercel.json` together** -- one without the other is
-either a slow site or a broken one.
+Die eine Ausnahme ist Pyodide für den Study-Installer: `study/worker.js` lädt
+es zuerst von `cdn.jsdelivr.net` (sendet CORS und CORP) und nutzt `/pyodide/`
+als Rückfall.
 
-One second-order catch, already met once: `content-length` on these responses
-is the size of the **compressed** body, while a `getReader()` loop counts the
-bytes the browser has **decoded**. Dividing one by the other made the study
-page's download counter announce "154%" on its way to 354%. Anything measuring
-progress over a pre-compressed file has to notice `content-encoding` and stop
-claiming a percentage; there is no header carrying the decoded size.
+**Die großen Binärdateien liegen schon mit brotli gepackt im Repo.**
+`tools_local/site/precompress.py` packt sie, `_headers` deklariert
+`Content-Encoding: br`, und der Worker liefert sie mit `encodeBody: "manual"`
+aus, damit Cloudflare nicht ein zweites Mal komprimiert. Eine neue große Datei
+gehört in alle drei Stellen und in `run_worker_first`. `check.sh` (Gate
+`encoding`) schlägt fehl, wenn eine als `br` ausgelieferte Datei roh ist.
+
+`content-length` ist bei diesen Antworten die **gepackte** Größe, ein
+`getReader()` zählt **entpackte** Bytes. Ein Fortschrittsbalken darf daraus
+keinen Prozentwert rechnen.
 
 **Only `/assets/fonts/` is cached `immutable`, and nothing else may join it
 without a content hash in its filename.** `immutable` is a promise that a URL's
@@ -88,7 +70,7 @@ before. It surfaced as a landscape fix that worked for new visitors and not for
 the author, because `styles.css` sits outside `/assets/` and revalidates, so he
 got the new stylesheet and the old script. Fonts keep the rule because a font
 that changes gets a new filename anyway. Everything else falls through to
-Vercel's default, `max-age=0, must-revalidate`, which costs a 304 and is worth
+Cloudflare's default, `max-age=0, must-revalidate`, which costs a 304 and is worth
 it.
 
 Note that `curl` cannot catch this class of bug and neither can a fresh
@@ -113,30 +95,17 @@ that talks the protocol. Someone said on Reddit that they could not flash the
 device and had been looking for a tutorial, and a longer tutorial was not the
 answer.
 
-**The one server-side thing on this site is `api/firmware.js`, and it is not
-optional.** GitHub serves release assets from
-`release-assets.githubusercontent.com`, which sends **no**
-`Access-Control-Allow-Origin` header at all -- so a page cannot `fetch()` a
-release asset, on this site or any other. (The site-wide COEP `require-corp`
-would refuse it a second time.) The function fetches the file server-side and
-streams it back on our own origin. Three things about it are load-bearing:
+**Der einzige serverseitige Teil ist `worker/index.js`, und ohne ihn geht der
+Button nicht.** GitHub liefert Release-Assets ohne
+`Access-Control-Allow-Origin`, die Seite kann sie also nicht selbst laden. Der
+Worker holt die Datei und reicht sie same-origin durch.
 
-- **It streams, and must not declare a `Content-Length`.** A _buffered_ Vercel
-  function response is capped at 4.5MB; these images are ~6.3MB. Streaming is
-  exempt, and setting a length is what turns one into the other. The size the
-  progress bar needs rides in `X-Firmware-Size`, which also happens to be the
-  decoded size -- so the progress counter cannot repeat the Study page's
-  "154% downloaded".
-- **The browser passes the release tag; the function does not look one up.**
-  The GitHub API's unauthenticated rate limit is per IP. Asking it from the
-  function means every visitor shares a handful of Vercel egress addresses and
-  the button starts answering 403 under exactly the traffic it was built for.
-  The page already asked the API for the latest tag before this feature
-  existed, to print "Latest release", and that limit is per visitor.
-- **Therefore the tag is client-supplied, and is validated before it becomes a
-  URL.** `^v\d{1,3}\.\d{1,3}\.\d{1,3}$` and a fixed device -> filename map:
-  no host, no scheme, no traversal. The worst a hostile caller can do is
-  download a different version of our own firmware.
+- **Den Release-Tag schickt der Browser.** Die GitHub-API limitiert pro IP;
+  würde der Worker fragen, teilten sich alle Besucher seine Adressen.
+- **Deshalb wird der Tag geprüft, bevor er in eine URL wandert.**
+  `^v\d{1,3}\.\d{1,3}\.\d{1,3}$` und eine feste Zuordnung Gerät -> Dateiname.
+- **`X-Firmware-Size` trägt die Größe**, damit der Client ein abgeschnittenes
+  Image erkennt und nicht flasht.
 
 The filename template (`crossplay-{tag}-x4pro-full.bin`) is a literal copy of
 what `.github/workflows/crossplay-release.yml` publishes. Nothing links the
@@ -144,7 +113,7 @@ two, and a rename there leaves the site rendering perfectly while the button
 404s, so `host-tests/release/run.sh` asserts them against each other and
 `host-tests/site/run.sh` asserts every element id `install.js` reaches for.
 `serve.py` answers the same endpoint locally -- without it the button is
-untestable off Vercel, and its failure looks like a broken endpoint rather than
+untestable off Cloudflare, and its failure looks like a broken endpoint rather than
 a missing one.
 
 **What it writes is the merged image at offset 0**, not the app into a spare
@@ -243,7 +212,7 @@ demonstrates an old version:
 pio run -e simulator_x4_pro -t compiledb && source ../.emsdk/emsdk_env.sh && python3 tools_local/wasm/build.py
 ```
 
-It is checked in because Vercel does not have Emscripten.
+It is checked in so that a deploy needs no Emscripten.
 
 ## Assets
 

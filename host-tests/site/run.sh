@@ -111,10 +111,10 @@ fi
 # -- the device ids, spelled in four files ------------------------------------
 #
 # The radio value is what index.html sends, install.js keys its restart text
-# off, api/firmware.js turns into a filename, and serve.py mirrors for local
+# off, worker/index.js turns into a filename, and serve.py mirrors for local
 # work. Any one of them out of step is a button that downloads a 404 for
 # whichever device nobody tested.
-API="$ROOT/site/api/firmware.js"
+API="$ROOT/site/worker/index.js"
 SERVE="$ROOT/site/serve.py"
 for f in "$API" "$SERVE"; do
   [ -f "$f" ] || { echo "FAIL site  missing $f"; exit 1; }
@@ -127,7 +127,7 @@ else
   ok
   for d in $devices; do
     grep -qE "^ *$d: \{" "$INSTALL" && ok || bad "index.html offers device '$d' and install.js has no entry for it"
-    grep -qE "^ *$d: [\"']" "$API" && ok || bad "index.html offers device '$d' and api/firmware.js cannot name its image"
+    grep -qE "^ *$d: [\"']" "$API" && ok || bad "index.html offers device '$d' and worker/index.js cannot name its image"
     grep -qE "\"$d\": \"" "$SERVE" && ok || bad "index.html offers device '$d' and serve.py cannot name its image, so it is untestable locally"
   done
 fi
@@ -139,7 +139,7 @@ serve_names="$(grep -oE 'crossplay-\{tag\}-[a-z0-9]+-full\.bin' "$SERVE" | sort 
 if [ -n "$api_names" ] && [ "$api_names" = "$serve_names" ]; then
   ok
 else
-  bad "api/firmware.js and serve.py disagree about the image filename"
+  bad "worker/index.js and serve.py disagree about the image filename"
 fi
 
 # -- every game and app on the shelf is showcased on the page ------------------

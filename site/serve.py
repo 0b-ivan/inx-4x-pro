@@ -1,12 +1,12 @@
-"""Serve this directory with the same COOP/COEP headers vercel.json sets.
+"""Serve this directory with the same COOP/COEP headers _headers sets.
 
 The wasm build is pthreaded, so SharedArrayBuffer has to be available, which
 means cross-origin isolation. A plain http.server does not send those headers
 and the module silently never starts -- the canvas just stays at the shell's
 300x150 default, which reads exactly like a render bug and is not one.
 
-It also answers /api/firmware, which in production is the one Vercel function
-this site has. Without it the Install button is untestable off Vercel: it fails
+It also answers /api/firmware, which in production is answered by
+worker/index.js. Without it the Install button is untestable off Cloudflare: it fails
 at the download with a 404 from the static handler, which looks exactly like a
 broken endpoint and is only a missing one.
 
@@ -27,7 +27,7 @@ import urllib.request
 ROOT = str(pathlib.Path(__file__).resolve().parent)
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8899
 
-# Keep in step with api/firmware.js. Two spellings of one fact is the usual
+# Keep in step with worker/index.js. Two spellings of one fact is the usual
 # way this rots, so the release host-test asserts both against the workflow.
 FIRMWARE_NAMES = {
     "x4pro": "crossplay-{tag}-x4pro-full.bin",
@@ -38,7 +38,7 @@ RELEASES = "https://github.com/0b-ivan/inx-4x-pro/releases/download"
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     # These paths ship already-brotli (tools_local/site/precompress.py), and
-    # production declares it in vercel.json. Local dev must say the same thing
+    # production declares it in _headers. Local dev must say the same thing
     # or the browser gets compressed bytes labelled as a wasm.
     PRECOMPRESSED = ("/emulator/", "/pyodide/", "/study/NotoSansCJK.otf")
 
@@ -80,9 +80,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 self.send_header("X-Firmware-Size", size)
             self.send_header("X-Firmware-Name", name)
             self.end_headers()
-            # Chunked in production (no Content-Length, so the 4.5MB cap on a
-            # buffered Vercel response does not apply); chunked here too, so
-            # the progress bar is exercised the same way.
+            # Streamed here as in production, so the progress bar is exercised
+            # the same way.
             while True:
                 block = upstream.read(64 * 1024)
                 if not block:

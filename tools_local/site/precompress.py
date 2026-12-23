@@ -1,17 +1,9 @@
 #!/usr/bin/env python3
 """Ship the site's big binaries already brotli-compressed.
 
-Vercel compresses static files at the edge on every cache MISS, and for a
-multi-megabyte binary that is catastrophically slow: measured on the live
-site, crossplay.data took 34.3s compressed and 1.2s uncompressed, streaming
-its brotli output at about 35 KB/s. Edge caches are per region, so the
-person in Sao Paulo meets a cold one far more often than a check from
-Washington does, and every deploy empties all of them. That is the whole
-reason the emulator "used to load in under a second" and then did not.
-
-Serving bytes that are ALREADY brotli, with Content-Encoding set by us in
-vercel.json, makes Vercel pass them straight through: the same file went
-from 34.3s to 0.99s, decoding byte-identically in the browser.
+Die Dateien liegen mit brotli gepackt im Repo, `site/_headers` deklariert
+Content-Encoding: br und der Worker (site/worker/index.js) liefert sie
+unverändert aus. So hängt die Ladezeit nicht an der Kompression am Edge.
 
     python3 tools_local/site/precompress.py           # compress in place
     python3 tools_local/site/precompress.py --check   # verify, exit 1 if not
@@ -21,7 +13,7 @@ compressed form. Anything that regenerates one (tools_local/wasm/build.py,
 fetch_pyodide.py) leaves raw bytes behind a header promising brotli, and the
 site serves garbage. Those scripts call this one at the end, and check.sh
 runs --check, so a forgotten step is a failed check rather than a broken
-page. Keep this list and the vercel.json headers in step.
+page. Keep this list and the site/_headers entries in step.
 """
 
 import pathlib
@@ -31,7 +23,7 @@ REPO = pathlib.Path(__file__).resolve().parents[2]
 SITE = REPO / "site"
 
 # Whole directories, so a new file cannot be missed by a list nobody updated.
-# Every path served from these must carry Content-Encoding: br in vercel.json.
+# Every path served from these must carry Content-Encoding: br in site/_headers.
 DIRS = ["emulator", "pyodide"]
 # Individual files elsewhere, big enough to be worth it (> ~1MB).
 FILES = ["study/NotoSansCJK.otf"]

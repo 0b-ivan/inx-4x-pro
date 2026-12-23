@@ -253,8 +253,8 @@ neither run nor prevent:
 - `actions/checkout@v6` there takes the default shallow clone, so a git-history
   check silently returns empty and reports green, which is this project's own
   recorded anti-pattern.
-- Vercel deploys off the push, in parallel with the workflow. A red job is a
-  smoke alarm, not a lock.
+- Die Seite wird von Hand deployt (`site/README.md`). Ein roter Job warnt nur,
+  er sperrt nichts.
 - The workflow also fires on every pull request, which reintroduces exactly the
   mid-development noise that was the reason for staying out of `check.sh`.
 

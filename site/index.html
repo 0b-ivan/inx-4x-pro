@@ -8,10 +8,10 @@
 <meta property="og:title" content="CrossPlay">
 <meta property="og:description" content="Everything else a still screen is good at. A fork of CrossPoint for the Xteink X4 Pro and the Seeed reTerminal Sticky.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://crossplay.ma-r-s.com/">
+<meta property="og:url" content="https://inx-4x-pro.mjcn5ngxfq-5f3.workers.dev/">
 <!-- Absolute, or no unfurler resolves it. Stamped by site/set-host.py; the
      placeholder below is what an unstamped deploy looks like. -->
-<meta property="og:image" content="https://crossplay.ma-r-s.com/assets/shots/og.png">
+<meta property="og:image" content="https://inx-4x-pro.mjcn5ngxfq-5f3.workers.dev/assets/shots/og.png">
 <meta property="og:image:alt" content="The CrossPlay wordmark and the line E-ink is good at waiting, beside the device showing its Games shelf.">
 <meta property="og:site_name" content="CrossPlay">
 <meta property="og:image:width" content="1200">
@@ -36,12 +36,6 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="CrossPlay">
 <meta name="theme-color" content="#111110">
-<!-- Vercel Web Analytics. Page counts only: cookieless, no fingerprint, no
-     personal data, which is the only kind this site has any business setting.
-     The script is same-origin, so the require-corp policy in vercel.json lets
-     it through. It 404s harmlessly until Web Analytics is switched on for the
-     project, and `defer` keeps it off the critical path either way. -->
-<script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -636,7 +630,7 @@
   // The width gate that used to be here blocked phones entirely, on the
   // reasoning that 9MB of WebAssembly and a hundred megabytes of heap would
   // either be refused or get the tab killed. That was never measured, and the
-  // hard prerequisite was already in place: vercel.json sends COOP/COEP, so
+  // hard prerequisite was already in place: _headers sends COOP/COEP, so
   // SharedArrayBuffer and the thread pool are available. A phone is also the
   // input this firmware was actually designed for -- the X4 Pro is a
   // touchscreen with two page keys, and a mouse has been the awkward

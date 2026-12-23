@@ -6,15 +6,10 @@
  * JSON strings. Nothing here parses Anki formats -- that is the whole point.
  */
 
-// The runtime is loaded from the official CDN first, our own copy second.
-// Vercel's platform-level attack mitigation intermittently answers worker
-// fetches with a JavaScript challenge no worker can pass -- it stranded two
-// real installs on 2026-08-25 alone, and it has no off switch on our plan.
-// jsDelivr never challenges, and it sends the CORS and
-// Cross-Origin-Resource-Policy headers this site's COEP (require-corp,
-// site-wide, for the simulator's SharedArrayBuffer) demands; verified
-// per-file before this was written. The same-origin mirror stays for
-// offline development and as the fallback if the CDN is unreachable.
+// Die Laufzeit kommt zuerst vom offiziellen CDN, sonst aus /pyodide/.
+// jsDelivr sendet CORS und Cross-Origin-Resource-Policy, was das COEP
+// (require-corp) dieser Seite verlangt. Die eigene Kopie dient der Entwicklung
+// ohne Netz und als Rückfall.
 // The version here must match fetch_pyodide.py's VERSION -- the two are
 // the same distribution, and test_web_glue.py fails if they drift.
 var PYODIDE_BASES = [

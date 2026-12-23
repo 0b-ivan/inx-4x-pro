@@ -113,7 +113,7 @@
       return Promise.reject(
         new Error(
           "This page is not cross-origin isolated, so the threaded build cannot " +
-            "start. It needs COOP and COEP headers; see site/vercel.json.",
+            "start. It needs COOP and COEP headers; see site/_headers.",
         ),
       );
     }
