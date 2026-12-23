@@ -3,7 +3,8 @@
 # Push auf main als Live-Stand. Ein Release entsteht dabei nicht.
 #
 # Braucht die Repository-Secrets CLOUDFLARE_API_TOKEN (Vorlage "Edit Cloudflare
-# Workers") und CLOUDFLARE_ACCOUNT_ID. Ohne sie wird nur gebaut. Pull Requests
+# Workers") und CLOUDFLARE_ACCOUNT_ID (Secret oder Variable). Ohne Token wird nur
+# gebaut. Pull Requests
 # aus Forks bekommen keine Secrets.
 name: Projektseite
 
@@ -70,7 +71,7 @@ jobs:
       - name: Deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || vars.CLOUDFLARE_ACCOUNT_ID }}
           PR: ${{ github.event.pull_request.number }}
         working-directory: site
         run: |
