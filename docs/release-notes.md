@@ -1,5 +1,30 @@
 CrossPlay release for **Xteink X4 Pro**.
 
+### What is new in 1.16.15
+
+**Sicherheit**
+
+- Jede HTTPS-Verbindung prüft jetzt Zertifikat und Hostnamen: Updates,
+  Downloads, OPDS und KOReader-Sync. Vorher ließ sich im selben WLAN eine
+  fremde Firmware unterschieben.
+- Server mit eigener CA oder selbst signiertem Zertifikat brauchen das
+  Wurzelzertifikat als `/.crosspoint/tls-roots.pem` auf der SD-Karte.
+- Server mit Zertifikaten von Go Daddy oder Starfield (Wurzel „G2“) gehen
+  derzeit nicht.
+
+**Stabilität**
+
+- Der Task, der jeden Bildschirm zeichnet, hat jetzt 16 KB Stack statt 8 KB.
+  Das war eine mögliche Ursache für zufällige Neustarts.
+
+**Fremde Server**
+
+- Study-Sync mit Anki ist vorerst abgeschaltet. Lernen mit den Decks auf der
+  Karte geht weiter, neue Decks kommen über die Study-Seite der Projektseite.
+- Der mitgelieferte Katalog „Get Books“ auf fremder Infrastruktur entfällt.
+  Project Gutenberg bleibt.
+- Das xkcd-Pack kommt aus den Releases dieses Repos.
+
 ### What is new in 1.16.14
 
 **New: Connect Four in the phone browser**
