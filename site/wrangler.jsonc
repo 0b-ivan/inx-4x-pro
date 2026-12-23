@@ -1,10 +1,11 @@
-// Deploy: cd site && npx wrangler deploy
+// Deploy macht .github/workflows/site.yml.
 {
   "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
   "name": "inx-4x-pro",
   "main": "worker/index.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
+  "preview_urls": true,
   "assets": {
     "directory": ".",
     "binding": "ASSETS",

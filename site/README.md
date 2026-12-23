@@ -22,12 +22,15 @@ stale without anyone noticing.
 ## Deployen
 
 Die Seite läuft als Cloudflare Worker `inx-4x-pro` mit statischen Assets:
-<https://inx-4x-pro.mjcn5ngxfq-5f3.workers.dev>. Ein Push deployt nichts,
-deployt wird von Hand:
+<https://inx-4x-pro.mjcn5ngxfq-5f3.workers.dev>.
 
-```bash
-cd site && npx wrangler deploy
-```
+`.github/workflows/site.yml` baut den Browser-Simulator neu und deployt:
+
+- Pull Request: Vorschau unter `https://pr-<nummer>-inx-4x-pro.mjcn5ngxfq-5f3.workers.dev`
+- Push auf `main`: Live-Seite
+
+Dafür braucht das Repo die Secrets `CLOUDFLARE_API_TOKEN` (Vorlage "Edit
+Cloudflare Workers") und `CLOUDFLARE_ACCOUNT_ID`. Ohne sie wird nur gebaut.
 
 Zum lokalen Testen mit derselben Laufzeit: `npx wrangler dev`.
 
