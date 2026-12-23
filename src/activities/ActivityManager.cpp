@@ -28,6 +28,11 @@
 
 static portMUX_TYPE activityManagerSpinlock = portMUX_INITIALIZER_UNLOCKED;
 
+// platformio.ini setzt den Wert, und stack_budget.py prüft gegen genau diesen.
+#ifndef CROSSPOINT_RENDER_TASK_STACK
+#define CROSSPOINT_RENDER_TASK_STACK 8192
+#endif
+
 void ActivityManager::begin() {
 #if defined(configNUM_CORES) && configNUM_CORES > 1
   constexpr BaseType_t renderTaskCore = 1;
@@ -35,10 +40,10 @@ void ActivityManager::begin() {
   constexpr BaseType_t renderTaskCore = 0;
 #endif
   xTaskCreatePinnedToCore(&renderTaskTrampoline, "ActivityManagerRender",
-                          8192,               // Stack size
-                          this,               // Parameters
-                          1,                  // Priority
-                          &renderTaskHandle,  // Task handle
+                          CROSSPOINT_RENDER_TASK_STACK,  // Stack size
+                          this,                          // Parameters
+                          1,                             // Priority
+                          &renderTaskHandle,             // Task handle
                           renderTaskCore  // Keep long renders/cover decodes off CPU 0's idle watchdog when available
   );
   assert(renderTaskHandle != nullptr && "Failed to create render task");
