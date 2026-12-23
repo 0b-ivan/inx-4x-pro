@@ -87,6 +87,16 @@ jobs:
       - name: Build release firmware
         run: python3 -m platformio run -e gh_release_x4pro
 
+      # Meldet das Image eine andere Version als der Tag, bietet das Gerät
+      # dasselbe Update nach jeder Installation wieder an.
+      - name: Das Image trägt die Version des Tags
+        run: |
+          VERSION="${TAG#v}"
+          if ! grep -aqP "(?<![0-9.])${VERSION//./\\.}(?![0-9.])" .pio/build/gh_release_x4pro/firmware.bin; then
+            echo "::error::firmware.bin enthält die Version $VERSION nicht"
+            exit 1
+          fi
+
       - name: Name the x4pro artefacts
         run: |
           mkdir -p dist
