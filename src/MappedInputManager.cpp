@@ -41,6 +41,11 @@ void MappedInputManager::update() const {
 
 void MappedInputManager::updateCapsuleTap() const {
   capsuleTap = -1;
+  if (confirmPending) {
+    confirmPending = false;
+    capsuleTap = static_cast<int>(Button::Confirm);
+    return;
+  }
   float nx = 0.0f;
   float ny = 0.0f;
   if (!gpio.wasTouchTap(nx, ny)) return;

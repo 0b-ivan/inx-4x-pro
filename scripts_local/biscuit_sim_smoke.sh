@@ -1105,7 +1105,7 @@ PYKEYBOARD
 touch_log="$out/PROBE_SNIFFER_touch.log"
 if ! env CROSSPLAY_AUTOSTART="PROBE SNIFFER" \
   CROSSPLAY_SIM_PROBE_TRACE=1 \
-  CROSSPOINT_SIM_INPUT_SCRIPT="2100:TAP:100,210,120;2900:TAP:180,780,120;3850:TAP:60,780,120;4750:TAP:60,780,120;6100:QUIT" \
+  CROSSPOINT_SIM_INPUT_SCRIPT="2100:TAP:100,210,120;3850:TAP:60,25,120;4750:TAP:60,25,120;6100:QUIT" \
   CROSSPOINT_SIM_SCREENSHOTS="1800:$out/PROBE_SNIFFER_touch_before.bmp;3350:$out/PROBE_SNIFFER_touch_detail.bmp;4300:$out/PROBE_SNIFFER_touch_back.bmp;5450:$out/PROBE_SNIFFER_touch_exit.bmp" \
   LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x1024x24' \
   timeout 18s "$bin" >"$touch_log" 2>&1; then
@@ -1126,16 +1126,15 @@ for name in sys.argv[2:]:
     assert bmp[:2]==b"BM" and len(bmp)>1000, f"touch BMP missing: {name}"
     assert tuple(map(abs, struct.unpack_from("<ii",bmp,18)))==(480,800)
     screens.append(hashlib.sha256(bmp).hexdigest())
-assert screens[0]!=screens[1], "touching hint Select did not enter detail"
-assert screens[1]!=screens[2], "touching hint Back did not return to list"
-assert screens[2]!=screens[3], "touching hint Exit did not leave Activity"
+assert screens[0]!=screens[1], "touching a row did not enter detail"
+assert screens[1]!=screens[2], "touching header Back did not return to list"
+assert screens[2]!=screens[3], "second header Back did not leave Activity"
 assert "PROBE:touch-row:1" in log, "X4 Pro second-row tap ignored or selected wrong item"
 position=-1
-for event in ("PROBE:touch-detail:3","PROBE:touch-back:3",
-              "PROBE:touch-exit:3","PROBE:radio-off:3"):
+for event in ("PROBE:touch-detail:3","PROBE:detail:3","PROBE:radio-off:3"):
     position=log.find(event,position+1)
     assert position>=0, f"X4 Pro touch flow missing {event}: {log[-1300:]}"
-print("PASS X4 Pro touch: row tap, Select/Back/Exit hints and radio cleanup")
+print("PASS X4 Pro touch: row tap opens detail, header Back twice, radio cleanup")
 PYTOUCH
 # A second X4 Pro touch path using real Network Monitor event navigation.
 # This guards against apps continuing to use the touch-theme's zero-height
@@ -1143,7 +1142,7 @@ PYTOUCH
 network_touch_log="$out/NETWORK_MONITOR_touch.log"
 if ! env CROSSPLAY_AUTOSTART="NETWORK MONITOR" \
   CROSSPLAY_SIM_NETWORK_TRACE=1 \
-  CROSSPOINT_SIM_INPUT_SCRIPT="2200:TAP:180,780,120;3250:TAP:60,780,120;4350:TAP:60,780,120;6100:QUIT" \
+  CROSSPOINT_SIM_INPUT_SCRIPT="2200:TAP:240,290,120;3250:TAP:60,25,120;4350:TAP:60,25,120;6100:QUIT" \
   CROSSPOINT_SIM_SCREENSHOTS="1750:$out/NETWORK_MONITOR_touch_events.bmp;2800:$out/NETWORK_MONITOR_touch_detail.bmp;3800:$out/NETWORK_MONITOR_touch_return.bmp;5350:$out/NETWORK_MONITOR_touch_exit.bmp" \
   LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x1024x24' \
   timeout 18s "$bin" >"$network_touch_log" 2>&1; then
@@ -1254,7 +1253,7 @@ done
 mesh_touch_log="$out/MESH_CHAT_touch.log"
 if ! env CROSSPLAY_AUTOSTART="MESH CHAT" \
   CROSSPLAY_SIM_MESH_TRACE=1 \
-  CROSSPOINT_SIM_INPUT_SCRIPT="3200:TAP:420,780,120;4300:TAP:180,780,120;5300:TAP:60,780,120;6500:TAP:60,780,120;7800:QUIT" \
+  CROSSPOINT_SIM_INPUT_SCRIPT="3200:TAP:420,780,120;4300:TAP:180,780,120;5300:TAP:60,25,120;6500:TAP:60,25,120;7800:QUIT" \
   CROSSPOINT_SIM_SCREENSHOTS="2900:$out/MESH_CHAT_touch_chat.bmp;3800:$out/MESH_CHAT_touch_peers.bmp;4850:$out/MESH_CHAT_touch_relay.bmp;5900:$out/MESH_CHAT_touch_back.bmp;7000:$out/MESH_CHAT_touch_exit.bmp" \
   LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x1024x24' \
   timeout 18s "$bin" >"$mesh_touch_log" 2>&1; then
@@ -1306,7 +1305,7 @@ PYFIRE
 fire_touch_log="$out/FIRE_touch.log"
 if ! env CROSSPLAY_AUTOSTART="FIRE" \
   CROSSPLAY_SIM_FIRE_TRACE=1 \
-  CROSSPOINT_SIM_INPUT_SCRIPT="2800:TAP:180,780,120;3900:TAP:180,780,120;5400:TAP:60,780,120;6800:TAP:60,780,120;8000:TAP:60,780,120;9100:QUIT" \
+  CROSSPOINT_SIM_INPUT_SCRIPT="2800:TAP:180,780,120;3900:TAP:180,780,120;5400:TAP:60,25,120;6800:TAP:60,25,120;8000:TAP:60,25,120;9100:QUIT" \
   CROSSPOINT_SIM_SCREENSHOTS="2300:$out/FIRE_touch_menu.bmp;3500:$out/FIRE_touch_confirm.bmp;4850:$out/FIRE_touch_preview.bmp;6000:$out/FIRE_touch_results.bmp;7350:$out/FIRE_touch_return.bmp;8600:$out/FIRE_touch_exit.bmp" \
   LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x1024x24' \
   timeout 18s "$bin" >"$fire_touch_log" 2>&1; then

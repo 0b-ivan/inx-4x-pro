@@ -1,22 +1,24 @@
 #include "AirTagTestActivity.h"
-#include "DevMode.h"
+
 #include "../Shelf.h"
+#include "DevMode.h"
 
 #ifndef SIMULATOR
 #include <BLEDevice.h>
 #include <esp_random.h>
 #else
-#include "platform/sim_biscuit_ble.h"
 #include <cstdio>
 #include <cstdlib>
+
+#include "platform/sim_biscuit_ble.h"
 #endif
 #include <GfxRenderer.h>
 #include <Logging.h>
 
+#include "../util/RadioManager.h"
 #include "MappedInputManager.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
-#include "../util/RadioManager.h"
 
 constexpr const char* AirTagTestActivity::MODE_NAMES[];
 
@@ -24,7 +26,7 @@ constexpr const char* AirTagTestActivity::MODE_NAMES[];
 static void airtagSimTrace(const char* event, unsigned count, unsigned mode) {
   const char* enabled = std::getenv("CROSSPLAY_SIM_BLE_TRACE");
   if (enabled && enabled[0] == '1' && enabled[1] == '\0')
-    std::fprintf(stderr,"[BISCUIT_SIM] AIRTAG:%s:%u:%u\n",event,count,mode);
+    std::fprintf(stderr, "[BISCUIT_SIM] AIRTAG:%s:%u:%u\n", event, count, mode);
 }
 #endif
 
@@ -49,8 +51,7 @@ void AirTagTestActivity::onExit() {
   stopSpoofing();
   RADIO.shutdown();
 #ifdef SIMULATOR
-  airtagSimTrace(RADIO.getState() == RadioManager::RadioState::OFF
-                    ? "radio-off" : "radio-leak",advCount,macMode);
+  airtagSimTrace(RADIO.getState() == RadioManager::RadioState::OFF ? "radio-off" : "radio-leak", advCount, macMode);
 #endif
   Activity::onExit();
   devmode::resume();
@@ -101,7 +102,7 @@ void AirTagTestActivity::stopSpoofing() {
     pAdvertising = nullptr;
   }
 #else
-  if (state == SPOOFING) airtagSimTrace("stop",advCount,macMode);
+  if (state == SPOOFING) airtagSimTrace("stop", advCount, macMode);
 #endif
   state = MODE_SELECT;
 }
@@ -124,9 +125,8 @@ void AirTagTestActivity::sendAirTagAdvertisement() {
   uint8_t findMyPayload[] = {
       0x12, 0x19,  // Find My type and length
       0x10,        // Status byte
-      0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-      0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-      0x00, 0x00, 0x00, 0x00,
+      0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+      0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
       0x00,  // First byte of public key bits
       0x00,  // Hint
   };
@@ -176,17 +176,25 @@ void AirTagTestActivity::loop() {
       int tx_ = 0, ty_ = 0;
       if (mappedInput.wasScreenTapped(tx_, ty_)) {
         const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-        if (btn == 1) { shelf::leave(renderer, mappedInput); return; }
-        if (btn == 2) { startSpoofing(static_cast<MacMode>(modeIndex)); return; }
+        if (btn == 1) {
+          shelf::leave(renderer, mappedInput);
+          return;
+        }
+        if (btn == 2) {
+          startSpoofing(static_cast<MacMode>(modeIndex));
+          return;
+        }
         int touchRow = -1;
         const auto& m = UITheme::getInstance().getMetrics();
         const int contentTop = m.topPadding + m.headerHeight + m.verticalSpacing;
         const int rowStep = GUI.getListRowStep(false);
         const int pageCount = MODE_COUNT;
-        const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0,
-                                              renderer.getScreenWidth(), m.listRowHeight);
+        const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0, renderer.getScreenWidth(),
+                                             m.listRowHeight);
         if (rt == MappedInputManager::RowTouch::Tap && touchRow >= 0 && touchRow < pageCount) {
-          modeIndex = touchRow; requestUpdate();
+          mappedInput.tapConfirms();
+          modeIndex = touchRow;
+          requestUpdate();
         }
       }
     }
@@ -202,7 +210,11 @@ void AirTagTestActivity::loop() {
   {
     int tx_ = 0, ty_ = 0;
     if (mappedInput.wasScreenTapped(tx_, ty_)) {
-      if (GUI.tappedAlwaysHintButton(tx_, ty_, renderer) == 1) { stopSpoofing(); requestUpdate(); return; }
+      if (GUI.tappedAlwaysHintButton(tx_, ty_, renderer) == 1) {
+        stopSpoofing();
+        requestUpdate();
+        return;
+      }
     }
   }
 
@@ -213,7 +225,7 @@ void AirTagTestActivity::loop() {
     lastRotateTime = now;
     generateRandomMac();
 #ifdef SIMULATOR
-    airtagSimTrace("rotated",advCount,macMode);
+    airtagSimTrace("rotated", advCount, macMode);
 #endif
     LOG_DBG("AirTag", "Rotated MAC to %s", formatMac().c_str());
   }
@@ -243,9 +255,8 @@ void AirTagTestActivity::render(RenderLock&&) {
     const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
     const int contentHeight = pageHeight - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
 
-    GUI.drawList(
-        renderer, Rect{0, contentTop, pageWidth, contentHeight}, MODE_COUNT, modeIndex,
-        [](int index) { return std::string(MODE_NAMES[index]); });
+    GUI.drawList(renderer, Rect{0, contentTop, pageWidth, contentHeight}, MODE_COUNT, modeIndex,
+                 [](int index) { return std::string(MODE_NAMES[index]); });
 
     const auto labels = mappedInput.mapLabels("Back", "Select", "^", "v");
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);

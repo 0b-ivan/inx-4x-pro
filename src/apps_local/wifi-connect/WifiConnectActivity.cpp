@@ -269,6 +269,7 @@ void WifiConnectActivity::loop() {
         const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0, renderer.getScreenWidth(),
                                              m.listWithSubtitleRowHeight);
         if (rt == MappedInputManager::RowTouch::Tap && touchRow >= 0 && touchRow < pageCount) {
+          mappedInput.tapConfirms();
           selectedIndex = pageStart + touchRow;
           requestUpdate();
         }

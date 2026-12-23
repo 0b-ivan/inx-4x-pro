@@ -1,72 +1,69 @@
 {
   "$schema": "biscuit-sdl-visual-goldens-v1",
-  "description": "Normalized 1-bit image references from REAL SDL screenshots; stable across two independent green CI runs. Do not auto-rebaseline.",
-  "source_runs": [
-    39984886630,
-    39988874651
-  ],
+  "description": "Normalized 1-bit image references from REAL SDL screenshots. Re-baselined 2026-12-23 for the Apple-style redesign from a local SDL run; verify against CI. Do not auto-rebaseline.",
+  "source_runs": [],
   "width": 480,
   "height": 800,
   "threshold": 128,
   "screenshots": {
     "CLOCK.bmp": {
-      "sha256": "32b26eee75495ebd0e4d53187a1f4bd31b878cb4016b13ea748000af3a5b0c07",
-      "black_pixels": 5236,
+      "sha256": "7ca42431f67587f60565de82960ab1e64ae80cd12a8f48dfeb8e5680fbd77c3e",
+      "black_pixels": 5581,
       "quadrants": [
-        1807,
-        1613,
-        1218,
-        598
+        3092,
+        933,
+        1065,
+        491
       ]
     },
     "DEVICE_INFO.bmp": {
-      "sha256": "76e0b32f732a641da670af51ac1cc510c0d6a07560e8220a35af62a647f92893",
-      "black_pixels": 13927,
+      "sha256": "09d696ffab4958b39dea605ac9fda13b91a6f3fae05f7841ecfc33d1a4cf4ab5",
+      "black_pixels": 16028,
       "quadrants": [
-        11520,
-        1295,
-        462,
-        650
+        13899,
+        1594,
+        535,
+        0
       ]
     },
     "BLE_SCANNER_value.bmp": {
-      "sha256": "021f5780c47c92c1a1cdcbce8e220bc3dade7825db3f22b5cea048c4b843df23",
-      "black_pixels": 9957,
+      "sha256": "66317c02a598bdfb1c44873aa1d81b91dd71e58dc725119bb6a7f40598ac40cf",
+      "black_pixels": 12487,
       "quadrants": [
-        6522,
-        2411,
-        832,
-        192
+        8522,
+        3261,
+        704,
+        0
       ]
     },
     "MDNS_BROWSER.bmp": {
-      "sha256": "0a509951988c0738d03f8cf9ee9d6e9f32aa06a7b62559b44384e748b5bf6a1b",
-      "black_pixels": 15641,
+      "sha256": "4c233442f89a591423d95497efd625fed4e7139b3950b26738e1c61492658b9a",
+      "black_pixels": 15488,
       "quadrants": [
-        9713,
-        4687,
-        882,
-        359
+        10693,
+        4066,
+        729,
+        0
       ]
     },
     "HOST_SCANNER_offline.bmp": {
-      "sha256": "b5b6337fc84469ce236ae7e47828c4a0494a7e0ee604dc8e7999e8b811059abd",
-      "black_pixels": 4722,
+      "sha256": "1380f9cd3d9344635968836bc1b33df87eb24025ca8ac4777341f537517ee8c4",
+      "black_pixels": 6386,
       "quadrants": [
-        2049,
-        1098,
-        921,
-        654
+        3737,
+        1659,
+        469,
+        521
       ]
     },
     "PROBE_SNIFFER_list.bmp": {
-      "sha256": "0182124c4ff19ea5d2347ceb4ec966eae6e2248cd43f25074f7129208b75d486",
-      "black_pixels": 16505,
+      "sha256": "ad7a0ca3b462757e2a0081153cb16ce58562fcc560027bd501598995b1ff5a79",
+      "black_pixels": 16020,
       "quadrants": [
-        10350,
-        4942,
-        854,
-        359
+        11243,
+        4048,
+        729,
+        0
       ]
     }
   }

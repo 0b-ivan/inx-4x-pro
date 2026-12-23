@@ -225,6 +225,7 @@ void SignalTriangulationActivity::loop() {
           const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0, renderer.getScreenWidth(),
                                                m.listRowHeight);
           if (rt == MappedInputManager::RowTouch::Tap && touchRow >= 0 && touchRow < pageCount) {
+            mappedInput.tapConfirms();
             apIndex = pageStart + touchRow;
             requestUpdate();
           }

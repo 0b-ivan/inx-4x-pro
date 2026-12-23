@@ -155,6 +155,9 @@ class MappedInputManager {
   bool wasHeaderBackTapped() const;
   // Index der angetippten Zeile der zuletzt gezeichneten Liste.
   bool tappedListRow(int& index) const;
+  // Antippen wählt und öffnet: Die angetippte Zeile gilt im nächsten Durchlauf
+  // als bestätigt, wenn die Auswahl der App dann auf ihr steht.
+  void tapConfirms() const { confirmPending = true; }
   // Die gezeichneten Schaltflächen wirken wie diese Tasten; für Bildschirme,
   // die Tasten abfragen, aber keinen eigenen Treffertest haben.
   void capsulesActAs(Button back, Button confirm, Button left, Button right) const;
@@ -164,6 +167,7 @@ class MappedInputManager {
  private:
   void updateCapsuleTap() const;
   mutable int capsuleTap = -1;
+  mutable bool confirmPending = false;
   mutable int swipeStepsLeft = 0;
   mutable int swipeStep = 0;  // +1 weiter, -1 zurück, 0 keiner in diesem Durchlauf
   mutable int swipeDirection = 0;

@@ -525,6 +525,7 @@ void BleKeyboardActivity::loop() {
           const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, listSize, 0, renderer.getScreenWidth(),
                                                m.listRowHeight);
           if (rt == MappedInputManager::RowTouch::Tap && touchRow >= 0 && touchRow < listSize) {
+            mappedInput.tapConfirms();
             selectedIndex = touchRow;
             requestUpdate();
           }

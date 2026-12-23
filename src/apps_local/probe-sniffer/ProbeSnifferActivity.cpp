@@ -288,9 +288,11 @@ void ProbeSnifferActivity::loop() {
         const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0, renderer.getScreenWidth(),
                                              m.listWithSubtitleRowHeight);
         if (rt == MappedInputManager::RowTouch::Tap && touchRow >= 0 && touchRow < pageCount) {
+          mappedInput.tapConfirms();
           selectorIndex = pageStart + touchRow;
 #ifdef SIMULATOR
           probeSimTrace("touch-row", selectorIndex);
+          probeSimTrace("touch-detail", entries.size());
 #endif
           requestUpdate();
         }

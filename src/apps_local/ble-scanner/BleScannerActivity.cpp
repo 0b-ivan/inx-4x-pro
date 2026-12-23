@@ -463,7 +463,10 @@ void BleScannerActivity::loop() {
       }
     });
 
-    if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
+    int row = 0;
+    const bool tapped = mappedInput.tappedListRow(row) && row < svcCount;
+    if (tapped) selectorIndex = row;
+    if (tapped || mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
       if (!services.empty()) {
         selectedService = selectorIndex;
         enumerateCharacteristics(selectorIndex);
@@ -505,7 +508,10 @@ void BleScannerActivity::loop() {
       }
     });
 
-    if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
+    int row = 0;
+    const bool tapped = mappedInput.tappedListRow(row) && row < charCount;
+    if (tapped) selectorIndex = row;
+    if (tapped || mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
       if (!characteristics.empty()) {
         selectedChar = selectorIndex;
         if (characteristics[selectorIndex].canRead) {
@@ -687,6 +693,7 @@ void BleScannerActivity::loop() {
         const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0, renderer.getScreenWidth(),
                                              m.listRowHeight);
         if (rt == MappedInputManager::RowTouch::Tap && touchRow >= 0 && touchRow < pageCount) {
+          mappedInput.tapConfirms();
           selectorIndex = pageStart + touchRow;
           requestUpdate();
         }
@@ -741,7 +748,7 @@ void BleScannerActivity::render(RenderLock&&) {
       renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, "No services found");
     }
 
-    const auto labels = mappedInput.mapLabels("Discon.", "Explore", "^", "v");
+    const auto labels = mappedInput.mapLabels("Discon.", "Select", "^", "v");
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
     GUI.drawSideButtonHints(renderer, "^", "v");
     renderer.displayBuffer();
@@ -779,7 +786,7 @@ void BleScannerActivity::render(RenderLock&&) {
       renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, "No characteristics");
     }
 
-    const auto labels = mappedInput.mapLabels("Back", "Read", "^", "v");
+    const auto labels = mappedInput.mapLabels("Back", "Select", "^", "v");
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
     GUI.drawSideButtonHints(renderer, "^", "v");
     renderer.displayBuffer();

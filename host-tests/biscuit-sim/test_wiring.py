@@ -218,7 +218,8 @@ touch_footer_activities = (
 for rel in touch_footer_activities:
     content = (root / "src/apps_local" / rel).read_text()
     assert "GUI.drawButtonHintsAlways(" in content, f"{rel}: touch footer not actually drawn"
-    assert "GUI.tappedAlwaysHintButton(" in content, f"{rel}: touch footer hit testing missing"
+    # Entweder eigener Treffertest oder die Schaltflächen wirken als Tasten.
+    assert "GUI.tappedAlwaysHintButton(" in content or "capsulesActAs(" in content, f"{rel}: touch footer hit testing missing"
     assert "GUI.tappedHintButton(" not in content, f"{rel}: still using zero-height touch hitbox"
 
 

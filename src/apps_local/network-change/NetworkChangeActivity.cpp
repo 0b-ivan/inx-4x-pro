@@ -1,16 +1,16 @@
 #include "NetworkChangeActivity.h"
-#include "DevMode.h"
-#include "../Shelf.h"
 
 #include <HalStorage.h>
 #include <Logging.h>
 #include <WiFi.h>
 #include <string.h>
 
+#include "../Shelf.h"
+#include "../radio/RadioManager.h"
+#include "DevMode.h"
 #include "MappedInputManager.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
-#include "../radio/RadioManager.h"
 
 // ---------------------------------------------------------------------------
 // onEnter / onExit
@@ -55,8 +55,8 @@ void NetworkChangeActivity::takeSnapshot() {
       d.name[sizeof(d.name) - 1] = '\0';
 
       const uint8_t* bssid = WiFi.BSSID(i);
-      snprintf(d.mac, sizeof(d.mac), "%02X:%02X:%02X:%02X:%02X:%02X",
-               bssid[0], bssid[1], bssid[2], bssid[3], bssid[4], bssid[5]);
+      snprintf(d.mac, sizeof(d.mac), "%02X:%02X:%02X:%02X:%02X:%02X", bssid[0], bssid[1], bssid[2], bssid[3], bssid[4],
+               bssid[5]);
       d.rssi = static_cast<int8_t>(WiFi.RSSI(i));
       d.type = 0;
       current.devices.push_back(d);
@@ -133,7 +133,10 @@ void NetworkChangeActivity::compareSnapshots() {
   for (const auto& cd : current.devices) {
     bool found = false;
     for (const auto& sd : saved.devices) {
-      if (strcmp(cd.mac, sd.mac) == 0) { found = true; break; }
+      if (strcmp(cd.mac, sd.mac) == 0) {
+        found = true;
+        break;
+      }
     }
     if (!found) newDevices.push_back(cd);
   }
@@ -142,7 +145,10 @@ void NetworkChangeActivity::compareSnapshots() {
   for (const auto& sd : saved.devices) {
     bool found = false;
     for (const auto& cd : current.devices) {
-      if (strcmp(cd.mac, sd.mac) == 0) { found = true; break; }
+      if (strcmp(cd.mac, sd.mac) == 0) {
+        found = true;
+        break;
+      }
     }
     if (!found) goneDevices.push_back(sd);
   }
@@ -238,7 +244,11 @@ void NetworkChangeActivity::loop() {
       int tx_ = 0, ty_ = 0;
       if (mappedInput.wasScreenTapped(tx_, ty_)) {
         const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-        if (btn == 1) { state = MENU; requestUpdate(); return; }
+        if (btn == 1) {
+          state = MENU;
+          requestUpdate();
+          return;
+        }
         if (total > 0) {
           int touchRow = -1;
           const auto& m = UITheme::getInstance().getMetrics();
@@ -248,10 +258,11 @@ void NetworkChangeActivity::loop() {
           const int pageItems = std::max(1, contentH / rowStep);
           const int pageStart = (resultIndex / pageItems) * pageItems;
           const int pageCount = std::min(pageItems, total - pageStart);
-          const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0,
-                                                renderer.getScreenWidth(), m.listWithSubtitleRowHeight);
+          const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0, renderer.getScreenWidth(),
+                                               m.listWithSubtitleRowHeight);
           if (rt == MappedInputManager::RowTouch::Tap && touchRow >= 0 && touchRow < pageCount) {
-            resultIndex = pageStart + touchRow; requestUpdate();
+            resultIndex = pageStart + touchRow;
+            requestUpdate();
           }
         }
       }
@@ -271,9 +282,17 @@ void NetworkChangeActivity::loop() {
 
   if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
     switch (menuIndex) {
-      case 0: state = TAKING_SNAPSHOT; requestUpdate(); break;
-      case 1: state = COMPARING; requestUpdate(); break;
-      case 2: shelf::leave(renderer, mappedInput); break;
+      case 0:
+        state = TAKING_SNAPSHOT;
+        requestUpdate();
+        break;
+      case 1:
+        state = COMPARING;
+        requestUpdate();
+        break;
+      case 2:
+        shelf::leave(renderer, mappedInput);
+        break;
     }
   }
 
@@ -285,12 +304,23 @@ void NetworkChangeActivity::loop() {
     int tx_ = 0, ty_ = 0;
     if (mappedInput.wasScreenTapped(tx_, ty_)) {
       const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-      if (btn == 1) { shelf::leave(renderer, mappedInput); return; }
+      if (btn == 1) {
+        shelf::leave(renderer, mappedInput);
+        return;
+      }
       if (btn == 2) {
         switch (menuIndex) {
-          case 0: state = TAKING_SNAPSHOT; requestUpdate(); break;
-          case 1: state = COMPARING; requestUpdate(); break;
-          case 2: shelf::leave(renderer, mappedInput); break;
+          case 0:
+            state = TAKING_SNAPSHOT;
+            requestUpdate();
+            break;
+          case 1:
+            state = COMPARING;
+            requestUpdate();
+            break;
+          case 2:
+            shelf::leave(renderer, mappedInput);
+            break;
         }
         return;
       }
@@ -302,10 +332,12 @@ void NetworkChangeActivity::loop() {
       const int pageItems = std::max(1, contentH / rowStep);
       const int pageStart = (menuIndex / pageItems) * pageItems;
       const int pageCount = std::min(pageItems, MENU_COUNT - pageStart);
-      const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0,
-                                            renderer.getScreenWidth(), m.listRowHeight);
+      const auto rt =
+          mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0, renderer.getScreenWidth(), m.listRowHeight);
       if (rt == MappedInputManager::RowTouch::Tap && touchRow >= 0 && touchRow < pageCount) {
-        menuIndex = pageStart + touchRow; requestUpdate();
+        mappedInput.tapConfirms();
+        menuIndex = pageStart + touchRow;
+        requestUpdate();
       }
     }
   }
@@ -322,22 +354,19 @@ void NetworkChangeActivity::render(RenderLock&&) {
   const auto pageHeight = renderer.getScreenHeight();
 
   if (state == TAKING_SNAPSHOT || state == COMPARING) {
-    GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight},
-                   "Network Change");
+    GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "Network Change");
     GUI.drawSpinner(renderer, pageWidth / 2, pageHeight / 2, "SCANNING...", spinnerFrame);
     renderer.displayBuffer();
     return;
   }
 
   if (state == MENU) {
-    GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight},
-                   "Network Change");
+    GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "Network Change");
 
     const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
     const int contentHeight = pageHeight - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
 
-    GUI.drawList(renderer, Rect{0, contentTop, pageWidth, contentHeight},
-                 MENU_COUNT, menuIndex,
+    GUI.drawList(renderer, Rect{0, contentTop, pageWidth, contentHeight}, MENU_COUNT, menuIndex,
                  [](int i) -> std::string { return NetworkChangeActivity::MENU_ITEMS[i]; });
 
     const auto labels = mappedInput.mapLabels("Back", "Select", "^", "v");
@@ -353,8 +382,7 @@ void NetworkChangeActivity::render(RenderLock&&) {
 
   char subtitle[32];
   snprintf(subtitle, sizeof(subtitle), "+%d / -%d devices", newCount, goneCount);
-  GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight},
-                 "Network Change", subtitle);
+  GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "Network Change", subtitle);
 
   const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
   const int contentHeight = pageHeight - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
@@ -363,8 +391,7 @@ void NetworkChangeActivity::render(RenderLock&&) {
     renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, "No changes detected");
   } else {
     GUI.drawList(
-        renderer, Rect{0, contentTop, pageWidth, contentHeight},
-        total, resultIndex,
+        renderer, Rect{0, contentTop, pageWidth, contentHeight}, total, resultIndex,
         [this, newCount](int i) -> std::string {
           if (i < newCount) {
             char buf[40];

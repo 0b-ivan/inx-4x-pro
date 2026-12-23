@@ -1,13 +1,14 @@
 #include "UsbHidActivity.h"
-#include "../Shelf.h"
 
 #include <GfxRenderer.h>
 #include <HalStorage.h>
 #include <I18n.h>
 #include <Logging.h>
-#include <cstring>
-#include <cstdlib>
 
+#include <cstdlib>
+#include <cstring>
+
+#include "../Shelf.h"
 #include "MappedInputManager.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
@@ -62,10 +63,8 @@ void UsbHidActivity::loadDuckyFiles() {
 
     int len = static_cast<int>(strlen(nameBuf));
     // Accept only .txt files
-    if (len > 4 && nameBuf[len - 4] == '.' &&
-        (nameBuf[len - 3] == 't' || nameBuf[len - 3] == 'T') &&
-        (nameBuf[len - 2] == 'x' || nameBuf[len - 2] == 'X') &&
-        (nameBuf[len - 1] == 't' || nameBuf[len - 1] == 'T')) {
+    if (len > 4 && nameBuf[len - 4] == '.' && (nameBuf[len - 3] == 't' || nameBuf[len - 3] == 'T') &&
+        (nameBuf[len - 2] == 'x' || nameBuf[len - 2] == 'X') && (nameBuf[len - 1] == 't' || nameBuf[len - 1] == 'T')) {
       if (duckyFiles.size() < 64) {
         DuckyFile df;
         strncpy(df.name, nameBuf, sizeof(df.name) - 1);
@@ -193,7 +192,7 @@ UsbHidActivity::DuckyLine UsbHidActivity::parseLine(const char* line) const {
     dl.cmd = DuckyLine::REPEAT;
     dl.value = atoi(line + 7);
   } else {
-    dl.cmd = DuckyLine::REM; // Unknown — skip silently
+    dl.cmd = DuckyLine::REM;  // Unknown — skip silently
   }
 
   return dl;
@@ -219,12 +218,12 @@ uint8_t UsbHidActivity::keyNameToHidCode(const char* name) {
   if (strcmp(name, "ENTER") == 0 || strcmp(name, "RETURN") == 0) return 0x28;
   if (strcmp(name, "ESCAPE") == 0 || strcmp(name, "ESC") == 0) return 0x29;
   if (strcmp(name, "BACKSPACE") == 0 || strcmp(name, "DELETE") == 0) return 0x2A;
-  if (strcmp(name, "TAB") == 0)    return 0x2B;
-  if (strcmp(name, "SPACE") == 0)  return 0x2C;
-  if (strcmp(name, "UP") == 0)     return 0x52;
-  if (strcmp(name, "DOWN") == 0)   return 0x51;
-  if (strcmp(name, "LEFT") == 0)   return 0x50;
-  if (strcmp(name, "RIGHT") == 0)  return 0x4F;
+  if (strcmp(name, "TAB") == 0) return 0x2B;
+  if (strcmp(name, "SPACE") == 0) return 0x2C;
+  if (strcmp(name, "UP") == 0) return 0x52;
+  if (strcmp(name, "DOWN") == 0) return 0x51;
+  if (strcmp(name, "LEFT") == 0) return 0x50;
+  if (strcmp(name, "RIGHT") == 0) return 0x4F;
 
   // F1-F12
   if (name[0] == 'F' && name[1] >= '1' && name[1] <= '9') {
@@ -253,56 +252,91 @@ uint8_t UsbHidActivity::charToHidCode(char c, uint8_t& modifier) {
   if (c >= '1' && c <= '9') return static_cast<uint8_t>(0x1E + (c - '1'));
 
   // Control / whitespace
-  if (c == '\n' || c == '\r') return 0x28; // Enter
-  if (c == '\t')              return 0x2B; // Tab
-  if (c == ' ')               return 0x2C; // Space
+  if (c == '\n' || c == '\r') return 0x28;  // Enter
+  if (c == '\t') return 0x2B;               // Tab
+  if (c == ' ') return 0x2C;                // Space
 
   // Digit 0 and symbols on the top row (no shift)
   switch (c) {
-    case '0': return 0x27;
-    case '-': return 0x2D;
-    case '=': return 0x2E;
-    case '[': return 0x2F;
-    case ']': return 0x30;
-    case '\\': return 0x31;
-    case ';': return 0x33;
-    case '\'': return 0x34;
-    case '`': return 0x35;
-    case ',': return 0x36;
-    case '.': return 0x37;
-    case '/': return 0x38;
-    default: break;
+    case '0':
+      return 0x27;
+    case '-':
+      return 0x2D;
+    case '=':
+      return 0x2E;
+    case '[':
+      return 0x2F;
+    case ']':
+      return 0x30;
+    case '\\':
+      return 0x31;
+    case ';':
+      return 0x33;
+    case '\'':
+      return 0x34;
+    case '`':
+      return 0x35;
+    case ',':
+      return 0x36;
+    case '.':
+      return 0x37;
+    case '/':
+      return 0x38;
+    default:
+      break;
   }
 
   // Symbols requiring Shift
   modifier = 0x02;
   switch (c) {
-    case '!': return 0x1E; // Shift+1
-    case '@': return 0x1F; // Shift+2
-    case '#': return 0x20; // Shift+3
-    case '$': return 0x21; // Shift+4
-    case '%': return 0x22; // Shift+5
-    case '^': return 0x23; // Shift+6
-    case '&': return 0x24; // Shift+7
-    case '*': return 0x25; // Shift+8
-    case '(': return 0x26; // Shift+9
-    case ')': return 0x27; // Shift+0
-    case '_': return 0x2D; // Shift+-
-    case '+': return 0x2E; // Shift+=
-    case '{': return 0x2F; // Shift+[
-    case '}': return 0x30; // Shift+]
-    case '|': return 0x31; // Shift+backslash
-    case ':': return 0x33; // Shift+;
-    case '"': return 0x34; // Shift+'
-    case '~': return 0x35; // Shift+`
-    case '<': return 0x36; // Shift+,
-    case '>': return 0x37; // Shift+.
-    case '?': return 0x38; // Shift+/
-    default: break;
+    case '!':
+      return 0x1E;  // Shift+1
+    case '@':
+      return 0x1F;  // Shift+2
+    case '#':
+      return 0x20;  // Shift+3
+    case '$':
+      return 0x21;  // Shift+4
+    case '%':
+      return 0x22;  // Shift+5
+    case '^':
+      return 0x23;  // Shift+6
+    case '&':
+      return 0x24;  // Shift+7
+    case '*':
+      return 0x25;  // Shift+8
+    case '(':
+      return 0x26;  // Shift+9
+    case ')':
+      return 0x27;  // Shift+0
+    case '_':
+      return 0x2D;  // Shift+-
+    case '+':
+      return 0x2E;  // Shift+=
+    case '{':
+      return 0x2F;  // Shift+[
+    case '}':
+      return 0x30;  // Shift+]
+    case '|':
+      return 0x31;  // Shift+backslash
+    case ':':
+      return 0x33;  // Shift+;
+    case '"':
+      return 0x34;  // Shift+'
+    case '~':
+      return 0x35;  // Shift+`
+    case '<':
+      return 0x36;  // Shift+,
+    case '>':
+      return 0x37;  // Shift+.
+    case '?':
+      return 0x38;  // Shift+/
+    default:
+      break;
   }
 
   modifier = 0;
-  return 0; // Unknown character — skip
+  return 0;  // Unknown character — skip
 }
 
 // ---------------------------------------------------------------------------
@@ -371,7 +405,7 @@ void UsbHidActivity::executeNextLine() {
     case DuckyLine::DELAY:
       waiting = true;
       lineStartTime = millis();
-      return; // Do NOT advance currentLine yet
+      return;  // Do NOT advance currentLine yet
 
     case DuckyLine::ENTER:
       sendKeystroke(0x28, 0);
@@ -410,12 +444,11 @@ void UsbHidActivity::executeNextLine() {
       break;
 
     case DuckyLine::F_KEY:
-      if (dl.value >= 1 && dl.value <= 12)
-        sendKeystroke(static_cast<uint8_t>(0x3A + dl.value - 1), 0);
+      if (dl.value >= 1 && dl.value <= 12) sendKeystroke(static_cast<uint8_t>(0x3A + dl.value - 1), 0);
       break;
 
     case DuckyLine::GUI_KEY: {
-      uint8_t mod = 0x08; // Left GUI modifier
+      uint8_t mod = 0x08;  // Left GUI modifier
       if (dl.payload[0] != '\0') {
         // Check if payload is a named key (e.g. "ENTER", "r", "TAB")
         uint8_t code = keyNameToHidCode(dl.payload);
@@ -432,7 +465,7 @@ void UsbHidActivity::executeNextLine() {
     }
 
     case DuckyLine::ALT_KEY: {
-      uint8_t mod = 0x04; // Left Alt modifier
+      uint8_t mod = 0x04;  // Left Alt modifier
       if (dl.payload[0] != '\0') {
         // Support "ALT F4", "ALT TAB", "ALT DELETE", etc.
         uint8_t code = keyNameToHidCode(dl.payload);
@@ -449,7 +482,7 @@ void UsbHidActivity::executeNextLine() {
     }
 
     case DuckyLine::CTRL_KEY: {
-      uint8_t mod = 0x01; // Left Ctrl modifier
+      uint8_t mod = 0x01;  // Left Ctrl modifier
       if (dl.payload[0] != '\0') {
         const char* rest = dl.payload;
 
@@ -486,7 +519,7 @@ void UsbHidActivity::executeNextLine() {
     }
 
     case DuckyLine::SHIFT_KEY: {
-      uint8_t mod = 0x02; // Left Shift modifier
+      uint8_t mod = 0x02;  // Left Shift modifier
       if (dl.payload[0] != '\0') {
         uint8_t code = keyNameToHidCode(dl.payload);
         if (!code) {
@@ -505,8 +538,7 @@ void UsbHidActivity::executeNextLine() {
       if (currentLine > 0 && dl.value > 0) {
         // Find the previous non-REM, non-REPEAT line
         int prevLine = currentLine - 1;
-        while (prevLine >= 0 && (script[prevLine].cmd == DuckyLine::REM ||
-                                  script[prevLine].cmd == DuckyLine::REPEAT)) {
+        while (prevLine >= 0 && (script[prevLine].cmd == DuckyLine::REM || script[prevLine].cmd == DuckyLine::REPEAT)) {
           prevLine--;
         }
         if (prevLine >= 0) {
@@ -538,13 +570,22 @@ void UsbHidActivity::executeNextLine() {
 
 void UsbHidActivity::loop() {
   if (state == FILE_SELECT) {
-    if (mappedInput.wasPressed(MappedInputManager::Button::Back)) { shelf::leave(renderer, mappedInput); return; }
+    if (mappedInput.wasPressed(MappedInputManager::Button::Back)) {
+      shelf::leave(renderer, mappedInput);
+      return;
+    }
 
     const int count = static_cast<int>(duckyFiles.size());
 
     if (count > 0) {
-      buttonNavigator.onNext([this, count] { fileIndex = ButtonNavigator::nextIndex(fileIndex, count); requestUpdate(); });
-      buttonNavigator.onPrevious([this, count] { fileIndex = ButtonNavigator::previousIndex(fileIndex, count); requestUpdate(); });
+      buttonNavigator.onNext([this, count] {
+        fileIndex = ButtonNavigator::nextIndex(fileIndex, count);
+        requestUpdate();
+      });
+      buttonNavigator.onPrevious([this, count] {
+        fileIndex = ButtonNavigator::previousIndex(fileIndex, count);
+        requestUpdate();
+      });
 
       if (mappedInput.wasPressed(MappedInputManager::Button::Confirm)) {
         if (fileIndex < count) {
@@ -558,21 +599,27 @@ void UsbHidActivity::loop() {
       int tx_ = 0, ty_ = 0;
       if (mappedInput.wasScreenTapped(tx_, ty_)) {
         const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-        if (btn == 1) { shelf::leave(renderer, mappedInput); return; }
+        if (btn == 1) {
+          shelf::leave(renderer, mappedInput);
+          return;
+        }
         if (btn == 2 && count > 0 && fileIndex < count) {
           state = parseScript(duckyFiles[fileIndex].name) ? PREVIEW : ERROR;
           if (state == PREVIEW) previewScroll = 0;
-          requestUpdate(); return;
+          requestUpdate();
+          return;
         }
         if (count > 0) {
           int touchRow = -1;
           const auto& m = UITheme::getInstance().getMetrics();
           const int listTop2 = m.topPadding + m.headerHeight + m.verticalSpacing;
           const int rowStep = GUI.getListRowStep(true);
-          const auto rt = mappedInput.rowTouch(touchRow, listTop2, rowStep, count, 0,
-                                                renderer.getScreenWidth(), m.listWithSubtitleRowHeight);
+          const auto rt = mappedInput.rowTouch(touchRow, listTop2, rowStep, count, 0, renderer.getScreenWidth(),
+                                               m.listWithSubtitleRowHeight);
           if (rt == MappedInputManager::RowTouch::Tap && touchRow >= 0 && touchRow < count) {
-            fileIndex = touchRow; requestUpdate();
+            mappedInput.tapConfirms();
+            fileIndex = touchRow;
+            requestUpdate();
           }
         }
       }
@@ -581,37 +628,81 @@ void UsbHidActivity::loop() {
   }
 
   if (state == PREVIEW) {
-    if (mappedInput.wasPressed(MappedInputManager::Button::Back)) { state = FILE_SELECT; requestUpdate(); return; }
+    if (mappedInput.wasPressed(MappedInputManager::Button::Back)) {
+      state = FILE_SELECT;
+      requestUpdate();
+      return;
+    }
     if (mappedInput.wasPressed(MappedInputManager::Button::Up)) {
-      if (previewScroll > 0) { previewScroll--; requestUpdate(); }
+      if (previewScroll > 0) {
+        previewScroll--;
+        requestUpdate();
+      }
     }
     if (mappedInput.wasPressed(MappedInputManager::Button::Down)) {
       int maxScroll = std::max(0, static_cast<int>(previewLines.size()) - 1);
-      if (previewScroll < maxScroll) { previewScroll++; requestUpdate(); }
+      if (previewScroll < maxScroll) {
+        previewScroll++;
+        requestUpdate();
+      }
     }
-    if (mappedInput.wasPressed(MappedInputManager::Button::Confirm)) { state = CONFIRM_RUN; requestUpdate(); }
+    if (mappedInput.wasPressed(MappedInputManager::Button::Confirm)) {
+      state = CONFIRM_RUN;
+      requestUpdate();
+    }
     {
       int tx_ = 0, ty_ = 0;
       if (mappedInput.wasScreenTapped(tx_, ty_)) {
         const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-        if (btn == 1) { state = FILE_SELECT; requestUpdate(); return; }
-        if (btn == 2) { state = CONFIRM_RUN; requestUpdate(); return; }
+        if (btn == 1) {
+          state = FILE_SELECT;
+          requestUpdate();
+          return;
+        }
+        if (btn == 2) {
+          state = CONFIRM_RUN;
+          requestUpdate();
+          return;
+        }
       }
     }
     return;
   }
 
   if (state == CONFIRM_RUN) {
-    if (mappedInput.wasPressed(MappedInputManager::Button::Back)) { state = PREVIEW; requestUpdate(); return; }
+    if (mappedInput.wasPressed(MappedInputManager::Button::Back)) {
+      state = PREVIEW;
+      requestUpdate();
+      return;
+    }
     if (mappedInput.wasPressed(MappedInputManager::Button::Confirm)) {
-      initUsbHid(); totalKeystrokes = 0; currentLine = 0; waiting = false; runStartTime = millis(); state = RUNNING; requestUpdate();
+      initUsbHid();
+      totalKeystrokes = 0;
+      currentLine = 0;
+      waiting = false;
+      runStartTime = millis();
+      state = RUNNING;
+      requestUpdate();
     }
     {
       int tx_ = 0, ty_ = 0;
       if (mappedInput.wasScreenTapped(tx_, ty_)) {
         const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-        if (btn == 1) { state = PREVIEW; requestUpdate(); return; }
-        if (btn == 2) { initUsbHid(); totalKeystrokes = 0; currentLine = 0; waiting = false; runStartTime = millis(); state = RUNNING; requestUpdate(); return; }
+        if (btn == 1) {
+          state = PREVIEW;
+          requestUpdate();
+          return;
+        }
+        if (btn == 2) {
+          initUsbHid();
+          totalKeystrokes = 0;
+          currentLine = 0;
+          waiting = false;
+          runStartTime = millis();
+          state = RUNNING;
+          requestUpdate();
+          return;
+        }
       }
     }
     return;
@@ -619,18 +710,30 @@ void UsbHidActivity::loop() {
 
   if (state == RUNNING) {
     if (mappedInput.wasPressed(MappedInputManager::Button::Back)) {
-      releaseAllKeys(); deinitUsbHid(); state = FILE_SELECT; requestUpdate(); return;
+      releaseAllKeys();
+      deinitUsbHid();
+      state = FILE_SELECT;
+      requestUpdate();
+      return;
     }
     {
       int tx_ = 0, ty_ = 0;
       if (mappedInput.wasScreenTapped(tx_, ty_)) {
-        if (GUI.tappedAlwaysHintButton(tx_, ty_, renderer) == 1) { releaseAllKeys(); deinitUsbHid(); state = FILE_SELECT; requestUpdate(); return; }
+        if (GUI.tappedAlwaysHintButton(tx_, ty_, renderer) == 1) {
+          releaseAllKeys();
+          deinitUsbHid();
+          state = FILE_SELECT;
+          requestUpdate();
+          return;
+        }
       }
     }
 
     if (waiting) {
       if (millis() - lineStartTime >= static_cast<unsigned long>(script[currentLine].value)) {
-        waiting = false; currentLine++; requestUpdate();
+        waiting = false;
+        currentLine++;
+        requestUpdate();
       }
       return;
     }
@@ -640,19 +743,42 @@ void UsbHidActivity::loop() {
   }
 
   if (state == DONE) {
-    if (mappedInput.wasPressed(MappedInputManager::Button::Back)) { state = FILE_SELECT; requestUpdate(); return; }
+    if (mappedInput.wasPressed(MappedInputManager::Button::Back)) {
+      state = FILE_SELECT;
+      requestUpdate();
+      return;
+    }
     if (mappedInput.wasPressed(MappedInputManager::Button::Confirm)) {
-      if (!duckyFiles.empty() && fileIndex < static_cast<int>(duckyFiles.size())) parseScript(duckyFiles[fileIndex].name);
-      totalKeystrokes = 0; currentLine = 0; waiting = false; runStartTime = millis(); initUsbHid(); state = RUNNING; requestUpdate();
+      if (!duckyFiles.empty() && fileIndex < static_cast<int>(duckyFiles.size()))
+        parseScript(duckyFiles[fileIndex].name);
+      totalKeystrokes = 0;
+      currentLine = 0;
+      waiting = false;
+      runStartTime = millis();
+      initUsbHid();
+      state = RUNNING;
+      requestUpdate();
     }
     {
       int tx_ = 0, ty_ = 0;
       if (mappedInput.wasScreenTapped(tx_, ty_)) {
         const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-        if (btn == 1) { state = FILE_SELECT; requestUpdate(); return; }
+        if (btn == 1) {
+          state = FILE_SELECT;
+          requestUpdate();
+          return;
+        }
         if (btn == 2) {
-          if (!duckyFiles.empty() && fileIndex < static_cast<int>(duckyFiles.size())) parseScript(duckyFiles[fileIndex].name);
-          totalKeystrokes = 0; currentLine = 0; waiting = false; runStartTime = millis(); initUsbHid(); state = RUNNING; requestUpdate(); return;
+          if (!duckyFiles.empty() && fileIndex < static_cast<int>(duckyFiles.size()))
+            parseScript(duckyFiles[fileIndex].name);
+          totalKeystrokes = 0;
+          currentLine = 0;
+          waiting = false;
+          runStartTime = millis();
+          initUsbHid();
+          state = RUNNING;
+          requestUpdate();
+          return;
         }
       }
     }
@@ -660,11 +786,18 @@ void UsbHidActivity::loop() {
   }
 
   if (state == ERROR) {
-    if (mappedInput.wasPressed(MappedInputManager::Button::Back)) { state = FILE_SELECT; requestUpdate(); }
+    if (mappedInput.wasPressed(MappedInputManager::Button::Back)) {
+      state = FILE_SELECT;
+      requestUpdate();
+    }
     {
       int tx_ = 0, ty_ = 0;
       if (mappedInput.wasScreenTapped(tx_, ty_)) {
-        if (GUI.tappedAlwaysHintButton(tx_, ty_, renderer) == 1) { state = FILE_SELECT; requestUpdate(); return; }
+        if (GUI.tappedAlwaysHintButton(tx_, ty_, renderer) == 1) {
+          state = FILE_SELECT;
+          requestUpdate();
+          return;
+        }
       }
     }
     return;
@@ -678,13 +811,13 @@ void UsbHidActivity::loop() {
 void UsbHidActivity::render(RenderLock&&) {
   renderer.clearScreen();
   const auto& metrics = UITheme::getInstance().getMetrics();
-  const auto pageWidth  = renderer.getScreenWidth();
+  const auto pageWidth = renderer.getScreenWidth();
   const auto pageHeight = renderer.getScreenHeight();
 
-  const int headerY    = metrics.topPadding;
-  const int headerBot  = headerY + metrics.headerHeight;
-  const int listTop    = headerBot + metrics.verticalSpacing;
-  const int hintsTop   = pageHeight - metrics.buttonHintsHeight;
+  const int headerY = metrics.topPadding;
+  const int headerBot = headerY + metrics.headerHeight;
+  const int listTop = headerBot + metrics.verticalSpacing;
+  const int hintsTop = pageHeight - metrics.buttonHintsHeight;
   const int listHeight = hintsTop - metrics.verticalSpacing - listTop;
 
   // -------------------------------------------------------------------------
@@ -694,16 +827,14 @@ void UsbHidActivity::render(RenderLock&&) {
     const int count = static_cast<int>(duckyFiles.size());
     if (count == 0) {
       renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 - 30, "No scripts found");
-      renderer.drawCenteredText(SMALL_FONT_ID, pageHeight / 2 + 5,
-                                "Place .txt files in /crossplay/ducky/");
+      renderer.drawCenteredText(SMALL_FONT_ID, pageHeight / 2 + 5, "Place .txt files in /crossplay/ducky/");
       const auto labels = mappedInput.mapLabels("Back", "", "", "");
       GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
     } else {
       GUI.drawList(
           renderer, Rect{0, listTop, pageWidth, listHeight}, count, fileIndex,
           [this](int i) -> std::string { return duckyFiles[i].name; },
-          [](int) -> std::string { return "DuckyScript payload"; },
-          [](int) -> UIIcon { return UIIcon::File; },
+          [](int) -> std::string { return "DuckyScript payload"; }, [](int) -> UIIcon { return UIIcon::File; },
           [](int) -> std::string { return ""; });
 
       const auto labels = mappedInput.mapLabels("Back", "Load", "^", "v");
@@ -717,7 +848,8 @@ void UsbHidActivity::render(RenderLock&&) {
   if (state == PREVIEW) {
     // Show filename as header subtitle
     const char* fname = (!duckyFiles.empty() && fileIndex < static_cast<int>(duckyFiles.size()))
-                        ? duckyFiles[fileIndex].name : "Script";
+                            ? duckyFiles[fileIndex].name
+                            : "Script";
 
     char subtitle[32];
     snprintf(subtitle, sizeof(subtitle), "%d cmds", static_cast<int>(script.size()));
@@ -743,8 +875,7 @@ void UsbHidActivity::render(RenderLock&&) {
       }
     }
     char statBuf[48];
-    snprintf(statBuf, sizeof(statBuf), "~%d commands, est. %ds",
-             static_cast<int>(script.size()), estimatedMs / 1000);
+    snprintf(statBuf, sizeof(statBuf), "~%d commands, est. %ds", static_cast<int>(script.size()), estimatedMs / 1000);
     renderer.drawCenteredText(SMALL_FONT_ID, hintsTop - 20, statBuf);
 
     const auto labels = mappedInput.mapLabels("Back", "Continue", "^", "v");
@@ -777,7 +908,7 @@ void UsbHidActivity::render(RenderLock&&) {
     GUI.drawHeader(renderer, Rect{0, headerY, pageWidth, metrics.headerHeight}, "Running...");
 
     const int total = static_cast<int>(script.size());
-    const int done  = currentLine;
+    const int done = currentLine;
 
     // Current command text
     char cmdBuf[80] = "—";
@@ -790,15 +921,33 @@ void UsbHidActivity::render(RenderLock&&) {
         case DuckyLine::DELAY:
           snprintf(cmdBuf, sizeof(cmdBuf), "DELAY %d ms", dl.value);
           break;
-        case DuckyLine::ENTER:     strncpy(cmdBuf, "ENTER",     sizeof(cmdBuf) - 1); break;
-        case DuckyLine::TAB:       strncpy(cmdBuf, "TAB",       sizeof(cmdBuf) - 1); break;
-        case DuckyLine::SPACE:     strncpy(cmdBuf, "SPACE",     sizeof(cmdBuf) - 1); break;
-        case DuckyLine::BACKSPACE: strncpy(cmdBuf, "BACKSPACE", sizeof(cmdBuf) - 1); break;
-        case DuckyLine::ESCAPE:    strncpy(cmdBuf, "ESCAPE",    sizeof(cmdBuf) - 1); break;
-        case DuckyLine::ARROW_UP:  strncpy(cmdBuf, "UP",        sizeof(cmdBuf) - 1); break;
-        case DuckyLine::ARROW_DOWN: strncpy(cmdBuf, "DOWN",     sizeof(cmdBuf) - 1); break;
-        case DuckyLine::ARROW_LEFT: strncpy(cmdBuf, "LEFT",     sizeof(cmdBuf) - 1); break;
-        case DuckyLine::ARROW_RIGHT: strncpy(cmdBuf, "RIGHT",   sizeof(cmdBuf) - 1); break;
+        case DuckyLine::ENTER:
+          strncpy(cmdBuf, "ENTER", sizeof(cmdBuf) - 1);
+          break;
+        case DuckyLine::TAB:
+          strncpy(cmdBuf, "TAB", sizeof(cmdBuf) - 1);
+          break;
+        case DuckyLine::SPACE:
+          strncpy(cmdBuf, "SPACE", sizeof(cmdBuf) - 1);
+          break;
+        case DuckyLine::BACKSPACE:
+          strncpy(cmdBuf, "BACKSPACE", sizeof(cmdBuf) - 1);
+          break;
+        case DuckyLine::ESCAPE:
+          strncpy(cmdBuf, "ESCAPE", sizeof(cmdBuf) - 1);
+          break;
+        case DuckyLine::ARROW_UP:
+          strncpy(cmdBuf, "UP", sizeof(cmdBuf) - 1);
+          break;
+        case DuckyLine::ARROW_DOWN:
+          strncpy(cmdBuf, "DOWN", sizeof(cmdBuf) - 1);
+          break;
+        case DuckyLine::ARROW_LEFT:
+          strncpy(cmdBuf, "LEFT", sizeof(cmdBuf) - 1);
+          break;
+        case DuckyLine::ARROW_RIGHT:
+          strncpy(cmdBuf, "RIGHT", sizeof(cmdBuf) - 1);
+          break;
         case DuckyLine::GUI_KEY:
           snprintf(cmdBuf, sizeof(cmdBuf), "GUI %s", dl.payload);
           break;
@@ -858,13 +1007,12 @@ void UsbHidActivity::render(RenderLock&&) {
   if (state == DONE) {
     GUI.drawHeader(renderer, Rect{0, headerY, pageWidth, metrics.headerHeight}, "Done");
 
-    renderer.drawCenteredText(UI_12_FONT_ID, pageHeight / 2 - 50,
-                              "Script complete.", true, EpdFontFamily::BOLD);
+    renderer.drawCenteredText(UI_12_FONT_ID, pageHeight / 2 - 50, "Script complete.", true, EpdFontFamily::BOLD);
 
     unsigned long elapsed = millis() - runStartTime;
     char statBuf[64];
-    snprintf(statBuf, sizeof(statBuf), "%d keystrokes in %lu.%lus",
-             totalKeystrokes, elapsed / 1000, (elapsed % 1000) / 100);
+    snprintf(statBuf, sizeof(statBuf), "%d keystrokes in %lu.%lus", totalKeystrokes, elapsed / 1000,
+             (elapsed % 1000) / 100);
     renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 - 10, statBuf);
 
     const auto labels = mappedInput.mapLabels("Back", "Re-run", "", "");
@@ -885,5 +1033,5 @@ void UsbHidActivity::render(RenderLock&&) {
     return;
   }
 
-  renderer.displayBuffer(); // Fallback
+  renderer.displayBuffer();  // Fallback
 }
