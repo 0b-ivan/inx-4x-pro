@@ -304,7 +304,7 @@ void buildDeck(toybox::Screen& screen, const DeckModel& model) {
   // read NOTHING TO REVIEW and sit there looking live: same box, same glyph,
   // no response. It becomes the way to that work instead.
   const bool elsewhereOnly = waiting == 0 && model.otherWaiting > 0;
-  rows[doorCount].label = model.clockUnset ? "SYNC TO SET THE CLOCK"
+  rows[doorCount].label = model.clockUnset ? (model.syncEnabled ? "SYNC TO SET THE CLOCK" : "SET CLOCK IN SETTINGS")
                           : waiting > 0    ? "START REVIEWING"
                           : elsewhereOnly  ? "REVIEW ANOTHER DECK"
                                            : "NOTHING TO REVIEW";
@@ -312,17 +312,19 @@ void buildDeck(toybox::Screen& screen, const DeckModel& model) {
   rows[doorCount].actionValue = elsewhereOnly ? 3 : 1;
   rows[doorCount].icon = fui::bitmapFromIcon(icon_play_32);
   ++doorCount;
-  rows[doorCount] = fui::ListItem{};
-  rows[doorCount].label = "SYNC";
-  // State rides the value slot, right-aligned on the same line: a subtitle
-  // makes the row taller than its box and the whole door clipped away.
-  // State rides the value slot, right-aligned on the same line: a subtitle
-  // makes the row taller than its box and the whole door clipped away.
-  rows[doorCount].value = model.syncSubtitle[0] != '\0' ? model.syncSubtitle : nullptr;
-  rows[doorCount].enabled = true;
-  rows[doorCount].actionValue = 2;
-  rows[doorCount].icon = fui::bitmapFromIcon(icon_refresh_cw_32);
-  ++doorCount;
+  if (model.syncEnabled) {
+    rows[doorCount] = fui::ListItem{};
+    rows[doorCount].label = "SYNC";
+    // State rides the value slot, right-aligned on the same line: a subtitle
+    // makes the row taller than its box and the whole door clipped away.
+    // State rides the value slot, right-aligned on the same line: a subtitle
+    // makes the row taller than its box and the whole door clipped away.
+    rows[doorCount].value = model.syncSubtitle[0] != '\0' ? model.syncSubtitle : nullptr;
+    rows[doorCount].enabled = true;
+    rows[doorCount].actionValue = 2;
+    rows[doorCount].icon = fui::bitmapFromIcon(icon_refresh_cw_32);
+    ++doorCount;
+  }
 
   // The deck switcher, only when there is somewhere to go. The value names
   // the position; the deck's NAME is already the row above the ornament, and
@@ -340,7 +342,7 @@ void buildDeck(toybox::Screen& screen, const DeckModel& model) {
 
   // Which Anki decks this reader carries, once paired: otherwise the choice
   // is answerable only during the first sync and a mis-tap is permanent.
-  if (model.paired) {
+  if (model.syncEnabled && model.paired) {
     rows[doorCount] = fui::ListItem{};
     rows[doorCount].label = "DECKS FROM ANKI";
     rows[doorCount].value = "CHOOSE";

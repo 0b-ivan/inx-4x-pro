@@ -1389,6 +1389,7 @@ int StudyActivity::countWaitingIn(const char* dirName) const {
 void StudyActivity::buildDeckModel(studyui::DeckModel& out) const {
   {
     study::BridgeState bridge;
+    out.syncEnabled = study::kSyncEnabled;
     out.paired = study::loadBridgeState(bridge);
     // How much this reader is holding that AnkiWeb has not seen: revlog.dat
     // past the acked offset, in whole records. Nothing syncs on its own, so
@@ -1679,7 +1680,7 @@ void StudyActivity::render(RenderLock&&) {
     noDeckSyncY_ = static_cast<int16_t>(height - kFooterHeight - noDeckSyncH_ - 24);
 
     study::BridgeState pairedState;
-    const bool paired = study::loadBridgeState(pairedState);
+    const bool paired = study::kSyncEnabled && study::loadBridgeState(pairedState);
     UITheme::drawCenteredWrappedText(renderer, Rect{0, bodyTop + 16, width, 56}, kReadingFontId,
                                      !paired                  ? "Bring your Anki decks"
                                      : pairedState.choseDecks ? "Get your decks back"
@@ -1712,6 +1713,8 @@ void StudyActivity::render(RenderLock&&) {
                                  : "Your Anki account is connected. Pick the decks it keeps.",
         paired ? 4 : 3);
 
+    if (!study::kSyncEnabled) noDeckSyncH_ = 0;  // kein Knopf, auch nicht antippbar
+
     noDeckPickH_ = paired && pairedState.choseDecks ? noDeckSyncH_ : 0;
     if (noDeckPickH_ > 0) {
       noDeckPickY_ = static_cast<int16_t>(noDeckSyncY_ - noDeckPickH_ - 12);
@@ -1722,9 +1725,9 @@ void StudyActivity::render(RenderLock&&) {
       toybox::drawCapsCentered(renderer, toybox::kUiFontId, noDeckSyncX_ + (noDeckSyncW_ - pickWidth) / 2, noDeckPickY_,
                                noDeckPickH_, pick, true);
     }
-    renderer.drawRoundedRect(noDeckSyncX_, noDeckSyncY_, noDeckSyncW_, noDeckSyncH_, toybox::kHairline,
-                             noDeckSyncH_ / 2, true);
-    {
+    if (study::kSyncEnabled) {
+      renderer.drawRoundedRect(noDeckSyncX_, noDeckSyncY_, noDeckSyncW_, noDeckSyncH_, toybox::kHairline,
+                               noDeckSyncH_ / 2, true);
       const char* label = !paired ? "SYNC WITH ANKI" : pairedState.choseDecks ? "GET MY DECKS" : "CHOOSE DECKS";
       const int labelWidth = renderer.getTextWidth(toybox::kUiFontId, label);
       toybox::drawCapsCentered(renderer, toybox::kUiFontId, noDeckSyncX_ + (noDeckSyncW_ - labelWidth) / 2,
@@ -1770,6 +1773,8 @@ void StudyActivity::flowStage(const studyui::SyncStage stage, const char* captio
 }
 
 void StudyActivity::beginSync() {
+  if (!study::kSyncEnabled) return;
+
   // No SD writes here, deliberately. A wake-tap can land on SYNC before the
   // card's power-up re-init settles, and the first flush through a stale
   // SdFat handle was a LoadProhibited panic (caught on hardware, backtrace
