@@ -17,6 +17,10 @@ graph() { # $1 = Frame von FooActivity::onEnter()
   node render "void ActivityManager::renderTaskLoop()" 48
   node input "void asyncTaskTrampoline(void*)" 64
   node loop "void loopTask(void*)" 32
+  node gloop "void loop()" 32
+  node am "void ActivityManager::loop()" 64
+  node setup "void setup()" 9000
+  printf 'edge: { sourcename: "loop" targetname: "setup" }\n'
   node tarot "static void TarotDownloadActivity::taskEntry(void*)" 64
   node r "virtual void FooActivity::render(RenderLock&&)" 100
   node l "virtual void FooActivity::loop()" 100
@@ -26,11 +30,17 @@ graph() { # $1 = Frame von FooActivity::onEnter()
 
 check() { (cd "$TMP" && python3 "$ROOT/scripts_local/stack_budget.py" --build-dir build); }
 
-graph 2000 >"$TMP/build/a.ci"
+# 9000 Bytes setup() und 9000 Bytes onEnter() laufen nie übereinander.
+graph 9000 >"$TMP/build/a.ci"
 check >/dev/null || { echo "stackbudget: FEHLER: kleiner Graph fällt durch" >&2; exit 1; }
-graph 7500 >"$TMP/build/a.ci"
+graph 17000 >"$TMP/build/a.ci"
 if check >/dev/null; then
   echo "stackbudget: FEHLER: zu tiefes onEnter() im Loop-Task nicht bemerkt" >&2
+  exit 1
+fi
+if ! grep -q 'getArduinoLoopTaskStackSize(void) { return 16 \* 1024; }' \
+  "$ROOT/freeink-sdk/libs/ui/FreeInkUI/src/FreeInkUI.cpp"; then
+  echo "stackbudget: FEHLER: Loop-Stack in FreeInkUI geändert, TASKS mitziehen" >&2
   exit 1
 fi
 echo "stackbudget: ok"

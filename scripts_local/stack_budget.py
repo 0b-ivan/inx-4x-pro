@@ -66,15 +66,12 @@ TASKS = [
         "::render(RenderLock&&)",
     ),
     # Der Arduino-Loop-Task: setup() und jedes loop(), onEnter() und onExit()
-    # einer Activity. Die Größe ist die Voreinstellung des Arduino-Cores; wer
-    # sie mit SET_LOOP_TASK_STACK_SIZE ändert, muss sie hier mitziehen.
-    #
-    # Die virtuellen Aufrufe werden auf den tiefsten direkten Pfad aufgeschlagen.
-    # Das schätzt eher zu hoch als zu niedrig.
+    # einer Activity. Die Größe kommt aus der schwachen
+    # getArduinoLoopTaskStackSize() in FreeInkUI, nicht aus den 8192 des Cores.
     (
         "loopTask",
-        8192,
-        "Arduino-Core, CONFIG_ARDUINO_LOOP_STACK_SIZE",
+        16384,
+        "freeink-sdk/libs/ui/FreeInkUI/src/FreeInkUI.cpp",
         "loopTask(",
         ("::loop()", "::onEnter()", "::onExit()"),
     ),
@@ -106,6 +103,14 @@ TASKS = [
     # which costs exactly the warning that matters. Add it back the day
     # AudioManager joins lib_deps.
 ]
+
+# Von wo ein Task seine virtuellen Aufrufe macht. Ohne Eintrag kommen sie auf den
+# tiefsten direkten Pfad obendrauf. Mit Eintrag zählen nur die Frames dieser Kette
+# darunter: setup() läuft nie unter einem Activity::loop(), beides zu addieren
+# hat dieselben 9 KB doppelt gezählt.
+CALLED_FROM = {
+    "loopTask": ("void loopTask(", "void loop()", "void ActivityManager::loop()"),
+}
 
 # A task that fits with 40 bytes to spare is one commit away from not fitting,
 # and the interrupt frame lands on this stack too.
@@ -259,10 +264,21 @@ def main():
                 cycle = cycle or looped
                 if depth > worst:
                     worst, worst_path = depth, trail
-            if worst:
-                used += worst
-                path = path + [f"[virtual: {len(impls)} overrides, worst below]"]
-                path += worst_path
+            below, below_path = used, path
+            if task in CALLED_FROM:
+                below, below_path = 0, []
+                for caller in CALLED_FROM[task]:
+                    hits = match(caller, pretty, frames)
+                    if not hits:
+                        print(f"  !! {task:<24} caller {caller!r} not in the graph")
+                        failed = True
+                        continue
+                    below += frames.get(hits[0], 0)
+                    below_path.append(hits[0])
+            if worst and below + worst > used:
+                used = below + worst
+                marker = f"[virtual: {len(impls)} overrides, worst below]"
+                path = below_path + [marker] + worst_path
 
         head = budget - used
         if head < MIN_HEADROOM:
