@@ -62,8 +62,7 @@ def ok(condition, what):
 
 
 def main():
-    # worker.js loads the runtime from the CDN first (Vercel's attack
-    # mitigation strands same-origin worker fetches); its pinned version and
+    # worker.js loads the runtime from the CDN first; its pinned version and
     # fetch_pyodide.py's must name the same distribution or the CDN path and
     # the fallback mirror run different Pyodides depending on which wins.
     import re

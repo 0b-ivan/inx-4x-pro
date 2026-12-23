@@ -13,7 +13,7 @@ default options: that is what a stock build (and so the wheel) contains.
 
 The FreeType source tarball is fetched once into .pio/build/ft-src (already
 gitignored); the output artifacts are committed, like site/emulator/'s,
-because Vercel has no Emscripten.
+because the deploy has no Emscripten.
 """
 
 import os
