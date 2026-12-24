@@ -27,7 +27,9 @@ void UITheme::reload() {
 
 void UITheme::setTheme(CrossPointSettings::UI_THEME type) {
   // Die Klassen heißen weiter Lyra wie im Upstream; angezeigt wird "Tusche".
+  GfxRenderer::setSketchStyle(type == CrossPointSettings::UI_THEME::SKIZZE);
   switch (type) {
+    case CrossPointSettings::UI_THEME::SKIZZE:  // Aufbau wie Tusche, die Skizzenoptik zeichnet der Renderer
     case CrossPointSettings::UI_THEME::TUSCHE:
     default:
       currentTheme = std::make_unique<LyraTheme>();

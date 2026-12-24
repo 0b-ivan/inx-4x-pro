@@ -90,6 +90,8 @@ EpdFontFamily ui12FontFamily(&ui12RegularFont, &ui12BoldFont);
 
 EpdFont uiLargeBoldFont(&inter_22_bold);
 EpdFontFamily uiLargeFontFamily(&uiLargeBoldFont);
+EpdFont sketchTitleFont(&architects_22);
+EpdFontFamily sketchTitleFontFamily(&sketchTitleFont);
 
 // measurement of power button press duration calibration value
 unsigned long t1 = 0;
@@ -289,6 +291,8 @@ void setupDisplayAndFonts(bool seamless = false) {
   renderer.insertFont(UI_12_FONT_ID, ui12FontFamily);
   renderer.insertFont(SMALL_FONT_ID, smallFontFamily);
   renderer.insertFont(UI_LARGE_FONT_ID, uiLargeFontFamily);
+  renderer.insertFont(SKETCH_TITLE_FONT_ID, sketchTitleFontFamily);
+  renderer.setSketchTitleFont(UI_LARGE_FONT_ID, SKETCH_TITLE_FONT_ID);
 
   // Discover and load SD card fonts
   sdFontSystem.begin(renderer);
