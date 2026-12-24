@@ -15,6 +15,12 @@ A dictionary folder must contain:
 
 Not supported: dictionaries with 64-bit index offsets (`idxoffsetbits=64` in the `.ifo` — rare, and rejected with an error).
 
+## Wörterbücher per WLAN laden
+
+**Einstellungen → Lesen → Wörterbücher laden** holt den Katalog, zeigt jedes Paket mit Größe und Lizenz und lädt es nach `/dictionaries/<name>/`. Ein Tipp auf ein installiertes Paket löscht es, bei neuem Stand lädt er es neu. Das erste geladene Wörterbuch ist gleich ausgewählt. Ein abgebrochener oder fehlerhafter Download lässt den alten Stand stehen.
+
+Die Pakete baut `tools_local/woerterbuch/build.py` (FreeDict Deutsch ↔ Englisch, GPL; deutsches Wiktionary, CC BY-SA 4.0). Der Workflow „Wörterbücher“ wird von Hand gestartet und hängt sie an das Vorab-Release `woerterbuecher`. Ein eigener Katalog lässt sich beim Bauen der Firmware mit `-DDICT_MANIFEST_URL` setzen.
+
 ## Setting Up a Dictionary
 
 1. Copy your dictionary folder(s) to `/dictionaries/` on the SD card — one dictionary per folder, e.g. `/dictionaries/webster/webster.idx` + `webster.dict.dz`. A hidden `/.dictionaries/` folder (dot-prefixed) works the same way, for keeping it out of the file browser.
