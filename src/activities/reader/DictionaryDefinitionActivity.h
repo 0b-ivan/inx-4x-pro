@@ -74,6 +74,8 @@ class DictionaryDefinitionActivity final : public Activity {
   bool hasTabs() const { return tabs.labels.size() > 1; }
   int headerHeight() const;
   void drawTabs(int top) const;
+  void drawFrame() const;
+  void drawPageDots() const;
 
   BodyArea bodyArea() const;
   bool layoutHtmlPages();
