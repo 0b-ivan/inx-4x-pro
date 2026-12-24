@@ -78,6 +78,11 @@ Die aktiven Funkfunktionen sind nur für eigene Netze und Geräte gedacht.
 gegeneinander: Schach, Dame, Vier gewinnt, Kniffel, Knucklebones, Schiffe
 versenken, Jaipur, Sea Salt und Toy Battle.
 
+Fest eingebaut ist als Leseschrift nur Noto Serif in 14 pt. Für andere Größen
+lädst du unter **Schriften verwalten** einmal **NotoSerif** herunter, für Noto
+Sans die Familie **NotoSansExtended**. Ohne diese Dateien zeigen Reader und
+Study alles in Noto Serif 14.
+
 Study-Sync mit Anki ist vorerst abgeschaltet. Decks kommen über die
 [Study-Seite](https://inx-4x-pro.mjcn5ngxfq-5f3.workers.dev/study/) auf die Karte.
 
