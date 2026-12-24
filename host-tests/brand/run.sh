@@ -156,6 +156,7 @@ ALLOWED = {
     "crosspoint.files.uploadSettings": "read-only localStorage fallback so nobody loses remembered settings",
     "crosspoint-study.json": "the host-side Study config in a user's ~/.config",
     "a fork of CrossPoint": "the fork credit docs/identity.md requires",
+    "auf Basis von CrossPoint": "derselbe Herkunftsnachweis auf der deutschen Vorschaukarte",
     "Inherited from CrossPoint": "the same credit, on the site",
     "CrossPoint</a>": "a link to upstream on the site",
     "every CrossPoint release": "the site describing what it tracks",
