@@ -7,6 +7,7 @@
 #include "../../components/UITheme.h"
 #include "MappedInputManager.h"
 #include "PasswordStore.h"
+#include "components/GermanText.h"
 #include "fontIds.h"
 
 static const char CHARSET[] = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%&*";
@@ -133,7 +134,7 @@ void PasswordGeneratorActivity::render(RenderLock&&) {
   }
 
   y += 60;
-  renderer.drawCenteredText(SMALL_FONT_ID, y, "Tap: new password");
+  renderer.drawCenteredText(SMALL_FONT_ID, y, uiText("Tap: new password"));
 
   const auto labels = mappedInput.mapLabels(tr(STR_CANCEL), tr(STR_CONFIRM), "-", "+");
   mappedInput.capsulesActAs(MappedInputManager::Button::Back, MappedInputManager::Button::Confirm,

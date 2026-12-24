@@ -9,6 +9,7 @@
 #include "../../components/UITheme.h"
 #include "../Shelf.h"
 #include "MappedInputManager.h"
+#include "components/GermanText.h"
 #include "fontIds.h"
 
 void SdFileBrowserActivity::onEnter() {
@@ -327,7 +328,7 @@ void SdFileBrowserActivity::render(RenderLock&&) {
     const int contentHeight = pageHeight - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
 
     if (entries.empty()) {
-      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, "Empty directory");
+      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, uiText("Empty directory"));
     } else {
       GUI.drawList(
           renderer, Rect{0, contentTop, pageWidth, contentHeight}, static_cast<int>(entries.size()), selectorIndex,
@@ -400,18 +401,18 @@ void SdFileBrowserActivity::render(RenderLock&&) {
       renderer.drawText(UI_10_FONT_ID, leftPad, y, e.name.c_str());
       y += lineH;
 
-      renderer.drawText(SMALL_FONT_ID, leftPad, y, "Path", true, EpdFontFamily::BOLD);
+      renderer.drawText(SMALL_FONT_ID, leftPad, y, uiText("Path"), true, EpdFontFamily::BOLD);
       y += 22;
       renderer.drawText(UI_10_FONT_ID, leftPad, y, fullPath.c_str());
       y += lineH;
 
-      renderer.drawText(SMALL_FONT_ID, leftPad, y, "Type", true, EpdFontFamily::BOLD);
+      renderer.drawText(SMALL_FONT_ID, leftPad, y, uiText("Type"), true, EpdFontFamily::BOLD);
       y += 22;
       renderer.drawText(UI_10_FONT_ID, leftPad, y, e.isDir ? "Directory" : "File");
       y += lineH;
 
       if (!e.isDir) {
-        renderer.drawText(SMALL_FONT_ID, leftPad, y, "Size", true, EpdFontFamily::BOLD);
+        renderer.drawText(SMALL_FONT_ID, leftPad, y, uiText("Size"), true, EpdFontFamily::BOLD);
         y += 22;
         renderer.drawText(UI_10_FONT_ID, leftPad, y, formatSize(e.size).c_str());
       }

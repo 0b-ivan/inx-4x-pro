@@ -7,6 +7,7 @@
 #include "../radio/RadioManager.h"
 #include "DevMode.h"
 #include "MappedInputManager.h"
+#include "components/GermanText.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 
@@ -308,7 +309,7 @@ void SignalTriangulationActivity::render(RenderLock&&) {
   // ---- SELECT_AP ----
   if (state == SELECT_AP) {
     if (initialScanning) {
-      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, "Scanning for APs...");
+      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, uiText("Scanning for APs..."));
       const auto labels = mappedInput.mapLabels("Back", "", "", "");
       GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
       renderer.displayBuffer();
@@ -316,7 +317,7 @@ void SignalTriangulationActivity::render(RenderLock&&) {
     }
 
     if (apCount == 0) {
-      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, "No APs found");
+      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, uiText("No APs found"));
       const auto labels = mappedInput.mapLabels("Back", "", "", "Rescan");
       mappedInput.capsuleActsAs(3, MappedInputManager::Button::PageForward);
       GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);

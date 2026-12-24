@@ -2,6 +2,7 @@
 
 #include "../Shelf.h"
 #include "DevMode.h"
+#include "components/GermanText.h"
 
 #ifndef SIMULATOR
 #include <WiFi.h>
@@ -238,9 +239,9 @@ void CrowdDensityActivity::render(RenderLock&&) {
     GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "Crowd Density");
     const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
     const int centerY = contentTop + (pageHeight - contentTop - footerHeight) / 2;
-    renderer.drawCenteredText(UI_10_FONT_ID, centerY - 30, "Estimate nearby people via");
-    renderer.drawCenteredText(UI_10_FONT_ID, centerY, "WiFi probe request counting.");
-    renderer.drawCenteredText(SMALL_FONT_ID, centerY + 40, "Tap Start to begin capture.");
+    renderer.drawCenteredText(UI_10_FONT_ID, centerY - 30, uiText("Estimate nearby people via"));
+    renderer.drawCenteredText(UI_10_FONT_ID, centerY, uiText("WiFi probe request counting."));
+    renderer.drawCenteredText(SMALL_FONT_ID, centerY + 40, uiText("Tap Start to begin capture."));
     const auto labels = mappedInput.mapLabels("Back", "Start", "", "");
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
     renderer.displayBuffer();
@@ -269,7 +270,7 @@ void CrowdDensityActivity::render(RenderLock&&) {
   int countY = headerBottom + 20;
   renderer.drawCenteredText(UI_12_FONT_ID, countY, countBuf, true, EpdFontFamily::BOLD);
   countY += renderer.getTextHeight(UI_12_FONT_ID) + 6;
-  renderer.drawCenteredText(UI_10_FONT_ID, countY, "unique probe MACs");
+  renderer.drawCenteredText(UI_10_FONT_ID, countY, uiText("unique probe MACs"));
   countY += renderer.getTextHeight(UI_10_FONT_ID) + 10;
 
   // "sampling..." indicator with elapsed time in current window
@@ -325,8 +326,8 @@ void CrowdDensityActivity::render(RenderLock&&) {
 
   // Keep the disclaimer fully above the always-visible touch footer. Split it
   // into short lines rather than centering a clipped sentence across 480px.
-  renderer.drawCenteredText(SMALL_FONT_ID, noteY, "Estimate only; not a person count.");
-  renderer.drawCenteredText(SMALL_FONT_ID, noteY + noteLineHeight + 4, "MAC randomization reduces accuracy.");
+  renderer.drawCenteredText(SMALL_FONT_ID, noteY, uiText("Estimate only; not a person count."));
+  renderer.drawCenteredText(SMALL_FONT_ID, noteY + noteLineHeight + 4, uiText("MAC randomization reduces accuracy."));
 
   const auto labels = mappedInput.mapLabels("Back", "", "", "");
   GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);

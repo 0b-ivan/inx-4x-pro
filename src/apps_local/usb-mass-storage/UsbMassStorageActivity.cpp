@@ -5,6 +5,7 @@
 
 #include "../Shelf.h"
 #include "MappedInputManager.h"
+#include "components/GermanText.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 
@@ -71,12 +72,12 @@ void UsbMassStorageActivity::render(RenderLock&&) {
     case READY: {
       int y = headerBottom + 60;
 
-      renderer.drawCenteredText(UI_12_FONT_ID, y, "Share SD card as USB drive", true, EpdFontFamily::BOLD);
+      renderer.drawCenteredText(UI_12_FONT_ID, y, uiText("Share SD card as USB drive"), true, EpdFontFamily::BOLD);
       y += 50;
 
-      renderer.drawCenteredText(UI_10_FONT_ID, y, "Connect USB-C cable to PC,");
+      renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("Connect USB-C cable to PC,"));
       y += 30;
-      renderer.drawCenteredText(UI_10_FONT_ID, y, "then press OK to enable mass storage.");
+      renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("then press OK to enable mass storage."));
       y += 55;
 
       // Warning box
@@ -84,8 +85,8 @@ void UsbMassStorageActivity::render(RenderLock&&) {
       const int warnW = pageWidth - warnPad * 2;
       const int warnH = 58;
       renderer.drawRect(warnPad, y, warnW, warnH, true);
-      renderer.drawCenteredText(SMALL_FONT_ID, y + 12, "Warning: SD card will be unavailable");
-      renderer.drawCenteredText(SMALL_FONT_ID, y + 30, "to firmware while active.");
+      renderer.drawCenteredText(SMALL_FONT_ID, y + 12, uiText("Warning: SD card will be unavailable"));
+      renderer.drawCenteredText(SMALL_FONT_ID, y + 30, uiText("to firmware while active."));
 
       const auto labels = mappedInput.mapLabels("Back", "Enable", "", "");
       GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
@@ -122,11 +123,11 @@ void UsbMassStorageActivity::render(RenderLock&&) {
       renderer.fillRect(iconX + 8, iconY + iconH / 2 - 1, iconW - 16, 2, true);
 
       int y = iconY + iconH + tabH + 30;
-      renderer.drawCenteredText(UI_12_FONT_ID, y, "USB Storage Active", true, EpdFontFamily::BOLD);
+      renderer.drawCenteredText(UI_12_FONT_ID, y, uiText("USB Storage Active"), true, EpdFontFamily::BOLD);
       y += 40;
-      renderer.drawCenteredText(UI_10_FONT_ID, y, "PC can now read/write the SD card.");
+      renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("PC can now read/write the SD card."));
       y += 30;
-      renderer.drawCenteredText(UI_10_FONT_ID, y, "Tap Eject before unplugging.");
+      renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("Tap Eject before unplugging."));
 
       const auto labels = mappedInput.mapLabels("Eject", "", "", "");
       GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
@@ -137,9 +138,9 @@ void UsbMassStorageActivity::render(RenderLock&&) {
     case EJECTED: {
       int y = pageHeight / 2 - 40;
 
-      renderer.drawCenteredText(UI_12_FONT_ID, y, "Safely disconnected.", true, EpdFontFamily::BOLD);
+      renderer.drawCenteredText(UI_12_FONT_ID, y, uiText("Safely disconnected."), true, EpdFontFamily::BOLD);
       y += 50;
-      renderer.drawCenteredText(UI_10_FONT_ID, y, "SD card restored for firmware use.");
+      renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("SD card restored for firmware use."));
 
       const auto labels = mappedInput.mapLabels("Back", "", "", "");
       GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);

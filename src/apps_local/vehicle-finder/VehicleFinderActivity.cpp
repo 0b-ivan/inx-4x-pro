@@ -10,6 +10,7 @@
 #include "../Shelf.h"
 #include "DevMode.h"
 #include "MappedInputManager.h"
+#include "components/GermanText.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "util/RadioManager.h"
@@ -285,9 +286,9 @@ void VehicleFinderActivity::renderIdle() const {
   GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "Vehicle Finder");
 
   int y = metrics.topPadding + metrics.headerHeight + 40;
-  renderer.drawCenteredText(UI_10_FONT_ID, y, "Scan and save your current parking spot,");
+  renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("Scan and save your current parking spot,"));
   y += 30;
-  renderer.drawCenteredText(UI_10_FONT_ID, y, "then navigate back using WiFi signals.");
+  renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("then navigate back using WiFi signals."));
   y += 50;
 
   if (hasSavedSpot) {
@@ -295,7 +296,7 @@ void VehicleFinderActivity::renderIdle() const {
     snprintf(buf, sizeof(buf), "Saved spot: %d APs", savedApCount);
     renderer.drawCenteredText(SMALL_FONT_ID, y, buf);
     y += 25;
-    renderer.drawCenteredText(SMALL_FONT_ID, y, "Tap Find Car to return");
+    renderer.drawCenteredText(SMALL_FONT_ID, y, uiText("Tap Find Car to return"));
   }
 
   const auto labels = mappedInput.mapLabels("Back", "Save", "", hasSavedSpot ? "Find Car" : "");
@@ -309,13 +310,13 @@ void VehicleFinderActivity::renderSaved() const {
   GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "Spot Saved");
 
   int y = metrics.topPadding + metrics.headerHeight + 60;
-  renderer.drawCenteredText(UI_12_FONT_ID, y, "Spot Saved!", true, EpdFontFamily::BOLD);
+  renderer.drawCenteredText(UI_12_FONT_ID, y, uiText("Spot Saved!"), true, EpdFontFamily::BOLD);
   y += 50;
   char buf[40];
   snprintf(buf, sizeof(buf), "%d APs recorded.", savedApCount);
   renderer.drawCenteredText(UI_10_FONT_ID, y, buf);
   y += 35;
-  renderer.drawCenteredText(SMALL_FONT_ID, y, "Tap Find Car to start.");
+  renderer.drawCenteredText(SMALL_FONT_ID, y, uiText("Tap Find Car to start."));
 
   const auto labels = mappedInput.mapLabels("Back", "Find Car", "", "");
   GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);

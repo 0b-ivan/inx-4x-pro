@@ -6,6 +6,7 @@
 
 #include "../Shelf.h"
 #include "DevMode.h"
+#include "components/GermanText.h"
 #ifndef SIMULATOR
 #include <WiFi.h>
 #include <esp_wifi.h>
@@ -739,21 +740,21 @@ void NetworkMonitorActivity::renderFrameDetection() {
       constexpr int lineH = 45;
 
       // Source MAC
-      renderer.drawText(SMALL_FONT_ID, leftPad, y, "Source MAC", true, EpdFontFamily::BOLD);
+      renderer.drawText(SMALL_FONT_ID, leftPad, y, uiText("Source MAC"), true, EpdFontFamily::BOLD);
       y += 22;
       std::string srcStr = macToString(ev.attackerMac);
       renderer.drawText(UI_10_FONT_ID, leftPad, y, srcStr.c_str());
       y += lineH;
 
       // Target BSSID
-      renderer.drawText(SMALL_FONT_ID, leftPad, y, "Target BSSID", true, EpdFontFamily::BOLD);
+      renderer.drawText(SMALL_FONT_ID, leftPad, y, uiText("Target BSSID"), true, EpdFontFamily::BOLD);
       y += 22;
       std::string bssidStr = macToString(ev.targetBssid);
       renderer.drawText(UI_10_FONT_ID, leftPad, y, bssidStr.c_str());
       y += lineH;
 
       // Channel
-      renderer.drawText(SMALL_FONT_ID, leftPad, y, "Channel", true, EpdFontFamily::BOLD);
+      renderer.drawText(SMALL_FONT_ID, leftPad, y, uiText("Channel"), true, EpdFontFamily::BOLD);
       y += 22;
       char chBuf[8];
       snprintf(chBuf, sizeof(chBuf), "%d", ev.channel);
@@ -761,13 +762,13 @@ void NetworkMonitorActivity::renderFrameDetection() {
       y += lineH;
 
       // Type
-      renderer.drawText(SMALL_FONT_ID, leftPad, y, "Frame Type", true, EpdFontFamily::BOLD);
+      renderer.drawText(SMALL_FONT_ID, leftPad, y, uiText("Frame Type"), true, EpdFontFamily::BOLD);
       y += 22;
       renderer.drawText(UI_10_FONT_ID, leftPad, y, (ev.frameType == 0xA0) ? "Disassociation" : "Management Frame");
       y += lineH;
 
       // Reason
-      renderer.drawText(SMALL_FONT_ID, leftPad, y, "Reason", true, EpdFontFamily::BOLD);
+      renderer.drawText(SMALL_FONT_ID, leftPad, y, uiText("Reason"), true, EpdFontFamily::BOLD);
       y += 22;
       char reasonBuf[48];
       snprintf(reasonBuf, sizeof(reasonBuf), "%d (%s)", ev.reasonCode, reasonCodeStr(ev.reasonCode));
@@ -775,7 +776,7 @@ void NetworkMonitorActivity::renderFrameDetection() {
       y += lineH;
 
       // Count
-      renderer.drawText(SMALL_FONT_ID, leftPad, y, "Count", true, EpdFontFamily::BOLD);
+      renderer.drawText(SMALL_FONT_ID, leftPad, y, uiText("Count"), true, EpdFontFamily::BOLD);
       y += 22;
       char cntBuf[16];
       snprintf(cntBuf, sizeof(cntBuf), "%lu", static_cast<unsigned long>(ev.count));
@@ -791,7 +792,7 @@ void NetworkMonitorActivity::renderFrameDetection() {
       y += lineH;
 
       // First / last seen
-      renderer.drawText(SMALL_FONT_ID, leftPad, y, "First seen", true, EpdFontFamily::BOLD);
+      renderer.drawText(SMALL_FONT_ID, leftPad, y, uiText("First seen"), true, EpdFontFamily::BOLD);
       y += 22;
       char timeBuf[24];
       unsigned long ageSec = (millis() - ev.firstSeen) / 1000UL;
@@ -799,7 +800,7 @@ void NetworkMonitorActivity::renderFrameDetection() {
       renderer.drawText(UI_10_FONT_ID, leftPad, y, timeBuf);
       y += lineH;
 
-      renderer.drawText(SMALL_FONT_ID, leftPad, y, "Last seen", true, EpdFontFamily::BOLD);
+      renderer.drawText(SMALL_FONT_ID, leftPad, y, uiText("Last seen"), true, EpdFontFamily::BOLD);
       y += 22;
       ageSec = (millis() - ev.lastSeen) / 1000UL;
       snprintf(timeBuf, sizeof(timeBuf), "%lus ago", ageSec);
@@ -824,7 +825,8 @@ void NetworkMonitorActivity::renderFrameDetection() {
   // Alert banner
   if (alertActive) {
     renderer.fillRect(leftPad, y, pageWidth - 2 * leftPad, 28, true);
-    renderer.drawCenteredText(UI_10_FONT_ID, y + 4, "ALERT: ANOMALOUS FRAME RATE DETECTED", false, EpdFontFamily::BOLD);
+    renderer.drawCenteredText(UI_10_FONT_ID, y + 4, uiText("ALERT: ANOMALOUS FRAME RATE DETECTED"), false,
+                              EpdFontFamily::BOLD);
     y += 34;
   }
 
@@ -874,7 +876,7 @@ void NetworkMonitorActivity::renderFrameDetection() {
   const int listHeight = listBottom - listTop;
 
   if (capturedCount == 0) {
-    renderer.drawCenteredText(UI_10_FONT_ID, listTop + listHeight / 2, "No anomalous frames detected");
+    renderer.drawCenteredText(UI_10_FONT_ID, listTop + listHeight / 2, uiText("No anomalous frames detected"));
   } else {
     if (selectorIndex >= capturedCount) {
       selectorIndex = capturedCount - 1;
@@ -951,7 +953,7 @@ void NetworkMonitorActivity::renderRogueResults() {
   const int contentHeight = pageHeight - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
 
   if (ssidGroups.empty()) {
-    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, "No networks found");
+    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, uiText("No networks found"));
   } else {
     GUI.drawList(
         renderer, Rect{0, contentTop, pageWidth, contentHeight}, static_cast<int>(ssidGroups.size()),
@@ -1014,11 +1016,11 @@ void NetworkMonitorActivity::renderRogueDetail() {
 
   // Reason line
   if (g.mixedEncryption) {
-    renderer.drawText(SMALL_FONT_ID, leftPad, y, "Multiple BSSIDs + mixed encryption detected");
+    renderer.drawText(SMALL_FONT_ID, leftPad, y, uiText("Multiple BSSIDs + mixed encryption detected"));
   } else if (g.suspicious) {
-    renderer.drawText(SMALL_FONT_ID, leftPad, y, "Multiple BSSIDs sharing this SSID");
+    renderer.drawText(SMALL_FONT_ID, leftPad, y, uiText("Multiple BSSIDs sharing this SSID"));
   } else {
-    renderer.drawText(SMALL_FONT_ID, leftPad, y, "Single AP — no anomaly detected");
+    renderer.drawText(SMALL_FONT_ID, leftPad, y, uiText("Single AP — no anomaly detected"));
   }
   y += 28;
 

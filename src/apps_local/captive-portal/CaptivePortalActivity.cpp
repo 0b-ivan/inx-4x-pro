@@ -12,6 +12,7 @@
 #include "DevMode.h"
 #include "MappedInputManager.h"
 #include "activities/util/KeyboardEntryActivity.h"
+#include "components/GermanText.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 
@@ -350,7 +351,7 @@ void CaptivePortalActivity::render(RenderLock&&) {
     const auto labels = mappedInput.mapLabels("Back", "Select", "^", "v");
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
   } else {
-    renderer.drawCenteredText(UI_10_FONT_ID, h / 2, "Enter AP name...");
+    renderer.drawCenteredText(UI_10_FONT_ID, h / 2, uiText("Enter AP name..."));
   }
 
   renderer.displayBuffer();

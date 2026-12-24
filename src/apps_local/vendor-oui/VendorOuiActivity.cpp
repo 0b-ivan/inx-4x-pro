@@ -8,6 +8,7 @@
 #include "../radio/RadioManager.h"
 #include "DevMode.h"
 #include "MappedInputManager.h"
+#include "components/GermanText.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 
@@ -316,13 +317,13 @@ void VendorOuiActivity::render(RenderLock&&) {
     const auto labels = mappedInput.mapLabels("Back", "Select", "", "");
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
   } else if (state == SCANNING) {
-    renderer.drawCenteredText(UI_10_FONT_ID, midY, "Scanning WiFi...");
+    renderer.drawCenteredText(UI_10_FONT_ID, midY, uiText("Scanning WiFi..."));
   } else if (state == SCAN_LIST) {
     int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
     int contentH = pageHeight - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
     const int count = static_cast<int>(scanResults.size());
     if (count == 0) {
-      renderer.drawCenteredText(UI_10_FONT_ID, midY, "No APs found");
+      renderer.drawCenteredText(UI_10_FONT_ID, midY, uiText("No APs found"));
     } else {
       GUI.drawList(
           renderer, Rect{0, contentTop, pageWidth, contentH}, count, scanIndex,
@@ -338,11 +339,11 @@ void VendorOuiActivity::render(RenderLock&&) {
   } else {
     // RESULT
     int y = metrics.topPadding + metrics.headerHeight + 40;
-    renderer.drawCenteredText(SMALL_FONT_ID, y, "MAC Address");
+    renderer.drawCenteredText(SMALL_FONT_ID, y, uiText("MAC Address"));
     y += 25;
     renderer.drawCenteredText(UI_10_FONT_ID, y, displayMac.c_str(), true, EpdFontFamily::BOLD);
     y += 50;
-    renderer.drawCenteredText(SMALL_FONT_ID, y, "Vendor");
+    renderer.drawCenteredText(SMALL_FONT_ID, y, uiText("Vendor"));
     y += 25;
     renderer.drawCenteredText(UI_12_FONT_ID, y, vendorResult.c_str(), true, EpdFontFamily::BOLD);
     const auto labels = mappedInput.mapLabels("Back", "", "", "");

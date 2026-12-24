@@ -10,6 +10,7 @@
 #include "DevMode.h"
 #include "MappedInputManager.h"
 #include "activities/util/KeyboardEntryActivity.h"
+#include "components/GermanText.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 
@@ -400,7 +401,7 @@ void SsidChannelActivity::renderSending() const {
   int y = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing + 20;
   const int lineH = renderer.getLineHeight(UI_10_FONT_ID) + 8;
 
-  renderer.drawCenteredText(UI_10_FONT_ID, y, "Broadcasting message as SSID:");
+  renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("Broadcasting message as SSID:"));
   y += lineH + 4;
 
   // Show SSID being broadcast (truncated for display if very long)
@@ -408,7 +409,7 @@ void SsidChannelActivity::renderSending() const {
   y += renderer.getLineHeight(UI_12_FONT_ID) + 16;
 
   // Show decoded message for confirmation
-  renderer.drawText(UI_10_FONT_ID, leftPad, y, "Message:");
+  renderer.drawText(UI_10_FONT_ID, leftPad, y, uiText("Message:"));
   y += lineH;
   renderer.drawCenteredText(UI_10_FONT_ID, y, outMessage.c_str());
   y += lineH + 8;

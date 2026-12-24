@@ -6,6 +6,7 @@
 #include "../../components/UITheme.h"
 #include "../Shelf.h"
 #include "MappedInputManager.h"
+#include "components/GermanText.h"
 #include "fontIds.h"
 
 static constexpr int SEG_W = 52;
@@ -281,7 +282,7 @@ void CountdownActivity::render(RenderLock&&) {
   const int centerX = pageWidth / 2;
 
   if (state == SET_TIME) {
-    renderer.drawCenteredText(SMALL_FONT_ID, contentTop + 8, "Set countdown time");
+    renderer.drawCenteredText(SMALL_FONT_ID, contentTop + 8, uiText("Set countdown time"));
 
     const int timeY = contentTop + contentH / 2 - DIGIT_H / 2 - 10;
     drawLargeTime(centerX, timeY, hours, minutes, seconds, editField);
@@ -366,7 +367,7 @@ void CountdownActivity::render(RenderLock&&) {
     const int timeY = contentTop + 20;
     drawLargeTime(centerX, timeY, h, m, s, -1);
 
-    renderer.drawCenteredText(UI_12_FONT_ID, timeY + DIGIT_H + metrics.verticalSpacing + 6, "PAUSED", true,
+    renderer.drawCenteredText(UI_12_FONT_ID, timeY + DIGIT_H + metrics.verticalSpacing + 6, uiText("PAUSED"), true,
                               EpdFontFamily::BOLD);
 
     const auto labels = mappedInput.mapLabels("Reset", "Resume", "", "");
@@ -379,7 +380,7 @@ void CountdownActivity::render(RenderLock&&) {
 
   if (state == FINISHED) {
     const int midY = contentTop + contentH / 2;
-    renderer.drawCenteredText(UI_12_FONT_ID, midY - 40, "TIME'S UP", true, EpdFontFamily::BOLD);
+    renderer.drawCenteredText(UI_12_FONT_ID, midY - 40, uiText("TIME'S UP"), true, EpdFontFamily::BOLD);
 
     char buf[32];
     snprintf(buf, sizeof(buf), "%02d:%02d:%02d", origHours, origMinutes, origSeconds);

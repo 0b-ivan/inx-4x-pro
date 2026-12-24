@@ -14,6 +14,7 @@
 #include "DevMode.h"
 #include "FireActivity.h"
 #include "MappedInputManager.h"
+#include "components/GermanText.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 
@@ -178,7 +179,7 @@ void FireActivity::render(RenderLock&&) {
 void FireActivity::renderTargetSelect() const {
   GUI.drawHeader(renderer, Rect{0, 0, renderer.getScreenWidth(), 75}, "FIRE SIM: No live targets");
   renderer.drawCenteredText(UI_10_FONT_ID, renderer.getScreenHeight() / 2,
-                            "No physical targets available in simulator");
+                            uiText("No physical targets available in simulator"));
   GUI.drawButtonHintsAlways(renderer, "Back", "", "", "");
 }
 void FireActivity::renderAttackSelect() const {
@@ -199,23 +200,23 @@ void FireActivity::renderConfirm() const {
   const int height = renderer.getScreenHeight();
   GUI.drawHeader(renderer, Rect{0, 0, renderer.getScreenWidth(), 80}, "FIRE - SIMULATION", "No transmission");
   renderer.drawCenteredText(UI_12_FONT_ID, height / 2 - 55, attacks[attackIndex].name);
-  renderer.drawCenteredText(UI_10_FONT_ID, height / 2 - 15, "Confirm starts a local UI demonstration");
-  renderer.drawCenteredText(SMALL_FONT_ID, height / 2 + 35, "No radio, no network, no actual targets");
+  renderer.drawCenteredText(UI_10_FONT_ID, height / 2 - 15, uiText("Confirm starts a local UI demonstration"));
+  renderer.drawCenteredText(SMALL_FONT_ID, height / 2 + 35, uiText("No radio, no network, no actual targets"));
   GUI.drawButtonHintsAlways(renderer, "Back", "Preview", "", "");
 }
 void FireActivity::renderExecuting() const {
   const int height = renderer.getScreenHeight();
   GUI.drawHeader(renderer, Rect{0, 0, renderer.getScreenWidth(), 80}, "FIRE - SIMULATION", "No radio transmission");
   renderer.drawCenteredText(UI_12_FONT_ID, height / 2 - 65, attacks[attackIndex].name);
-  renderer.drawCenteredText(UI_10_FONT_ID, height / 2, "LOCAL PREVIEW - RF OUTPUT DISABLED");
-  renderer.drawCenteredText(UI_10_FONT_ID, height / 2 + 35, "Transmitted packets: 0");
+  renderer.drawCenteredText(UI_10_FONT_ID, height / 2, uiText("LOCAL PREVIEW - RF OUTPUT DISABLED"));
+  renderer.drawCenteredText(UI_10_FONT_ID, height / 2 + 35, uiText("Transmitted packets: 0"));
   GUI.drawButtonHintsAlways(renderer, "Stop", "", "", "");
 }
 void FireActivity::renderResults() const {
   const int height = renderer.getScreenHeight();
   GUI.drawHeader(renderer, Rect{0, 0, renderer.getScreenWidth(), 80}, "FIRE - SIMULATION", "Preview complete");
-  renderer.drawCenteredText(UI_12_FONT_ID, height / 2 - 55, "No radio activity performed");
-  renderer.drawCenteredText(UI_10_FONT_ID, height / 2 + 10, "Packets transmitted: 0");
+  renderer.drawCenteredText(UI_12_FONT_ID, height / 2 - 55, uiText("No radio activity performed"));
+  renderer.drawCenteredText(UI_10_FONT_ID, height / 2 + 10, uiText("Packets transmitted: 0"));
   GUI.drawButtonHintsAlways(renderer, "Back", "Repeat", "", "");
 }
 #endif

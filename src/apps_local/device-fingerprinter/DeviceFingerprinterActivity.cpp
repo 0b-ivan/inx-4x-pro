@@ -2,6 +2,7 @@
 
 #include "../Shelf.h"
 #include "DevMode.h"
+#include "components/GermanText.h"
 
 #ifndef SIMULATOR
 #include <WiFi.h>
@@ -308,9 +309,9 @@ void DeviceFingerprinterActivity::render(RenderLock&&) {
     GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "Device Fingerprinter");
     const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
     const int centerY = contentTop + (pageHeight - contentTop - BaseMetrics::values.buttonHintsHeight) / 2;
-    renderer.drawCenteredText(UI_10_FONT_ID, centerY - 30, "Identify nearby device types");
-    renderer.drawCenteredText(UI_10_FONT_ID, centerY, "by analyzing WiFi probe requests.");
-    renderer.drawCenteredText(SMALL_FONT_ID, centerY + 40, "Tap Start to begin capture.");
+    renderer.drawCenteredText(UI_10_FONT_ID, centerY - 30, uiText("Identify nearby device types"));
+    renderer.drawCenteredText(UI_10_FONT_ID, centerY, uiText("by analyzing WiFi probe requests."));
+    renderer.drawCenteredText(SMALL_FONT_ID, centerY + 40, uiText("Tap Start to begin capture."));
     const auto labels = mappedInput.mapLabels("Back", "Start", "", "");
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
     renderer.displayBuffer();
@@ -331,7 +332,7 @@ void DeviceFingerprinterActivity::render(RenderLock&&) {
   const int contentHeight = pageHeight - contentTop - BaseMetrics::values.buttonHintsHeight - metrics.verticalSpacing;
 
   if (devCount == 0) {
-    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, "Listening for probe requests...");
+    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, uiText("Listening for probe requests..."));
   } else {
     // Clamp index defensively
     if (deviceIndex >= devCount) deviceIndex = devCount - 1;

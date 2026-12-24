@@ -2,6 +2,7 @@
 
 #include "../Shelf.h"
 #include "DevMode.h"
+#include "components/GermanText.h"
 
 #ifndef SIMULATOR
 #include <BLEDevice.h>
@@ -433,8 +434,7 @@ void BleBeaconActivity::render(RenderLock&&) {
 
   GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "BLE Spam");
 #ifdef SIMULATOR
-  renderer.drawCenteredText(SMALL_FONT_ID, metrics.topPadding + metrics.headerHeight + 2,
-                            "OFFLINE SIMULATION - NO RADIO");
+  renderer.drawCenteredText(SMALL_FONT_ID, renderer.getScreenHeight() - 60, uiText("OFFLINE SIMULATION - NO RADIO"));
 #endif
 
   if (state == MODE_SELECT) {

@@ -7,6 +7,7 @@
 #include "../radio/RadioManager.h"
 #include "DevMode.h"
 #include "MappedInputManager.h"
+#include "components/GermanText.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 
@@ -209,7 +210,7 @@ void PerimeterWatchActivity::render(RenderLock&&) {
   if (state == SETUP) {
     snprintf(buf, sizeof(buf), "Baseline: %d device(s)", static_cast<int>(baseline.size()));
     renderer.drawCenteredText(UI_12_FONT_ID, midY - 30, buf, true, EpdFontFamily::BOLD);
-    renderer.drawCenteredText(UI_10_FONT_ID, midY + 10, "Tap Start to watch");
+    renderer.drawCenteredText(UI_10_FONT_ID, midY + 10, uiText("Tap Start to watch"));
     const auto labels = mappedInput.mapLabels("Back", "Start", "", "");
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
   } else if (state == WATCHING) {
@@ -230,7 +231,7 @@ void PerimeterWatchActivity::render(RenderLock&&) {
     // REPORT
     const int count = static_cast<int>(intrusions.size());
     if (count == 0) {
-      renderer.drawCenteredText(UI_10_FONT_ID, midY, "No intrusions detected");
+      renderer.drawCenteredText(UI_10_FONT_ID, midY, uiText("No intrusions detected"));
     } else {
       int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
       int contentH = pageHeight - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;

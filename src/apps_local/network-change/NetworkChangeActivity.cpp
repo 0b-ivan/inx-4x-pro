@@ -9,6 +9,7 @@
 #include "../radio/RadioManager.h"
 #include "DevMode.h"
 #include "MappedInputManager.h"
+#include "components/GermanText.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 
@@ -388,7 +389,7 @@ void NetworkChangeActivity::render(RenderLock&&) {
   const int contentHeight = pageHeight - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
 
   if (total == 0) {
-    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, "No changes detected");
+    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, uiText("No changes detected"));
   } else {
     GUI.drawList(
         renderer, Rect{0, contentTop, pageWidth, contentHeight}, total, resultIndex,

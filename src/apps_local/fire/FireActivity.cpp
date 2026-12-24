@@ -14,6 +14,7 @@
 #include "../util/RadioManager.h"
 #include "DevMode.h"
 #include "MappedInputManager.h"
+#include "components/GermanText.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 
@@ -1447,9 +1448,9 @@ void FireActivity::renderTargetSelect() const {
   const int contentHeight = pageHeight - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
 
   if (targetCount == 0) {
-    renderer.drawCenteredText(UI_10_FONT_ID, contentTop + contentHeight / 2 - 10, "No targets in database.");
+    renderer.drawCenteredText(UI_10_FONT_ID, contentTop + contentHeight / 2 - 10, uiText("No targets in database."));
     renderer.drawCenteredText(SMALL_FONT_ID, contentTop + contentHeight / 2 + 15,
-                              "Run SCAN first to discover targets.");
+                              uiText("Run SCAN first to discover targets."));
   } else {
     GUI.drawList(
         renderer, Rect{0, contentTop, pageWidth, contentHeight}, targetCount, targetIndex,
@@ -1536,7 +1537,7 @@ void FireActivity::renderConfirm() const {
   }
   renderer.drawCenteredText(SMALL_FONT_ID, cy + 20, targetStr);
 
-  renderer.drawCenteredText(SMALL_FONT_ID, cy + 60, "Tap Execute to start.");
+  renderer.drawCenteredText(SMALL_FONT_ID, cy + 60, uiText("Tap Execute to start."));
 
   const auto labels = mappedInput.mapLabels("Cancel", "Execute", "", "");
   GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
@@ -1567,7 +1568,7 @@ void FireActivity::renderExecuting() const {
   renderer.drawCenteredText(UI_10_FONT_ID, cy + 25, pktBuf);
 
   if (deauthMode) {
-    renderer.drawCenteredText(SMALL_FONT_ID, cy + 55, "RF delivery not verified");
+    renderer.drawCenteredText(SMALL_FONT_ID, cy + 55, uiText("RF delivery not verified"));
   } else if (statusLine[0]) {
     renderer.drawCenteredText(SMALL_FONT_ID, cy + 55, statusLine);
   }
@@ -1594,7 +1595,7 @@ void FireActivity::renderResults() const {
   renderer.drawCenteredText(UI_10_FONT_ID, cy, pktBuf);
 
   if (deauthMode) {
-    renderer.drawCenteredText(SMALL_FONT_ID, cy + 30, "RF delivery not verified");
+    renderer.drawCenteredText(SMALL_FONT_ID, cy + 30, uiText("RF delivery not verified"));
   } else if (resultLine[0]) {
     renderer.drawCenteredText(SMALL_FONT_ID, cy + 30, resultLine);
   }

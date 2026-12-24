@@ -5,6 +5,7 @@
 
 #include "../Shelf.h"
 #include "MappedInputManager.h"
+#include "components/GermanText.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 
@@ -222,7 +223,8 @@ void ScreenDecoyActivity::renderDecoyPreview() const {
 
   // Text on the black band — inverted (white-on-black = black=false param)
   const int textY = pageHeight - barH + (barH - renderer.getTextHeight(SMALL_FONT_ID)) / 2;
-  renderer.drawCenteredText(SMALL_FONT_ID, textY, "PREVIEW  |  Confirm = activate & sleep  |  Back = cancel", false);
+  renderer.drawCenteredText(SMALL_FONT_ID, textY, uiText("PREVIEW  |  Confirm = activate & sleep  |  Back = cancel"),
+                            false);
 }
 
 // ---------------------------------------------------------------------------
@@ -295,13 +297,13 @@ void ScreenDecoyActivity::renderFakeShutdown() const {
 
   // "Battery Critical" heading
   int y = iconY + iconH + 20;
-  renderer.drawCenteredText(UI_12_FONT_ID, y, "Battery Critical", true, EpdFontFamily::BOLD);
+  renderer.drawCenteredText(UI_12_FONT_ID, y, uiText("Battery Critical"), true, EpdFontFamily::BOLD);
   y += renderer.getLineHeight(UI_12_FONT_ID) + 10;
 
-  renderer.drawCenteredText(UI_10_FONT_ID, y, "Shutting down...");
+  renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("Shutting down..."));
   y += renderer.getLineHeight(UI_10_FONT_ID) + 6;
 
-  renderer.drawCenteredText(SMALL_FONT_ID, y, "Please charge your device.");
+  renderer.drawCenteredText(SMALL_FONT_ID, y, uiText("Please charge your device."));
 }
 
 // ---------------------------------------------------------------------------
@@ -320,25 +322,25 @@ void ScreenDecoyActivity::renderFakeError() const {
   // "System Error" in inverted white-on-black
   const int titleTW = renderer.getTextWidth(UI_12_FONT_ID, "System Error", EpdFontFamily::BOLD);
   renderer.drawText(UI_12_FONT_ID, (pageWidth - titleTW) / 2, (bandH - renderer.getTextHeight(UI_12_FONT_ID)) / 2,
-                    "System Error", false, EpdFontFamily::BOLD);
+                    uiText("System Error"), false, EpdFontFamily::BOLD);
 
   int y = bandH + 30;
 
-  renderer.drawCenteredText(UI_12_FONT_ID, y, "SD Card Not Found", true, EpdFontFamily::BOLD);
+  renderer.drawCenteredText(UI_12_FONT_ID, y, uiText("SD Card Not Found"), true, EpdFontFamily::BOLD);
   y += renderer.getLineHeight(UI_12_FONT_ID) + 14;
 
   // Horizontal rule
   renderer.drawLine(metrics.contentSidePadding, y, pageWidth - metrics.contentSidePadding, y, true);
   y += 14;
 
-  renderer.drawCenteredText(UI_10_FONT_ID, y, "Please insert a valid SD card and restart.");
+  renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("Please insert a valid SD card and restart."));
   y += renderer.getLineHeight(UI_10_FONT_ID) + 10;
 
-  renderer.drawCenteredText(UI_10_FONT_ID, y, "No storage device detected on bus SPI1.");
+  renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("No storage device detected on bus SPI1."));
   y += renderer.getLineHeight(UI_10_FONT_ID) + 20;
 
   // Error code in monospace style (SMALL_FONT_ID is a narrow font)
-  renderer.drawCenteredText(SMALL_FONT_ID, y, "Error code: 0xE0040002");
+  renderer.drawCenteredText(SMALL_FONT_ID, y, uiText("Error code: 0xE0040002"));
   y += renderer.getLineHeight(SMALL_FONT_ID) + 6;
 
   renderer.drawCenteredText(SMALL_FONT_ID, y, "Module: HalStorage  |  Line: 0x0094");
@@ -348,7 +350,7 @@ void ScreenDecoyActivity::renderFakeError() const {
   renderer.drawLine(metrics.contentSidePadding, y, pageWidth - metrics.contentSidePadding, y, true);
   y += 14;
 
-  renderer.drawCenteredText(SMALL_FONT_ID, y, "Contact your CrossPlay administrator.");
+  renderer.drawCenteredText(SMALL_FONT_ID, y, uiText("Contact your CrossPlay administrator."));
 }
 
 // ---------------------------------------------------------------------------
@@ -381,7 +383,7 @@ void ScreenDecoyActivity::renderFakeReading() const {
 
   // Page number at the bottom — centred, small
   const int pgY = pageHeight - marginBottom + 10;
-  renderer.drawCenteredText(SMALL_FONT_ID, pgY, "Page 127 of 342");
+  renderer.drawCenteredText(SMALL_FONT_ID, pgY, uiText("Page 127 of 342"));
 }
 
 // ---------------------------------------------------------------------------

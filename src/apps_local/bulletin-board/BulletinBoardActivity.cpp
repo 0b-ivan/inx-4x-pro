@@ -1,18 +1,20 @@
 #include "BulletinBoardActivity.h"
-#include "../util/LocalWebText.h"
-#include "DevMode.h"
-#include "../Shelf.h"
 
 #include <GfxRenderer.h>
-#include <algorithm>
 #include <Logging.h>
 #include <WiFi.h>
 #include <esp_random.h>
 
+#include <algorithm>
+
+#include "../Shelf.h"
+#include "../util/LocalWebText.h"
+#include "../util/RadioManager.h"
+#include "DevMode.h"
 #include "MappedInputManager.h"
+#include "components/GermanText.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
-#include "../util/RadioManager.h"
 
 // HTML page served to clients — stored in flash via PROGMEM
 static const char BOARD_HTML[] PROGMEM =
@@ -185,21 +187,32 @@ void BulletinBoardActivity::loop() {
     }
 
     buttonNavigator.onNext([this] {
-      configIndex = ButtonNavigator::nextIndex(configIndex, 2); requestUpdate();
+      configIndex = ButtonNavigator::nextIndex(configIndex, 2);
+      requestUpdate();
     });
     buttonNavigator.onPrevious([this] {
-      configIndex = ButtonNavigator::previousIndex(configIndex, 2); requestUpdate();
+      configIndex = ButtonNavigator::previousIndex(configIndex, 2);
+      requestUpdate();
     });
 
     if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
-      if (configIndex == 0) { timerIndex = ButtonNavigator::nextIndex(timerIndex, TIMER_COUNT); timerMinutes = TIMER_OPTIONS[timerIndex]; requestUpdate(); }
-      else { startBoard(); requestUpdate(); }
+      if (configIndex == 0) {
+        timerIndex = ButtonNavigator::nextIndex(timerIndex, TIMER_COUNT);
+        timerMinutes = TIMER_OPTIONS[timerIndex];
+        requestUpdate();
+      } else {
+        startBoard();
+        requestUpdate();
+      }
     }
     {
       int tx_ = 0, ty_ = 0;
       if (mappedInput.wasScreenTapped(tx_, ty_)) {
         const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-        if (btn == 1) { shelf::leave(renderer, mappedInput); return; }
+        if (btn == 1) {
+          shelf::leave(renderer, mappedInput);
+          return;
+        }
         int tappedRow = -1;
         const auto& m = UITheme::getInstance().getMetrics();
         const int contentTop = m.topPadding + m.headerHeight + m.verticalSpacing;
@@ -208,15 +221,17 @@ void BulletinBoardActivity::loop() {
         const int contentHeight = pageHeight - contentTop - BaseMetrics::values.buttonHintsHeight - m.verticalSpacing;
         const int rowStep = GUI.getListRowStep(false);
         const int rowCount = std::min(2, std::max(1, contentHeight / rowStep));
-        const auto touch = mappedInput.rowTouch(tappedRow, contentTop, rowStep, rowCount, 0,
-                                                renderer.getScreenWidth(), m.listRowHeight);
+        const auto touch = mappedInput.rowTouch(tappedRow, contentTop, rowStep, rowCount, 0, renderer.getScreenWidth(),
+                                                m.listRowHeight);
         if (touch != MappedInputManager::RowTouch::None && tappedRow >= 0 && tappedRow < 2) {
           configIndex = tappedRow;
           if (touch == MappedInputManager::RowTouch::Tap || btn == 2) {
             if (configIndex == 0) {
               timerIndex = ButtonNavigator::nextIndex(timerIndex, TIMER_COUNT);
               timerMinutes = TIMER_OPTIONS[timerIndex];
-            } else { startBoard(); }
+            } else {
+              startBoard();
+            }
           }
           requestUpdate();
           return;
@@ -225,7 +240,9 @@ void BulletinBoardActivity::loop() {
           if (configIndex == 0) {
             timerIndex = ButtonNavigator::nextIndex(timerIndex, TIMER_COUNT);
             timerMinutes = TIMER_OPTIONS[timerIndex];
-          } else { startBoard(); }
+          } else {
+            startBoard();
+          }
           requestUpdate();
         }
       }
@@ -238,16 +255,27 @@ void BulletinBoardActivity::loop() {
 
     unsigned long elapsed = millis() - startTime;
     if (elapsed >= static_cast<unsigned long>(timerMinutes) * 60000UL) {
-      stopBoard(); state = DONE; requestUpdate(); return;
+      stopBoard();
+      state = DONE;
+      requestUpdate();
+      return;
     }
 
     if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
-      stopBoard(); state = DONE; requestUpdate(); return;
+      stopBoard();
+      state = DONE;
+      requestUpdate();
+      return;
     }
     {
       int tx_ = 0, ty_ = 0;
       if (mappedInput.wasScreenTapped(tx_, ty_)) {
-        if (GUI.tappedAlwaysHintButton(tx_, ty_, renderer) == 1) { stopBoard(); state = DONE; requestUpdate(); return; }
+        if (GUI.tappedAlwaysHintButton(tx_, ty_, renderer) == 1) {
+          stopBoard();
+          state = DONE;
+          requestUpdate();
+          return;
+        }
       }
     }
 
@@ -266,7 +294,9 @@ void BulletinBoardActivity::loop() {
     }
     {
       int tx_ = 0, ty_ = 0;
-      if (mappedInput.wasScreenTapped(tx_, ty_)) { shelf::leave(renderer, mappedInput); }
+      if (mappedInput.wasScreenTapped(tx_, ty_)) {
+        shelf::leave(renderer, mappedInput);
+      }
     }
     return;
   }
@@ -309,12 +339,10 @@ void BulletinBoardActivity::renderConfig() const {
   char timerLabel[32];
   snprintf(timerLabel, sizeof(timerLabel), "Timer: %d min", timerMinutes);
 
-  GUI.drawList(
-      renderer, Rect{0, contentTop, pageWidth, contentHeight}, 2, configIndex,
-      [&](int i) -> std::string {
-        if (i == 0) return timerLabel;
-        return "Start Bulletin Board";
-      });
+  GUI.drawList(renderer, Rect{0, contentTop, pageWidth, contentHeight}, 2, configIndex, [&](int i) -> std::string {
+    if (i == 0) return timerLabel;
+    return "Start Bulletin Board";
+  });
 
   const auto labels = mappedInput.mapLabels("Back", "Select", "^", "v");
   GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
@@ -349,7 +377,7 @@ void BulletinBoardActivity::renderActive() const {
   y += lineH + 16;
 
   // Time remaining
-  renderer.drawCenteredText(UI_12_FONT_ID, y, "Time left:", true);
+  renderer.drawCenteredText(UI_12_FONT_ID, y, uiText("Time left:"), true);
   y += lineH12 + 4;
   renderer.drawCenteredText(UI_12_FONT_ID, y, timeBuf, true, EpdFontFamily::BOLD);
   y += lineH12 + 16;
@@ -378,7 +406,7 @@ void BulletinBoardActivity::renderDone() const {
 
   int y = pageHeight / 2 - 60;
 
-  renderer.drawCenteredText(UI_12_FONT_ID, y, "Board Closed", true, EpdFontFamily::BOLD);
+  renderer.drawCenteredText(UI_12_FONT_ID, y, uiText("Board Closed"), true, EpdFontFamily::BOLD);
   y += lineH12 + 16;
 
   char postsBuf[32];

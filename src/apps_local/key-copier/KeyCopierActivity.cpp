@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "../Shelf.h"
+#include "components/GermanText.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 
@@ -299,7 +300,7 @@ void KeyCopierActivity::drawKey() const {
 
   // --- Guide text below blade ---
   const int guideY = bladeTop + bladeH + 12;
-  renderer.drawText(SMALL_FONT_ID, bladeLeft, guideY, "Place key on screen to compare", true);
+  renderer.drawText(SMALL_FONT_ID, bladeLeft, guideY, uiText("Place key on screen to compare"), true);
 }
 
 void KeyCopierActivity::drawCutSelector() const {
@@ -437,7 +438,7 @@ void KeyCopierActivity::render(RenderLock&&) {
   drawCutSelector();
 
   if (state == SAVED) {
-    GUI.drawPopup(renderer, "Bitting saved to SD!");
+    GUI.drawPopup(renderer, uiText("Bitting saved to SD!"));
   } else {
     const auto labels = mappedInput.mapLabels("Type", "Save", "Depth -", "Depth +");
     mappedInput.capsulesActAs(MappedInputManager::Button::PageForward, MappedInputManager::Button::Confirm,

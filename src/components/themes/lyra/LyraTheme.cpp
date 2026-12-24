@@ -395,7 +395,7 @@ bool isOneOf(const char* label, std::initializer_list<const char*> words) {
 bool isGestureLabel(int slot, const char* label) {
   if (slot == 0) {
     return touchchrome::headerBackShown &&
-           isOneOf(label, {tr(STR_BACK), "Back", "\xC2\xAB Back", "Exit", "\xC2\xAB Exit"});
+           isOneOf(label, {tr(STR_BACK), tr(STR_EXIT), "Back", "\xC2\xAB Back", "Exit", "\xC2\xAB Exit"});
   }
   if (slot == 1) return isOneOf(label, {tr(STR_SELECT), "Select", "Press"});
   return isOneOf(label,

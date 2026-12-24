@@ -1,6 +1,7 @@
 #include "MdnsBrowserActivity.h"
 
 #include "../Shelf.h"
+#include "components/GermanText.h"
 
 #ifndef SIMULATOR
 #include <ESPmDNS.h>
@@ -423,7 +424,7 @@ void MdnsBrowserActivity::render(RenderLock&&) {
   switch (state) {
     case CHECK_WIFI: {
       GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "mDNS Browser");
-      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, "Connecting to WiFi...");
+      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, uiText("Connecting to WiFi..."));
       break;
     }
 
@@ -458,7 +459,7 @@ void MdnsBrowserActivity::render(RenderLock&&) {
 
     case BROWSING: {
       GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "mDNS Browser");
-      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, "Browsing services...");
+      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, uiText("Browsing services..."));
       break;
     }
 
@@ -473,7 +474,7 @@ void MdnsBrowserActivity::render(RenderLock&&) {
       const int count = static_cast<int>(results.size());
 
       if (count == 0) {
-        renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, "No services found");
+        renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, uiText("No services found"));
       } else {
         GUI.drawList(
             renderer, Rect{0, contentTop, pageWidth, contentHeight}, count, selectorIndex,
@@ -535,12 +536,12 @@ void MdnsBrowserActivity::render(RenderLock&&) {
       renderer.drawText(UI_10_FONT_ID, leftPad, y, portBuf);
       y += lineH;
 
-      renderer.drawText(SMALL_FONT_ID, leftPad, y, "Service Type", true, EpdFontFamily::BOLD);
+      renderer.drawText(SMALL_FONT_ID, leftPad, y, uiText("Service Type"), true, EpdFontFamily::BOLD);
       y += 22;
       renderer.drawText(UI_10_FONT_ID, leftPad, y, r.serviceType.c_str());
       y += lineH;
 
-      renderer.drawText(SMALL_FONT_ID, leftPad, y, "Instance Name", true, EpdFontFamily::BOLD);
+      renderer.drawText(SMALL_FONT_ID, leftPad, y, uiText("Instance Name"), true, EpdFontFamily::BOLD);
       y += 22;
       renderer.drawText(UI_10_FONT_ID, leftPad, y, r.instanceName.empty() ? "(none)" : r.instanceName.c_str());
 

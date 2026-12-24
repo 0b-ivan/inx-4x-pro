@@ -10,6 +10,7 @@
 
 #include "../Shelf.h"
 #include "MappedInputManager.h"
+#include "components/GermanText.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 
@@ -826,8 +827,8 @@ void UsbHidActivity::render(RenderLock&&) {
 
     const int count = static_cast<int>(duckyFiles.size());
     if (count == 0) {
-      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 - 30, "No scripts found");
-      renderer.drawCenteredText(SMALL_FONT_ID, pageHeight / 2 + 5, "Place .txt files in /crossplay/ducky/");
+      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 - 30, uiText("No scripts found"));
+      renderer.drawCenteredText(SMALL_FONT_ID, pageHeight / 2 + 5, uiText("Place .txt files in /crossplay/ducky/"));
       const auto labels = mappedInput.mapLabels("Back", "", "", "");
       GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
     } else {
@@ -889,13 +890,13 @@ void UsbHidActivity::render(RenderLock&&) {
     GUI.drawHeader(renderer, Rect{0, headerY, pageWidth, metrics.headerHeight}, "Ready to Run");
 
     int y = pageHeight / 2 - 70;
-    renderer.drawCenteredText(UI_10_FONT_ID, y, "This will type keystrokes");
+    renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("This will type keystrokes"));
     y += 30;
-    renderer.drawCenteredText(UI_10_FONT_ID, y, "on the connected PC.");
+    renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("on the connected PC."));
     y += 40;
-    renderer.drawCenteredText(SMALL_FONT_ID, y, "Connect USB-C and focus a text editor.");
+    renderer.drawCenteredText(SMALL_FONT_ID, y, uiText("Connect USB-C and focus a text editor."));
     y += 24;
-    renderer.drawCenteredText(SMALL_FONT_ID, y, "Continue?");
+    renderer.drawCenteredText(SMALL_FONT_ID, y, uiText("Continue?"));
 
     const auto labels = mappedInput.mapLabels("Back", "Run!", "", "");
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
@@ -1007,7 +1008,8 @@ void UsbHidActivity::render(RenderLock&&) {
   if (state == DONE) {
     GUI.drawHeader(renderer, Rect{0, headerY, pageWidth, metrics.headerHeight}, "Done");
 
-    renderer.drawCenteredText(UI_12_FONT_ID, pageHeight / 2 - 50, "Script complete.", true, EpdFontFamily::BOLD);
+    renderer.drawCenteredText(UI_12_FONT_ID, pageHeight / 2 - 50, uiText("Script complete."), true,
+                              EpdFontFamily::BOLD);
 
     unsigned long elapsed = millis() - runStartTime;
     char statBuf[64];

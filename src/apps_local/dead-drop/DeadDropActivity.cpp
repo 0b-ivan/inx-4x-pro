@@ -1,19 +1,21 @@
 #include "DeadDropActivity.h"
-#include "../util/LocalWebText.h"
-#include "DevMode.h"
-#include "../Shelf.h"
 
 #include <GfxRenderer.h>
-#include <algorithm>
 #include <HalStorage.h>
 #include <Logging.h>
 #include <WiFi.h>
 #include <esp_random.h>
 
+#include <algorithm>
+
+#include "../Shelf.h"
+#include "../util/LocalWebText.h"
+#include "../util/RadioManager.h"
+#include "DevMode.h"
 #include "MappedInputManager.h"
+#include "components/GermanText.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
-#include "../util/RadioManager.h"
 
 // Minimal HTML page embedded in flash
 static const char DROP_HTML[] PROGMEM =
@@ -132,8 +134,7 @@ void DeadDropActivity::setupWebServer() {
   server->on("/", HTTP_GET, [this] { handleRoot(); });
 
   // Upload: second lambda is the upload data handler, first is called on completion
-  server->on(
-      "/upload", HTTP_POST, [this] { handleUpload(); }, [this] { handleUploadData(); });
+  server->on("/upload", HTTP_POST, [this] { handleUpload(); }, [this] { handleUploadData(); });
 
   server->on("/list", HTTP_GET, [this] { handleFileList(); });
   server->on("/download", HTTP_GET, [this] { handleDownload(); });
@@ -164,8 +165,7 @@ void DeadDropActivity::handleUploadData() {
     uploadPath.clear();
     uploadTempPath.clear();
     const std::string fname = upload.filename.c_str();
-    if (!local_web::validFileName(fname) ||
-        fname.compare(0, 11, ".x4-upload-") == 0) {
+    if (!local_web::validFileName(fname) || fname.compare(0, 11, ".x4-upload-") == 0) {
       uploadHttpError = 400;
       return;
     }
@@ -178,8 +178,7 @@ void DeadDropActivity::handleUploadData() {
     char tempName[48];
     bool freeName = false;
     for (int attempt = 0; attempt < 8; ++attempt) {
-      snprintf(tempName, sizeof(tempName), ".x4-upload-%08lX.part",
-               static_cast<unsigned long>(esp_random()));
+      snprintf(tempName, sizeof(tempName), ".x4-upload-%08lX.part", static_cast<unsigned long>(esp_random()));
       uploadTempPath = std::string(DROP_DIR) + tempName;
       if (!Storage.exists(uploadTempPath.c_str())) {
         freeName = true;
@@ -200,8 +199,7 @@ void DeadDropActivity::handleUploadData() {
     }
   } else if (upload.status == UPLOAD_FILE_WRITE) {
     if (uploadHttpError) return;
-    if (!uploadInProgress || !uploadFile ||
-        uploadFile.write(upload.buf, upload.currentSize) != upload.currentSize) {
+    if (!uploadInProgress || !uploadFile || uploadFile.write(upload.buf, upload.currentSize) != upload.currentSize) {
       uploadHttpError = 507;
       if (uploadInProgress) uploadFile.close();
       uploadInProgress = false;
@@ -217,8 +215,7 @@ void DeadDropActivity::handleUploadData() {
     const bool closed = uploadFile.close();
     uploadInProgress = false;
     const bool conflict = Storage.exists(uploadPath.c_str());
-    if (!closed || conflict || uploadTempPath.empty() ||
-        !Storage.rename(uploadTempPath.c_str(), uploadPath.c_str())) {
+    if (!closed || conflict || uploadTempPath.empty() || !Storage.rename(uploadTempPath.c_str(), uploadPath.c_str())) {
       uploadHttpError = conflict ? 409 : 507;
       if (!uploadTempPath.empty()) Storage.remove(uploadTempPath.c_str());
       uploadTempPath.clear();
@@ -239,8 +236,7 @@ void DeadDropActivity::handleUploadData() {
 void DeadDropActivity::handleUpload() {
   if (!server) return;
   if (uploadHttpError || !uploadComplete) {
-    server->send(uploadHttpError ? uploadHttpError : 400,
-                 "text/plain", "Upload failed");
+    server->send(uploadHttpError ? uploadHttpError : 400, "text/plain", "Upload failed");
     return;
   }
   server->send(200, "text/plain", "OK");
@@ -262,8 +258,7 @@ void DeadDropActivity::handleFileList() {
     if (!entry.isDirectory()) {
       char name[256] = {};
       entry.getName(name, sizeof(name));
-      if (local_web::validFileName(name) &&
-          std::string(name).compare(0, 11, ".x4-upload-") != 0) {
+      if (local_web::validFileName(name) && std::string(name).compare(0, 11, ".x4-upload-") != 0) {
         std::string quoted;
         local_web::appendJsonQuoted(quoted, name);
         if (json.size() + quoted.size() + (first ? 0 : 1) + 1 > MAX_JSON_BYTES) {
@@ -296,8 +291,7 @@ void DeadDropActivity::handleDownload() {
   }
 
   const std::string fname = server->arg("file").c_str();
-  if (!local_web::validFileName(fname) ||
-      fname.compare(0, 11, ".x4-upload-") == 0) {
+  if (!local_web::validFileName(fname) || fname.compare(0, 11, ".x4-upload-") == 0) {
     server->send(400, "text/plain", "Invalid file name");
     return;
   }
@@ -346,21 +340,32 @@ void DeadDropActivity::loop() {
     }
 
     buttonNavigator.onNext([this] {
-      configIndex = ButtonNavigator::nextIndex(configIndex, 2); requestUpdate();
+      configIndex = ButtonNavigator::nextIndex(configIndex, 2);
+      requestUpdate();
     });
     buttonNavigator.onPrevious([this] {
-      configIndex = ButtonNavigator::previousIndex(configIndex, 2); requestUpdate();
+      configIndex = ButtonNavigator::previousIndex(configIndex, 2);
+      requestUpdate();
     });
 
     if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
-      if (configIndex == 0) { timerIndex = ButtonNavigator::nextIndex(timerIndex, TIMER_COUNT); timerMinutes = TIMER_OPTIONS[timerIndex]; requestUpdate(); }
-      else { startDrop(); requestUpdate(); }
+      if (configIndex == 0) {
+        timerIndex = ButtonNavigator::nextIndex(timerIndex, TIMER_COUNT);
+        timerMinutes = TIMER_OPTIONS[timerIndex];
+        requestUpdate();
+      } else {
+        startDrop();
+        requestUpdate();
+      }
     }
     {
       int tx_ = 0, ty_ = 0;
       if (mappedInput.wasScreenTapped(tx_, ty_)) {
         const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-        if (btn == 1) { shelf::leave(renderer, mappedInput); return; }
+        if (btn == 1) {
+          shelf::leave(renderer, mappedInput);
+          return;
+        }
         int tappedRow = -1;
         const auto& m = UITheme::getInstance().getMetrics();
         const int contentTop = m.topPadding + m.headerHeight + m.verticalSpacing;
@@ -369,15 +374,17 @@ void DeadDropActivity::loop() {
         const int contentHeight = pageHeight - contentTop - BaseMetrics::values.buttonHintsHeight - m.verticalSpacing;
         const int rowStep = GUI.getListRowStep(false);
         const int rowCount = std::min(2, std::max(1, contentHeight / rowStep));
-        const auto touch = mappedInput.rowTouch(tappedRow, contentTop, rowStep, rowCount, 0,
-                                                renderer.getScreenWidth(), m.listRowHeight);
+        const auto touch = mappedInput.rowTouch(tappedRow, contentTop, rowStep, rowCount, 0, renderer.getScreenWidth(),
+                                                m.listRowHeight);
         if (touch != MappedInputManager::RowTouch::None && tappedRow >= 0 && tappedRow < 2) {
           configIndex = tappedRow;
           if (touch == MappedInputManager::RowTouch::Tap || btn == 2) {
             if (configIndex == 0) {
               timerIndex = ButtonNavigator::nextIndex(timerIndex, TIMER_COUNT);
               timerMinutes = TIMER_OPTIONS[timerIndex];
-            } else { startDrop(); }
+            } else {
+              startDrop();
+            }
           }
           requestUpdate();
           return;
@@ -386,7 +393,9 @@ void DeadDropActivity::loop() {
           if (configIndex == 0) {
             timerIndex = ButtonNavigator::nextIndex(timerIndex, TIMER_COUNT);
             timerMinutes = TIMER_OPTIONS[timerIndex];
-          } else { startDrop(); }
+          } else {
+            startDrop();
+          }
           requestUpdate();
         }
       }
@@ -400,16 +409,27 @@ void DeadDropActivity::loop() {
 
     unsigned long elapsed = millis() - startTime;
     if (elapsed >= static_cast<unsigned long>(timerMinutes) * 60000UL) {
-      stopDrop(); state = DONE; requestUpdate(); return;
+      stopDrop();
+      state = DONE;
+      requestUpdate();
+      return;
     }
 
     if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
-      stopDrop(); state = DONE; requestUpdate(); return;
+      stopDrop();
+      state = DONE;
+      requestUpdate();
+      return;
     }
     {
       int tx_ = 0, ty_ = 0;
       if (mappedInput.wasScreenTapped(tx_, ty_)) {
-        if (GUI.tappedAlwaysHintButton(tx_, ty_, renderer) == 1) { stopDrop(); state = DONE; requestUpdate(); return; }
+        if (GUI.tappedAlwaysHintButton(tx_, ty_, renderer) == 1) {
+          stopDrop();
+          state = DONE;
+          requestUpdate();
+          return;
+        }
       }
     }
 
@@ -428,7 +448,9 @@ void DeadDropActivity::loop() {
     }
     {
       int tx_ = 0, ty_ = 0;
-      if (mappedInput.wasScreenTapped(tx_, ty_)) { shelf::leave(renderer, mappedInput); }
+      if (mappedInput.wasScreenTapped(tx_, ty_)) {
+        shelf::leave(renderer, mappedInput);
+      }
     }
     return;
   }
@@ -472,12 +494,10 @@ void DeadDropActivity::renderConfig() const {
   char timerLabel[32];
   snprintf(timerLabel, sizeof(timerLabel), "Timer: %d min", timerMinutes);
 
-  GUI.drawList(
-      renderer, Rect{0, contentTop, pageWidth, contentHeight}, 2, configIndex,
-      [&](int i) -> std::string {
-        if (i == 0) return timerLabel;
-        return "Start Dead Drop";
-      });
+  GUI.drawList(renderer, Rect{0, contentTop, pageWidth, contentHeight}, 2, configIndex, [&](int i) -> std::string {
+    if (i == 0) return timerLabel;
+    return "Start Dead Drop";
+  });
 
   const auto labels = mappedInput.mapLabels("Back", "Select", "^", "v");
   GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
@@ -514,7 +534,7 @@ void DeadDropActivity::renderActive() const {
   y += lineH + 16;
 
   // Time remaining — prominent
-  renderer.drawCenteredText(UI_12_FONT_ID, y, "Time left:", true);
+  renderer.drawCenteredText(UI_12_FONT_ID, y, uiText("Time left:"), true);
   y += lineH12 + 4;
   renderer.drawCenteredText(UI_12_FONT_ID, y, timeBuf, true, EpdFontFamily::BOLD);
   y += lineH12 + 16;
@@ -544,7 +564,7 @@ void DeadDropActivity::renderDone() const {
 
   int y = pageHeight / 2 - 60;
 
-  renderer.drawCenteredText(UI_12_FONT_ID, y, "Drop Complete", true, EpdFontFamily::BOLD);
+  renderer.drawCenteredText(UI_12_FONT_ID, y, uiText("Drop Complete"), true, EpdFontFamily::BOLD);
   y += lineH12 + 16;
 
   char filesBuf[32];

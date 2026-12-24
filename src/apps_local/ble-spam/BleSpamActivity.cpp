@@ -2,6 +2,7 @@
 
 #include "../Shelf.h"
 #include "DevMode.h"
+#include "components/GermanText.h"
 
 #ifndef SIMULATOR
 #include <BLEAdvertising.h>
@@ -376,16 +377,16 @@ void BleSpamActivity::render(RenderLock&&) {
 
   if (state == DISCLAIMER) {
     renderer.drawCenteredText(UI_12_FONT_ID, metrics.topPadding + metrics.headerHeight + 40,
-                              "BLE Advertisement Research Tool", true, EpdFontFamily::BOLD);
+                              uiText("BLE Advertisement Research Tool"), true, EpdFontFamily::BOLD);
 
     int y = metrics.topPadding + metrics.headerHeight + 100;
-    renderer.drawCenteredText(UI_10_FONT_ID, y, "This tool sends BLE advertisements for wireless");
+    renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("This tool sends BLE advertisements for wireless"));
     y += 30;
-    renderer.drawCenteredText(UI_10_FONT_ID, y, "research and testing purposes.");
+    renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("research and testing purposes."));
     y += 50;
-    renderer.drawCenteredText(UI_10_FONT_ID, y, "Use responsibly and only in environments");
+    renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("Use responsibly and only in environments"));
     y += 30;
-    renderer.drawCenteredText(UI_10_FONT_ID, y, "where you have permission.");
+    renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("where you have permission."));
 
     const auto labels = mappedInput.mapLabels("Back", "Proceed", "", "");
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);

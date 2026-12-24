@@ -27,12 +27,12 @@
       ]
     },
     "BLE_SCANNER_value.bmp": {
-      "sha256": "d75d1459e854a882cfdae3f33cd977e93a17234aa28c8a6c2a87792509a9c7e0",
-      "black_pixels": 12598,
+      "sha256": "c64c6e25aef12b49e8aff28f9b5276e2419512cb89897a95534d2ed991b20957",
+      "black_pixels": 12645,
       "quadrants": [
-        8620,
+        8769,
         3261,
-        717,
+        615,
         0
       ]
     },

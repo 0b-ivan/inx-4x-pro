@@ -2,6 +2,7 @@
 
 #include "../Shelf.h"
 #include "DevMode.h"
+#include "components/GermanText.h"
 
 #ifndef SIMULATOR
 #include <BLEAdvertisedDevice.h>
@@ -431,7 +432,7 @@ void BleContactExchangeActivity::renderIdle() const {
   char buf[48];
   int y = contentTop;
 
-  renderer.drawText(SMALL_FONT_ID, 16, y, "My Info:");
+  renderer.drawText(SMALL_FONT_ID, 16, y, uiText("My Info:"));
   y += renderer.getLineHeight(SMALL_FONT_ID) + 4;
 
   if (myName[0] != '\0') {

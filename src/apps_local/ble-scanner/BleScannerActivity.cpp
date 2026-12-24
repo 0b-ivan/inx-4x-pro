@@ -2,6 +2,7 @@
 
 #include "../Shelf.h"
 #include "DevMode.h"
+#include "components/GermanText.h"
 
 #ifndef SIMULATOR
 #include <BLEAdvertisedDevice.h>
@@ -745,7 +746,7 @@ void BleScannerActivity::render(RenderLock&&) {
             return buf;
           });
     } else {
-      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, "No services found");
+      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, uiText("No services found"));
     }
 
     const auto labels = mappedInput.mapLabels("Discon.", "Select", "^", "v");
@@ -783,7 +784,7 @@ void BleScannerActivity::render(RenderLock&&) {
             return val;
           });
     } else {
-      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, "No characteristics");
+      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, uiText("No characteristics"));
     }
 
     const auto labels = mappedInput.mapLabels("Back", "Select", "^", "v");
@@ -811,7 +812,7 @@ void BleScannerActivity::render(RenderLock&&) {
       renderer.drawText(UI_10_FONT_ID, leftPad, y, ch.uuid.c_str());
       y += lineH;
 
-      renderer.drawText(SMALL_FONT_ID, leftPad, y, "Properties", true, EpdFontFamily::BOLD);
+      renderer.drawText(SMALL_FONT_ID, leftPad, y, uiText("Properties"), true, EpdFontFamily::BOLD);
       y += 22;
       std::string props = propertiesToString(ch.properties);
       if (ch.canRead) props += "  Read";
@@ -820,7 +821,7 @@ void BleScannerActivity::render(RenderLock&&) {
       renderer.drawText(UI_10_FONT_ID, leftPad, y, props.c_str());
       y += lineH;
 
-      renderer.drawText(SMALL_FONT_ID, leftPad, y, "Value (hex)", true, EpdFontFamily::BOLD);
+      renderer.drawText(SMALL_FONT_ID, leftPad, y, uiText("Value (hex)"), true, EpdFontFamily::BOLD);
       y += 22;
       std::string hexPart = ch.value;
       auto parenPos = ch.value.find(" (");
@@ -831,7 +832,7 @@ void BleScannerActivity::render(RenderLock&&) {
       if (parenPos != std::string::npos && ch.value.size() > parenPos + 2) {
         std::string asciiPart = ch.value.substr(parenPos + 2);
         if (!asciiPart.empty() && asciiPart.back() == ')') asciiPart.pop_back();
-        renderer.drawText(SMALL_FONT_ID, leftPad, y, "Value (ASCII)", true, EpdFontFamily::BOLD);
+        renderer.drawText(SMALL_FONT_ID, leftPad, y, uiText("Value (ASCII)"), true, EpdFontFamily::BOLD);
         y += 22;
         renderer.drawText(UI_10_FONT_ID, leftPad, y, asciiPart.c_str());
       }

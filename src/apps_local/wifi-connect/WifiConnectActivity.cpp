@@ -13,6 +13,7 @@
 #include "MappedInputManager.h"
 #include "WifiCredentialStore.h"
 #include "activities/util/KeyboardEntryActivity.h"
+#include "components/GermanText.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "util/RadioManager.h"
@@ -316,7 +317,7 @@ void WifiConnectActivity::renderList() const {
   const auto pageHeight = renderer.getScreenHeight();
 
   if (networks.empty()) {
-    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, "No networks found");
+    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, uiText("No networks found"));
   } else {
     int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
     int contentHeight = pageHeight - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
@@ -344,7 +345,7 @@ void WifiConnectActivity::renderConnecting() const {
 void WifiConnectActivity::renderConnected() const {
   const auto pageHeight = renderer.getScreenHeight();
   const auto top = pageHeight / 2 - 50;
-  renderer.drawCenteredText(UI_12_FONT_ID, top, "Connected", true, EpdFontFamily::BOLD);
+  renderer.drawCenteredText(UI_12_FONT_ID, top, uiText("Connected"), true, EpdFontFamily::BOLD);
   renderer.drawCenteredText(UI_10_FONT_ID, top + 35, selectedSSID.c_str());
 
   std::string ipLine = "IP: " + connectedIP;

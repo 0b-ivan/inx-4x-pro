@@ -7,6 +7,7 @@
 
 #include "../Shelf.h"
 #include "MappedInputManager.h"
+#include "components/GermanText.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 
@@ -283,16 +284,16 @@ void QuickWipeActivity::renderConfirm() const {
   int y = metrics.topPadding + metrics.headerHeight + 30;
 
   // Warning title
-  renderer.drawCenteredText(UI_12_FONT_ID, y, "! DELETE ALL DATA IN /crossplay/ ?", true, EpdFontFamily::BOLD);
+  renderer.drawCenteredText(UI_12_FONT_ID, y, uiText("! DELETE ALL DATA IN /crossplay/ ?"), true, EpdFontFamily::BOLD);
   y += renderer.getLineHeight(UI_12_FONT_ID) + 12;
 
-  renderer.drawCenteredText(UI_10_FONT_ID, y, "All files will be overwritten");
+  renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("All files will be overwritten"));
   y += renderer.getLineHeight(UI_10_FONT_ID) + 4;
-  renderer.drawCenteredText(UI_10_FONT_ID, y, "and permanently deleted.");
+  renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("and permanently deleted."));
   y += renderer.getLineHeight(UI_10_FONT_ID) + 24;
 
   // Instruction
-  renderer.drawCenteredText(UI_10_FONT_ID, y, "Touch and hold for 3 seconds to wipe.");
+  renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("Touch and hold for 3 seconds to wipe."));
   y += renderer.getLineHeight(UI_10_FONT_ID) + 8;
 
   // Hold progress bar (only shown while holding)
@@ -333,8 +334,8 @@ void QuickWipeActivity::renderConfirm() const {
 void QuickWipeActivity::renderWiping() const {
   const auto pageHeight = renderer.getScreenHeight();
 
-  renderer.drawCenteredText(UI_12_FONT_ID, pageHeight / 2 - 20, "Wiping...", true, EpdFontFamily::BOLD);
-  renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 + 20, "Do not power off.");
+  renderer.drawCenteredText(UI_12_FONT_ID, pageHeight / 2 - 20, uiText("Wiping..."), true, EpdFontFamily::BOLD);
+  renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 + 20, uiText("Do not power off."));
 }
 
 void QuickWipeActivity::renderDone() const {
@@ -344,7 +345,7 @@ void QuickWipeActivity::renderDone() const {
 
   int y = pageHeight / 2 - 50;
 
-  renderer.drawCenteredText(UI_12_FONT_ID, y, "Wipe Complete", true, EpdFontFamily::BOLD);
+  renderer.drawCenteredText(UI_12_FONT_ID, y, uiText("Wipe Complete"), true, EpdFontFamily::BOLD);
   y += renderer.getLineHeight(UI_12_FONT_ID) + 16;
 
   char buf[48];
@@ -352,7 +353,7 @@ void QuickWipeActivity::renderDone() const {
   renderer.drawCenteredText(UI_10_FONT_ID, y, buf);
   y += renderer.getLineHeight(UI_10_FONT_ID) + 8;
 
-  renderer.drawCenteredText(SMALL_FONT_ID, y, "Tap Verify to check.");
+  renderer.drawCenteredText(SMALL_FONT_ID, y, uiText("Tap Verify to check."));
 
   // Bottom divider
   const int divY = pageHeight - metrics.buttonHintsHeight - metrics.verticalSpacing - 1;
@@ -370,18 +371,18 @@ void QuickWipeActivity::renderVerified() const {
   int y = pageHeight / 2 - 50;
 
   if (filesDeleted == 0) {
-    renderer.drawCenteredText(UI_12_FONT_ID, y, "VERIFIED", true, EpdFontFamily::BOLD);
+    renderer.drawCenteredText(UI_12_FONT_ID, y, uiText("VERIFIED"), true, EpdFontFamily::BOLD);
     y += renderer.getLineHeight(UI_12_FONT_ID) + 12;
-    renderer.drawCenteredText(UI_10_FONT_ID, y, "0 files remain in /crossplay/");
+    renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("0 files remain in /crossplay/"));
   } else {
-    renderer.drawCenteredText(UI_12_FONT_ID, y, "WARNING", true, EpdFontFamily::BOLD);
+    renderer.drawCenteredText(UI_12_FONT_ID, y, uiText("WARNING"), true, EpdFontFamily::BOLD);
     y += renderer.getLineHeight(UI_12_FONT_ID) + 12;
 
     char buf[64];
     snprintf(buf, sizeof(buf), "%d file(s) remain in /crossplay/!", filesDeleted);
     renderer.drawCenteredText(UI_10_FONT_ID, y, buf);
     y += renderer.getLineHeight(UI_10_FONT_ID) + 8;
-    renderer.drawCenteredText(SMALL_FONT_ID, y, "Some files could not be deleted.");
+    renderer.drawCenteredText(SMALL_FONT_ID, y, uiText("Some files could not be deleted."));
   }
 
   // Bottom divider

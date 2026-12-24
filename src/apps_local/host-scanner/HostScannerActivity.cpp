@@ -7,6 +7,7 @@
 
 #include "../Shelf.h"
 #include "DevMode.h"
+#include "components/GermanText.h"
 #ifndef SIMULATOR
 #include <WiFiClient.h>
 #else
@@ -352,7 +353,7 @@ void HostScannerActivity::render(RenderLock&&) {
     y += 25;
 
     if (host.openPorts.empty()) {
-      renderer.drawText(UI_10_FONT_ID, leftPad, y, "None");
+      renderer.drawText(UI_10_FONT_ID, leftPad, y, uiText("None"));
     } else {
       for (uint16_t port : host.openPorts) {
         renderer.drawText(UI_10_FONT_ID, leftPad, y, std::to_string(port).c_str());

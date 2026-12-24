@@ -2,6 +2,7 @@
 
 #include "../Shelf.h"
 #include "DevMode.h"
+#include "components/GermanText.h"
 
 #ifndef SIMULATOR
 #include <WiFi.h>
@@ -347,8 +348,8 @@ void DeauthDetectorActivity::render(RenderLock&&) {
     GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "Deauth Detector");
 
     const int midY = (metrics.topPadding + metrics.headerHeight + pageHeight - metrics.buttonHintsHeight) / 2;
-    renderer.drawCenteredText(UI_10_FONT_ID, midY - 30, "WiFi deauth/disassoc frame detector.");
-    renderer.drawCenteredText(UI_10_FONT_ID, midY, "Tap Start to begin monitoring.");
+    renderer.drawCenteredText(UI_10_FONT_ID, midY - 30, uiText("WiFi deauth/disassoc frame detector."));
+    renderer.drawCenteredText(UI_10_FONT_ID, midY, uiText("Tap Start to begin monitoring."));
 
     const auto labels = mappedInput.mapLabels("Back", "Start", "", "");
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
@@ -361,12 +362,12 @@ void DeauthDetectorActivity::render(RenderLock&&) {
     GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "Deauth Detector");
 
     const int midY = (metrics.topPadding + metrics.headerHeight + pageHeight - metrics.buttonHintsHeight) / 2;
-    renderer.drawCenteredText(UI_12_FONT_ID, midY - 40, "SPIKE DETECTED", true, EpdFontFamily::BOLD);
+    renderer.drawCenteredText(UI_12_FONT_ID, midY - 40, uiText("SPIKE DETECTED"), true, EpdFontFamily::BOLD);
 
     char buf[48];
     snprintf(buf, sizeof(buf), "%lu deauths in last interval", static_cast<unsigned long>(spikeCount));
     renderer.drawCenteredText(UI_10_FONT_ID, midY + 10, buf);
-    renderer.drawCenteredText(SMALL_FONT_ID, midY + 50, "Press any button to continue");
+    renderer.drawCenteredText(SMALL_FONT_ID, midY + 50, uiText("Press any button to continue"));
 
     GUI.drawButtonHintsAlways(renderer, "Dismiss", "", "", "");
     renderer.displayBuffer();
@@ -409,7 +410,7 @@ void DeauthDetectorActivity::render(RenderLock&&) {
   y += 6;
 
   if (displayCount == 0) {
-    renderer.drawCenteredText(UI_10_FONT_ID, y + 20, "No deauth/disassoc frames captured yet.");
+    renderer.drawCenteredText(UI_10_FONT_ID, y + 20, uiText("No deauth/disassoc frames captured yet."));
   } else {
     // The ring buffer is stored newest-first relative to head:
     // index 0 in our logical list = most recent event

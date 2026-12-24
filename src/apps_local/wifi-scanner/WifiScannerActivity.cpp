@@ -12,6 +12,7 @@
 #include "FreeInkUICore.h"
 #include "MappedInputManager.h"
 #include "apps_local/Shelf.h"
+#include "components/GermanText.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 
@@ -669,9 +670,9 @@ void WifiScannerActivity::renderChannelTable() {
 
   renderer.drawText(SMALL_FONT_ID, colCh, y, "Ch", true);
   renderer.drawText(SMALL_FONT_ID, colAps, y, "APs", true);
-  renderer.drawText(SMALL_FONT_ID, colBest, y, "Best", true);
-  renderer.drawText(SMALL_FONT_ID, colAvg, y, "Avg", true);
-  renderer.drawText(SMALL_FONT_ID, colBar, y, "Interf", true);
+  renderer.drawText(SMALL_FONT_ID, colBest, y, uiText("Best"), true);
+  renderer.drawText(SMALL_FONT_ID, colAvg, y, uiText("Avg"), true);
+  renderer.drawText(SMALL_FONT_ID, colBar, y, uiText("Interf"), true);
   y += rowH + 2;
   renderer.drawLine(pad, y, pageWidth - pad, y, true);
   y += 4;
@@ -738,7 +739,7 @@ void WifiScannerActivity::render(RenderLock&&) {
                    Rect{0, static_cast<int16_t>(metrics.topPadding), static_cast<int16_t>(pageWidth),
                         static_cast<int16_t>(metrics.headerHeight)},
                    "WiFi Scanner");
-    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, "Scanning...");
+    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, uiText("Scanning..."));
     renderer.displayBuffer();
     return;
   }
@@ -773,12 +774,12 @@ void WifiScannerActivity::render(RenderLock&&) {
 
     char chStr[8];
     snprintf(chStr, sizeof(chStr), "%u", net.channel);
-    renderer.drawText(SMALL_FONT_ID, leftPad, y, "Channel", true);
+    renderer.drawText(SMALL_FONT_ID, leftPad, y, uiText("Channel"), true);
     y += 22;
     renderer.drawText(UI_10_FONT_ID, leftPad, y, chStr);
     y += lineH;
 
-    renderer.drawText(SMALL_FONT_ID, leftPad, y, "Encryption", true);
+    renderer.drawText(SMALL_FONT_ID, leftPad, y, uiText("Encryption"), true);
     y += 22;
     renderer.drawText(UI_10_FONT_ID, leftPad, y, encryptionString(net.encType));
 
@@ -816,7 +817,7 @@ void WifiScannerActivity::render(RenderLock&&) {
   const int contentHeight = pageHeight - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
 
   if (networks.empty()) {
-    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, "No networks found");
+    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, uiText("No networks found"));
   } else {
     GUI.drawList(
         renderer,

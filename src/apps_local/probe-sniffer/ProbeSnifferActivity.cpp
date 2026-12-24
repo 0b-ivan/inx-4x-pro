@@ -6,6 +6,7 @@
 
 #include "../Shelf.h"
 #include "DevMode.h"
+#include "components/GermanText.h"
 #ifndef SIMULATOR
 #include <WiFi.h>
 #include <esp_wifi.h>
@@ -341,14 +342,14 @@ void ProbeSnifferActivity::render(RenderLock&&) {
       renderer.drawText(UI_10_FONT_ID, leftPad, y, rssiStr);
       y += lineH;
 
-      renderer.drawText(SMALL_FONT_ID, leftPad, y, "Count", true, EpdFontFamily::BOLD);
+      renderer.drawText(SMALL_FONT_ID, leftPad, y, uiText("Count"), true, EpdFontFamily::BOLD);
       y += 22;
       char countStr[16];
       snprintf(countStr, sizeof(countStr), "%lu", static_cast<unsigned long>(entry.count));
       renderer.drawText(UI_10_FONT_ID, leftPad, y, countStr);
       y += lineH;
 
-      renderer.drawText(SMALL_FONT_ID, leftPad, y, "Last Seen", true, EpdFontFamily::BOLD);
+      renderer.drawText(SMALL_FONT_ID, leftPad, y, uiText("Last Seen"), true, EpdFontFamily::BOLD);
       y += 22;
       char lastSeenStr[20];
       unsigned long ageSec = (millis() - entry.lastSeen) / 1000UL;

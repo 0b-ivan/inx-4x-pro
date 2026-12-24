@@ -1,6 +1,7 @@
 #include "HttpClientActivity.h"
 
 #include "../Shelf.h"
+#include "components/GermanText.h"
 
 #ifndef SIMULATOR
 #include <HTTPClient.h>
@@ -277,7 +278,7 @@ void HttpClientActivity::render(RenderLock&&) {
 
   } else if (state == CONNECTING) {
     GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "HTTP Client");
-    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, "Connecting...");
+    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, uiText("Connecting..."));
 
   } else if (state == RESULT) {
     // Build subtitle: "200 — 342ms"

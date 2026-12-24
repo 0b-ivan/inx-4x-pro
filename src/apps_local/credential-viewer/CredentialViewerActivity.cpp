@@ -8,6 +8,7 @@
 
 #include "../Shelf.h"
 #include "MappedInputManager.h"
+#include "components/GermanText.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 
@@ -228,8 +229,8 @@ void CredentialViewerActivity::render(RenderLock&&) {
   switch (state) {
     case EMPTY_VIEW: {
       GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "Credentials");
-      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 - 20, "No captured credentials");
-      renderer.drawCenteredText(SMALL_FONT_ID, pageHeight / 2 + 20, "Use portal to capture");
+      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 - 20, uiText("No captured credentials"));
+      renderer.drawCenteredText(SMALL_FONT_ID, pageHeight / 2 + 20, uiText("Use portal to capture"));
       const auto labels = mappedInput.mapLabels("Back", "", "", "");
       GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
       break;
@@ -262,7 +263,7 @@ void CredentialViewerActivity::render(RenderLock&&) {
         int y = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing + 20;
         const int lineH = 45;
 
-        renderer.drawText(SMALL_FONT_ID, leftPad, y, "Timestamp", true, EpdFontFamily::BOLD);
+        renderer.drawText(SMALL_FONT_ID, leftPad, y, uiText("Timestamp"), true, EpdFontFamily::BOLD);
         y += 22;
         renderer.drawText(UI_10_FONT_ID, leftPad, y, cred.timestamp.c_str());
         y += lineH;
@@ -272,12 +273,12 @@ void CredentialViewerActivity::render(RenderLock&&) {
         renderer.drawText(UI_10_FONT_ID, leftPad, y, cred.ssid.c_str());
         y += lineH;
 
-        renderer.drawText(SMALL_FONT_ID, leftPad, y, "Username", true, EpdFontFamily::BOLD);
+        renderer.drawText(SMALL_FONT_ID, leftPad, y, uiText("Username"), true, EpdFontFamily::BOLD);
         y += 22;
         renderer.drawText(UI_10_FONT_ID, leftPad, y, cred.username.empty() ? "(empty)" : cred.username.c_str());
         y += lineH;
 
-        renderer.drawText(SMALL_FONT_ID, leftPad, y, "Password", true, EpdFontFamily::BOLD);
+        renderer.drawText(SMALL_FONT_ID, leftPad, y, uiText("Password"), true, EpdFontFamily::BOLD);
         y += 22;
         renderer.drawText(UI_10_FONT_ID, leftPad, y, cred.password.empty() ? "(empty)" : cred.password.c_str());
       }
@@ -289,7 +290,7 @@ void CredentialViewerActivity::render(RenderLock&&) {
 
     case CONFIRM_DELETE: {
       GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "Credentials");
-      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 - 10, "Delete all credentials?", true,
+      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 - 10, uiText("Delete all credentials?"), true,
                                 EpdFontFamily::BOLD);
       const auto labels = mappedInput.mapLabels("Cancel", "Delete", "", "");
       GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);

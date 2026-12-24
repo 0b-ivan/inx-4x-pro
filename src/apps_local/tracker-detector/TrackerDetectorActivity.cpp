@@ -2,6 +2,7 @@
 
 #include "../Shelf.h"
 #include "DevMode.h"
+#include "components/GermanText.h"
 
 #ifndef SIMULATOR
 #include <BLEAdvertisedDevice.h>
@@ -396,10 +397,10 @@ void TrackerDetectorActivity::renderIdle() const {
   const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
   const int centerY = contentTop + (pageHeight - contentTop - metrics.buttonHintsHeight) / 2;
 
-  renderer.drawCenteredText(UI_10_FONT_ID, centerY - 40, "Scans for nearby BLE trackers");
+  renderer.drawCenteredText(UI_10_FONT_ID, centerY - 40, uiText("Scans for nearby BLE trackers"));
   renderer.drawCenteredText(UI_10_FONT_ID, centerY - 10, "(AirTag, SmartTag, Tile, Google)");
-  renderer.drawCenteredText(UI_10_FONT_ID, centerY + 20, "and alerts if one follows you.");
-  renderer.drawCenteredText(SMALL_FONT_ID, centerY + 60, "Tap Start to begin monitoring.");
+  renderer.drawCenteredText(UI_10_FONT_ID, centerY + 20, uiText("and alerts if one follows you."));
+  renderer.drawCenteredText(SMALL_FONT_ID, centerY + 60, uiText("Tap Start to begin monitoring."));
 
   const auto labels = mappedInput.mapLabels("« Exit", "Start", "^", "v");
   GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
@@ -427,7 +428,7 @@ void TrackerDetectorActivity::renderMonitoring() const {
   const int contentHeight = pageHeight - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
 
   if (devices.empty()) {
-    renderer.drawCenteredText(UI_10_FONT_ID, contentTop + contentHeight / 2, "No trackers detected yet...");
+    renderer.drawCenteredText(UI_10_FONT_ID, contentTop + contentHeight / 2, uiText("No trackers detected yet..."));
   } else {
     GUI.drawList(
         renderer, Rect{0, contentTop, pageWidth, contentHeight}, static_cast<int>(devices.size()), selectorIndex,

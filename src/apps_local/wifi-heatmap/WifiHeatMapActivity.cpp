@@ -10,6 +10,7 @@
 #include "../radio/RadioManager.h"
 #include "DevMode.h"
 #include "MappedInputManager.h"
+#include "components/GermanText.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 
@@ -228,17 +229,17 @@ void WifiHeatMapActivity::render(RenderLock&&) {
     int y = contentTop + 20;
     if (headerWriteFailed) {
       // HEATMAP-003: surface the write error to the user
-      renderer.drawCenteredText(UI_10_FONT_ID, y, "Error: could not write to SD card", true);
+      renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("Error: could not write to SD card"), true);
       y += 24;
-      renderer.drawCenteredText(UI_10_FONT_ID, y, "Check card and try again", true);
+      renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("Check card and try again"), true);
       y += 40;
     } else {
-      renderer.drawCenteredText(UI_10_FONT_ID, y, "Walk around while logging RSSI", true);
+      renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("Walk around while logging RSSI"), true);
       y += 24;
-      renderer.drawCenteredText(UI_10_FONT_ID, y, "Data saved to SD card as CSV", true);
+      renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("Data saved to SD card as CSV"), true);
       y += 40;
     }
-    renderer.drawCenteredText(UI_10_FONT_ID, y, "Tap Start to begin", true);
+    renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("Tap Start to begin"), true);
 
     const auto labels = mappedInput.mapLabels("Back", "Start", "", "");
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
@@ -249,7 +250,7 @@ void WifiHeatMapActivity::render(RenderLock&&) {
     GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "Heat Map", subtitleBuf);
 
     if (currentCount == 0) {
-      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, "Scanning...", true);
+      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, uiText("Scanning..."), true);
     } else {
       GUI.drawList(
           renderer, Rect{0, contentTop, pageWidth, contentHeight}, currentCount, selectorIndex,
@@ -290,7 +291,7 @@ void WifiHeatMapActivity::render(RenderLock&&) {
 
     // HEATMAP-001: notify user when logging stopped due to the data point cap
     if (maxPointsReached) {
-      renderer.drawCenteredText(UI_10_FONT_ID, y, "Max samples reached", true);
+      renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("Max samples reached"), true);
       y += 24;
     }
 

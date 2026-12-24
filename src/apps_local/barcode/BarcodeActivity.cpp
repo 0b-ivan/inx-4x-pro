@@ -6,6 +6,7 @@
 #include "../../activities/util/KeyboardEntryActivity.h"
 #include "../Shelf.h"
 #include "MappedInputManager.h"
+#include "components/GermanText.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 
@@ -608,13 +609,14 @@ void BarcodeActivity::renderEan13() const {
 
   // Validate: must be exactly 13 digits
   if (inputText.size() != 13) {
-    renderer.drawCenteredText(UI_10_FONT_ID, (headerBottom + footerTop) / 2 - 20, "EAN-13 requires exactly 13 digits",
-                              true);
+    renderer.drawCenteredText(UI_10_FONT_ID, (headerBottom + footerTop) / 2 - 20,
+                              uiText("EAN-13 requires exactly 13 digits"), true);
     return;
   }
   for (char c : inputText) {
     if (c < '0' || c > '9') {
-      renderer.drawCenteredText(UI_10_FONT_ID, (headerBottom + footerTop) / 2 - 20, "EAN-13: digits only (0-9)", true);
+      renderer.drawCenteredText(UI_10_FONT_ID, (headerBottom + footerTop) / 2 - 20, uiText("EAN-13: digits only (0-9)"),
+                                true);
       return;
     }
   }

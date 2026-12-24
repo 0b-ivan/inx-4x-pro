@@ -10,6 +10,7 @@
 #include "../../components/UITheme.h"
 #include "../Shelf.h"
 #include "MappedInputManager.h"
+#include "components/GermanText.h"
 #include "fontIds.h"
 
 const char* MorseCodeActivity::morseTable[36] = {
@@ -263,7 +264,7 @@ void MorseCodeActivity::renderDecode() const {
   renderer.drawText(UI_10_FONT_ID, metrics.contentSidePadding, y, morseLabel.c_str());
   y += lineH + 15;
 
-  renderer.drawText(UI_12_FONT_ID, metrics.contentSidePadding, y, "Decoded:", true, EpdFontFamily::BOLD);
+  renderer.drawText(UI_12_FONT_ID, metrics.contentSidePadding, y, uiText("Decoded:"), true, EpdFontFamily::BOLD);
   y += lineH + 5;
 
   auto lines = renderer.wrappedText(UI_10_FONT_ID, decodedText.c_str(),

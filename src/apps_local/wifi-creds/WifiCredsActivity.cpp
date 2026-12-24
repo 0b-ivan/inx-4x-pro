@@ -6,6 +6,7 @@
 #include "../../activities/util/KeyboardEntryActivity.h"
 #include "../Shelf.h"
 #include "MappedInputManager.h"
+#include "components/GermanText.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "util/QrUtils.h"
@@ -116,7 +117,7 @@ void WifiCredsActivity::render(RenderLock&&) {
     renderer.drawCenteredText(UI_10_FONT_ID, y, ssidBuf);
     y += 30;
 
-    renderer.drawCenteredText(SMALL_FONT_ID, y, "Select auth type:");
+    renderer.drawCenteredText(SMALL_FONT_ID, y, uiText("Select auth type:"));
     y += metrics.verticalSpacing * 2;
 
     GUI.drawList(renderer, Rect{0, y, pageWidth, AUTH_COUNT * metrics.listRowHeight}, AUTH_COUNT, authType,

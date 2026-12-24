@@ -7,6 +7,7 @@
 #include "../radio/RadioManager.h"
 #include "DevMode.h"
 #include "MappedInputManager.h"
+#include "components/GermanText.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 
@@ -194,9 +195,9 @@ void ApHistoryLoggerActivity::render(RenderLock&&) {
   char buf[80];
 
   if (state == CONFIG) {
-    renderer.drawCenteredText(UI_10_FONT_ID, midY - 60, "Scan interval:");
+    renderer.drawCenteredText(UI_10_FONT_ID, midY - 60, uiText("Scan interval:"));
     renderer.drawCenteredText(UI_12_FONT_ID, midY - 20, INTERVAL_LABELS[intervalIndex], true, EpdFontFamily::BOLD);
-    renderer.drawCenteredText(SMALL_FONT_ID, midY + 20, "Logs to /crossplay/logs/ap_history.csv");
+    renderer.drawCenteredText(SMALL_FONT_ID, midY + 20, uiText("Logs to /crossplay/logs/ap_history.csv"));
     const auto labels = mappedInput.mapLabels("Back", "Start", "Prev", "Next");
     mappedInput.capsuleActsAs(2, MappedInputManager::Button::Left);
     mappedInput.capsuleActsAs(3, MappedInputManager::Button::Right);
@@ -232,7 +233,7 @@ void ApHistoryLoggerActivity::render(RenderLock&&) {
   } else {
     // STATS
     unsigned long dur = logStartMs > 0 ? (millis() - logStartMs) / 1000UL : 0;
-    renderer.drawCenteredText(UI_10_FONT_ID, midY - 80, "Session complete");
+    renderer.drawCenteredText(UI_10_FONT_ID, midY - 80, uiText("Session complete"));
 
     snprintf(buf, sizeof(buf), "Duration: %lus", dur);
     renderer.drawCenteredText(UI_10_FONT_ID, midY - 40, buf);

@@ -2,6 +2,7 @@
 
 #include "../Shelf.h"
 #include "DevMode.h"
+#include "components/GermanText.h"
 
 #ifndef SIMULATOR
 #include <BLEDevice.h>
@@ -687,8 +688,8 @@ void BleKeyboardActivity::render(RenderLock&&) {
     const int contentHeight = pageHeight - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
 
     if (scriptFiles.empty()) {
-      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 - 10, "No scripts found");
-      renderer.drawCenteredText(SMALL_FONT_ID, pageHeight / 2 + 15, "Place .txt files in /crossplay/ducky/");
+      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 - 10, uiText("No scripts found"));
+      renderer.drawCenteredText(SMALL_FONT_ID, pageHeight / 2 + 15, uiText("Place .txt files in /crossplay/ducky/"));
     } else {
       GUI.drawList(renderer, Rect{0, contentTop, pageWidth, contentHeight}, static_cast<int>(scriptFiles.size()),
                    selectedIndex, [this](int index) {
@@ -725,22 +726,22 @@ void BleKeyboardActivity::render(RenderLock&&) {
 
   } else if (state == ADVERTISING) {
     const int centerY = pageHeight / 2 - 20;
-    renderer.drawCenteredText(UI_12_FONT_ID, centerY - 15, "Advertising...", true, EpdFontFamily::BOLD);
-    renderer.drawCenteredText(UI_10_FONT_ID, centerY + 15, "Waiting for connection");
+    renderer.drawCenteredText(UI_12_FONT_ID, centerY - 15, uiText("Advertising..."), true, EpdFontFamily::BOLD);
+    renderer.drawCenteredText(UI_10_FONT_ID, centerY + 15, uiText("Waiting for connection"));
     renderer.drawCenteredText(SMALL_FONT_ID, centerY + 40, BLE_DEVICE_NAME);
     const auto labels = mappedInput.mapLabels("Cancel", "", "", "");
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
 
   } else if (state == PAIRED) {
     const int centerY = pageHeight / 2 - 20;
-    renderer.drawCenteredText(UI_12_FONT_ID, centerY - 15, "Connected!", true, EpdFontFamily::BOLD);
-    renderer.drawCenteredText(UI_10_FONT_ID, centerY + 15, "Tap Execute to run the script");
+    renderer.drawCenteredText(UI_12_FONT_ID, centerY - 15, uiText("Connected!"), true, EpdFontFamily::BOLD);
+    renderer.drawCenteredText(UI_10_FONT_ID, centerY + 15, uiText("Tap Execute to run the script"));
     const auto labels = mappedInput.mapLabels("Cancel", "Execute", "", "");
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
 
   } else if (state == EXECUTING) {
     const int centerY = pageHeight / 2 - 30;
-    renderer.drawCenteredText(UI_12_FONT_ID, centerY - 15, "Executing...", true, EpdFontFamily::BOLD);
+    renderer.drawCenteredText(UI_12_FONT_ID, centerY - 15, uiText("Executing..."), true, EpdFontFamily::BOLD);
     if (currentLine > 0 && currentLine <= static_cast<int>(scriptLines.size())) {
       std::string curLine = scriptLines[currentLine - 1];
       if (curLine.length() > 30) curLine = curLine.substr(0, 27) + "...";
@@ -754,7 +755,7 @@ void BleKeyboardActivity::render(RenderLock&&) {
 
   } else if (state == DONE) {
     const int centerY = pageHeight / 2 - 10;
-    renderer.drawCenteredText(UI_12_FONT_ID, centerY, "Done", true, EpdFontFamily::BOLD);
+    renderer.drawCenteredText(UI_12_FONT_ID, centerY, uiText("Done"), true, EpdFontFamily::BOLD);
     const auto labels = mappedInput.mapLabels("Back", "OK", "", "");
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
   }
