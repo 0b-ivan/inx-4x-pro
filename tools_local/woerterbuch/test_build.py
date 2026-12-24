@@ -95,6 +95,27 @@ class BuildTest(unittest.TestCase):
         self.assertIn("\n\nSWIFT\n", entries["SWIFT"])
         self.assertEqual(build.probe(["python", "docker", "dns", "Terraform"], entries, forms), ["Terraform"])
 
+    def test_abkuerzungen_aus_der_einleitung(self):
+        self.assertEqual(build.abbreviations("Secure Shell oder SSH bezeichnet ein Protokoll."), ["SSH"])
+        self.assertEqual(build.abbreviations("Das Domain Name System, deutsch Domain-Namen-System, (DNS) ist"), ["DNS"])
+        self.assertEqual(build.abbreviations("Eine Schnittstelle (englisch interface, kurz API) ist"), ["API"])
+        self.assertEqual(build.abbreviations("Transport Layer Security (TLS, deutsch X) ist"), ["TLS"])
+        self.assertEqual(build.clean_intro("Git [] ist. Python ([], []) auch."), "Git ist. Python auch.")
+        docs = [
+            {
+                "title": "Secure Shell",
+                "namespace": 0,
+                "opening_text": "Secure Shell oder SSH bezeichnet ein Netzwerkprotokoll.",
+                "popularity_score": 0.1,
+                "category": ["Netzwerkprotokoll"],
+            }
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "dump.json"
+            source.write_text("".join('{"index":{}}\n' + json.dumps(d) + "\n" for d in docs), encoding="utf-8")
+            entries, forms = build.read_cirrus(str(source))
+        self.assertEqual(build.probe(["ssh"], entries, forms), [])
+
     def test_kuerzen_am_satzende(self):
         self.assertEqual(build.shorten("Erster Satz. Zweiter Satz.", 20), "Erster Satz.")
 

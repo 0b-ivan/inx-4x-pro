@@ -143,13 +143,41 @@ def shorten(text: str, limit: int) -> str:
 
 # Kategorien, an denen ein Technikartikel erkannt wird.
 IT_CATEGORY = re.compile(
-    r"software|programmier|informatik|netzwerkprotokoll|rechnernetz|internet-protokoll|anwendungsprotokoll|"
+    r"software|programmier|informatik|netzwerkprotokoll|rechnernetz|internet-protokoll|anwendungsprotokoll|schnittstelle|internetstandard|"
     r"betriebssystem|datenbank|kryptologie|virtualisierung|linux|dateiformat|it-sicherheit|cloud",
     re.IGNORECASE,
 )
 TITLE_WITH_HINT = re.compile(r"\A(\S+) \([^()]*\)\Z")
 # „Apache Kafka“ steht im Text als „Kafka“.
 VENDOR_PREFIXES = ("Apache ", "HashiCorp ")
+
+
+# „DNS“, „SSH“, „API“ sind in der Wikipedia Begriffsklärungen statt Weiterleitungen.
+# Die Abkürzung steht dafür am Anfang des Artikels.
+ABBREVIATION = r"([A-Z][A-Z0-9]{1,7})(?![\w-])"
+ABBREVIATIONS = (
+    re.compile(r"\(" + ABBREVIATION + r"[\s;,)]"),
+    re.compile(r"[,;] " + ABBREVIATION + r"\)"),
+    re.compile(r"\b(?:kurz|oder|abgekürzt|Abk\.)[:,]? „?" + ABBREVIATION),
+)
+# Reste entfernter Aussprache: „[]“, „()“, „(deutsche Aussprache: )“.
+EMPTY_PRONUNCIATION = (
+    (re.compile(r"\s*\[[\s,;]*\]"), ""),
+    (re.compile(r"[,;]?\s*(?:(?:deutsche|englische) )?Aussprache:(?=\s*[,;)])"), ""),
+    (re.compile(r"\s*\([\s,;:]*\)"), ""),
+    (re.compile(r"\(\s*[,;]\s*"), "("),
+)
+
+
+def abbreviations(intro: str) -> list:
+    head = intro[:300]
+    return sorted({match for pattern in ABBREVIATIONS for match in pattern.findall(head)})
+
+
+def clean_intro(intro: str) -> str:
+    for pattern, replacement in EMPTY_PRONUNCIATION:
+        intro = pattern.sub(replacement, intro)
+    return intro
 
 
 def is_disambiguation(item: dict, intro: str) -> bool:
@@ -193,7 +221,7 @@ def read_cirrus(path: str, limit: int = WIKI_ARTICLES, it_limit: int = WIKI_IT_A
         for number, line in enumerate(handle):
             item = json.loads(line)
             title = item.get("title", "")
-            intro = (item.get("opening_text") or "").strip()
+            intro = clean_intro((item.get("opening_text") or "").strip())
             if item.get("namespace") != 0 or not intro or not usable_headword(title):
                 continue
             if is_disambiguation(item, intro):
@@ -208,6 +236,8 @@ def read_cirrus(path: str, limit: int = WIKI_ARTICLES, it_limit: int = WIKI_IT_A
             # Abkürzungen und kurze Namen zuerst („DNS“ vor Schreibvarianten).
             redirects.sort(key=lambda r: (not r.isupper(), len(r), r))
             redirects = redirects[:WIKI_REDIRECTS]
+            if is_it:
+                redirects += [a for a in abbreviations(intro) if a not in redirects and a != title]
             if not title_key(title) and not redirects:
                 continue
             record = (score, number, title, shorten(intro, WIKI_INTRO_CHARS), redirects, is_it)
