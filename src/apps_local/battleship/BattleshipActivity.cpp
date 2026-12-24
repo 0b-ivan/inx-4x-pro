@@ -272,7 +272,7 @@ void BattleshipActivity::drawPlaceRoster() const {
       renderer.drawRect(box.x, y, box.width, rowHeight - 2, toybox::kRule, true);
     }
     toybox::drawCapsCentered(renderer, toybox::kTileFontId, box.x + toybox::kGutter / 2, y, rowHeight - 2,
-                             bship::shipName(i), true);
+                             toybox::localizeShip(bship::shipName(i)), true);
 
     // The hull, at the length it really is. A row that only named the ship
     // would make you count squares on the grid to know which one you were
@@ -312,7 +312,7 @@ void BattleshipActivity::drawRoster(const Rect& box, const bool own) const {
     // it lands once per ship and never changes back.
     if (down) renderer.fillRect(box.x, y, box.width, rowHeight - 2, true);
     toybox::drawCapsCentered(renderer, toybox::kTileFontId, box.x + toybox::kGutter / 2, y, rowHeight - 2,
-                             bship::shipName(i), !down);
+                             toybox::localizeShip(bship::shipName(i)), !down);
   }
 }
 
