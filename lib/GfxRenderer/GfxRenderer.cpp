@@ -844,6 +844,7 @@ constexpr int SKETCH_CARD_WIDTH = 160;
 constexpr int SKETCH_CARD_HEIGHT = 44;
 constexpr int SKETCH_SHADOW = 5;
 constexpr int SKETCH_HATCH_GAP = 5;
+constexpr int SKETCH_CELL_MAX = 120;
 
 bool sketchable(const int width, const int height) { return width >= SKETCH_MIN_WIDTH && height >= SKETCH_MIN_HEIGHT; }
 
@@ -1070,6 +1071,13 @@ void GfxRenderer::drawPixelDither<Color::DarkGray>(const int x, const int y) con
 }
 
 void GfxRenderer::fillRectDither(const int x, const int y, const int width, const int height, Color color) const {
+  // Skizze: graue Spielfelder werden schraffiert. Größere Flächen bleiben Raster.
+  if (sketchStyle && color == Color::LightGray && sketchable(width, height) && width <= SKETCH_CELL_MAX &&
+      height <= SKETCH_CELL_MAX) {
+    fillRect(x, y, width, height, false);
+    sketchHatch(x, y, width, height, true);
+    return;
+  }
   switch (color) {
     case Color::Clear:
       break;
