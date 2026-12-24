@@ -138,6 +138,7 @@ class EpubReaderActivity final : public ReaderActivity {
   bool skipPages(int amount) override;
   bool isAtEndOfBook() const override;
   void onReturnFromEndOfBook() override;
+  void onReaderSettingsChanged() override;
 
   bool skipLoopDelay() override;
 

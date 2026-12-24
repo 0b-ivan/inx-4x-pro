@@ -1,44 +1,76 @@
 #pragma once
 
+#include <string>
+#include <vector>
+
 #include "activities/Activity.h"
 #include "components/UiAppHost.h"
 #include "util/ButtonNavigator.h"
 
-// Top-anchored frontlight overlay opened by a top-edge down-swipe. It drives
-// brightness and warmth live, and includes only a sun on/off control; Night
-// Mode deliberately lives in the reader menu instead.
+// Schnellmenü, das per Wisch von der Oberkante als Blatt aufgeht: Reiter Licht,
+// Lesen (nur mit
+// offenem Buch) und Gerät. Das Blatt ist in allen Reitern gleich hoch, weil der
+// Bildschirm darunter während der Anzeige nicht neu gezeichnet wird.
 class FrontlightPanelActivity final : public Activity, private UiAppHost {
+  enum class Tab : uint8_t { Light, Read, Device };
+
+  // Einstellungen, bei deren Änderung ein offenes Buch neu umbrechen muss.
+  struct ReaderLayout {
+    uint8_t fontPointSize, fontFamily, orientation, lineSpacing, paragraphAlignment, screenMargin;
+    uint8_t extraParagraphSpacing, hyphenation, embeddedStyle, focusReading, textAntiAliasing, imageRendering;
+    std::string sdFontFamily;
+    bool operator==(const ReaderLayout&) const = default;
+  };
+  static ReaderLayout currentLayout();
+
   ButtonNavigator buttonNavigator;
+  Tab tab = Tab::Light;
+  ReaderLayout layoutOnEnter{};
+  std::vector<uint8_t> fontSizes;
+  std::vector<std::string> dictionaries;
 
   uint8_t brightness = 60;
   uint8_t warmth = 50;
   bool lightOn = false;
-  // lightOn is seeded from the live hardware state (Frontlight.isOn()), which
-  // legitimately diverges from the saved SETTINGS.frontlightOn preference —
-  // e.g. after a wake with frontlightRestoreOnWake off, the light stays off
-  // live while the saved "was on" preference is deliberately kept (see
-  // main.cpp's restoreLightOn). brightness/warmth have no such divergence
-  // (always restored unconditionally on boot), so only lightOn needs a
-  // touched-by-the-user flag: onExit() must not persist a mirror that never
-  // reflected user intent in the first place.
+  // lightOn spiegelt die Hardware und darf vom gespeicherten
+  // SETTINGS.frontlightOn abweichen (Aufwachen ohne "Licht wiederherstellen").
+  // Gespeichert wird es deshalb nur, wenn es hier angefasst wurde.
   bool lightOnChanged = false;
+  bool settingsChanged = false;
   bool draggingSlider = false;
+  bool bookOpen = false;
   int panelBottom = 0;
 
   static void panelScreen(UiScreen& screen, void* user);
-  static void onBrightnessEvent(const freeink::ui::ActionEvent& event, void* user);
-  static void onWarmthEvent(const freeink::ui::ActionEvent& event, void* user);
-  static void onToggleEvent(const freeink::ui::ActionEvent& event, void* user);
-  static void onBrightnessStepEvent(const freeink::ui::ActionEvent& event, void* user);
-  static void onWarmthStepEvent(const freeink::ui::ActionEvent& event, void* user);
 
+  void onAction(const freeink::ui::ActionEvent& event);
   void buildPanelScreen(UiScreen& screen);
-  void addStepSlider(UiScreen& screen, const freeink::ui::Rect& row, uint8_t value, freeink::ui::ActionId sliderAction,
-                     freeink::ui::ActionId stepAction);
-  int computePanelBottom() const;
+  void buildLightTab(UiScreen& screen, int x, int width, bool compact);
+  void buildReadTab(UiScreen& screen, int x, int width);
+  void buildDeviceTab(UiScreen& screen, int x, int width);
+
+  void drawStatus(int x, int width) const;
+  void drawButton(UiScreen& screen, const freeink::ui::Rect& rect, const char* label, bool filled,
+                  freeink::ui::ActionId action, int16_t value);
+  void drawSlider(UiScreen& screen, int x, int y, int width, const char* label, uint8_t percent,
+                  freeink::ui::ActionId dragAction, freeink::ui::ActionId stepAction);
+  void drawRowLabel(const freeink::ui::Rect& row, const char* label, int reserved) const;
+  void drawValueRow(UiScreen& screen, const freeink::ui::Rect& row, const char* label, const char* value,
+                    freeink::ui::ActionId action, bool separator);
+  void drawStepRow(UiScreen& screen, const freeink::ui::Rect& row, const char* label, const char* value,
+                   freeink::ui::ActionId action, bool separator);
+  void drawToggleRow(UiScreen& screen, const freeink::ui::Rect& row, const char* label, bool on,
+                     freeink::ui::ActionId action, bool separator);
+
+  int sheetHeight() const;
+  void setLight(bool on);
   void adjustBrightness(int delta);
   void adjustWarmth(int delta);
-  void toggleLight();
+  void applyPreset(int index);
+  void stepFontSize(int delta);
+  void stepSleepTimeout(int delta);
+  void cycleDictionary();
+  const char* dictionaryLabel() const;
   void close();
 
  public:

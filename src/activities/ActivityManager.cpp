@@ -330,6 +330,17 @@ bool ActivityManager::isReaderActivity() const {
          (currentActivity && currentActivity->isReaderActivity());
 }
 
+void ActivityManager::notifyReaderSettingsChanged() {
+  for (const auto& activity : stackActivities) activity->onReaderSettingsChanged();
+  if (currentActivity) currentActivity->onReaderSettingsChanged();
+}
+
+bool ActivityManager::isBookOpen() const {
+  return std::any_of(stackActivities.begin(), stackActivities.end(),
+                     [](const auto& activity) { return activity->isBookActivity(); }) ||
+         (currentActivity && currentActivity->isBookActivity());
+}
+
 bool ActivityManager::handleForcedRefresh() { return currentActivity && currentActivity->handleForcedRefresh(); }
 
 bool ActivityManager::skipLoopDelay() const { return currentActivity && currentActivity->skipLoopDelay(); }

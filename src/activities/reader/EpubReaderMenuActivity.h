@@ -1,10 +1,12 @@
 #pragma once
+
 #include <Epub.h>
 #include <I18n.h>
 
 #include <string>
 #include <vector>
 
+#include "CrossPointSettings.h"
 #include "activities/UiListActivity.h"
 #include "components/OptionPopup.h"
 
@@ -36,6 +38,8 @@ class EpubReaderMenuActivity final : public UiListActivity {
 
   void render(RenderLock&&) override;
   bool handleHomeGesture() override;
+  // Sonst würde das Menü beim Schließen die alte Ausrichtung zurückschreiben.
+  void onReaderSettingsChanged() override { pendingOrientation = SETTINGS.orientation; }
 
  private:
   struct MenuItem {
