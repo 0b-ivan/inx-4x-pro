@@ -253,7 +253,6 @@ for folder in legacy_app_roots:
 for theme in (
     "BaseTheme.cpp",
     "lyra/LyraTheme.cpp",
-    "roundedraff/RoundedRaffTheme.cpp",
 ):
     code = (root / "src/components/themes" / theme).read_text()
     normal_hint = code.index("::drawButtonHints(")
