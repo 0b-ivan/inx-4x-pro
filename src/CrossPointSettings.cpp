@@ -175,6 +175,15 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc) {
     }
   }
 
+  // "sleepScreen" counted 0..10 and had modes that no longer exist.
+  if (doc["sleepImage"].isNull() && !doc["sleepScreen"].isNull()) {
+    static constexpr uint8_t FROM_LEGACY[] = {DARK,         LIGHT, CUSTOM, COVER, COVER,      BLANK,
+                                              QUICK_RESUME, DARK,  TAROT,  DARK,  TAROT_COVER};
+    const uint8_t legacy = doc["sleepScreen"] | (uint8_t)0;
+    sleepScreen = legacy < sizeof(FROM_LEGACY) ? FROM_LEGACY[legacy] : static_cast<uint8_t>(DARK);
+    needsResave = true;
+  }
+
   if (doc["sleepTimeoutMinutes"].isNull() && !doc["sleepTimeout"].isNull()) {
     const uint8_t legacyValue =
         clamp(doc["sleepTimeout"] | (uint8_t)SLEEP_10_MIN, SLEEP_TIMEOUT_COUNT, (uint8_t)SLEEP_10_MIN);
