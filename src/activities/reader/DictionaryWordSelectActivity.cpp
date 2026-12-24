@@ -15,6 +15,8 @@
 #include "CrossPointSettings.h"
 #include "components/UITheme.h"
 #include "util/DictForms.h"
+#include "util/DictTabs.h"
+#include "util/DictionaryRegistry.h"
 
 namespace {
 
@@ -239,38 +241,99 @@ void DictionaryWordSelectActivity::moveVertical(const int direction) {
   }
 }
 
-void DictionaryWordSelectActivity::performLookup() {
-  popup = Popup::Busy;
-  if (!dictOpenAttempted) {
-    dictOpenAttempted = true;
-    dictOpenOk = dict.open(SETTINGS.dictionaryName);
+// Opens `name` and builds its index if needed, so a lookup can follow.
+bool DictionaryWordSelectActivity::openDictionary(const std::string& name, Dictionary::IndexResult& indexResult,
+                                                  const bool showProgress) {
+  indexResult = Dictionary::IndexResult::Ok;
+  if (openName != name) {
+    openName.clear();
+    if (!dict.open(name.c_str())) return false;
+    openName = name;
     dict.setGerman(german);
-    // needsIndex() opens and validates the .qidx sidecar, so ask it once per
-    // open rather than once per word: the answer only changes when we build
-    // the sidecar ourselves, which is handled below.
-    dictNeedsIndex = dictOpenOk && dict.needsIndex();
   }
-  popupMsg = dictNeedsIndex ? StrId::STR_DICT_INDEXING : StrId::STR_DICT_LOOKING_UP;
+  if (!dict.needsIndex()) return true;
+  if (showProgress) {
+    popup = Popup::Busy;
+    popupMsg = StrId::STR_DICT_INDEXING;
+    requestUpdateAndWait();
+  }
+  return dict.buildIndex(&indexBuildYield, nullptr, &indexResult);
+}
+
+// Called by the sheet when another tab is tapped.
+bool DictionaryWordSelectActivity::loadTab(void* self, const int index, DictionaryDefinitionActivity::Content& out) {
+  auto* activity = static_cast<DictionaryWordSelectActivity*>(self);
+  // Ohne Treffer steht das angetippte Wort als Überschrift da.
+  const std::string tapped = Dictionary::cleanWord(activity->words[activity->selected].text);
+  Dictionary::IndexResult indexResult = Dictionary::IndexResult::Ok;
+  if (!activity->openDictionary(activity->dictionaries[index], indexResult, false)) {
+    out.headword = tapped;
+    out.definition = tr(STR_DICT_ERROR);
+    return false;
+  }
+  Dictionary::LookupResult result = Dictionary::LookupResult::NotFound;
+  if (!activity->lookUpSelected(out.definition, out.headword, result)) {
+    out.headword = tapped;
+    out.definition = result == Dictionary::LookupResult::NotFound    ? tr(STR_DICT_NOT_FOUND)
+                     : result == Dictionary::LookupResult::LowMemory ? tr(STR_DICT_LOW_MEMORY)
+                                                                     : tr(STR_DICT_READ_FAILED);
+    return false;
+  }
+  out.html = activity->dict.definitionsAreHtml();
+  return true;
+}
+
+void DictionaryWordSelectActivity::performLookup() {
+  if (dictionaries.empty()) {
+    std::vector<DictionaryEntry> found;
+    DictionaryRegistry::discover(found);
+    std::vector<std::string> installed;
+    installed.reserve(found.size());
+    for (const auto& entry : found) installed.push_back(entry.name);
+    dictionaries = DictTabs::order(SETTINGS.dictionaryName, installed);
+  }
+
+  popup = Popup::Busy;
+  popupMsg = StrId::STR_DICT_LOOKING_UP;
   requestUpdateAndWait();  // paint the page + busy popup before blocking on SD
 
-  bool ok = dictOpenOk;
+  // The selected dictionary decides what is reported on a failure; on a plain
+  // miss the other dictionaries get their turn.
+  bool ok = false;
+  bool found = false;
+  int active = 0;
   Dictionary::IndexResult indexResult = Dictionary::IndexResult::Ok;
-  if (ok && dictNeedsIndex) {
-    ok = dict.buildIndex(&indexBuildYield, nullptr, &indexResult);
-    dictNeedsIndex = !ok;  // a successful build leaves the sidecar fresh; a failed one retries
-  }
-
+  Dictionary::LookupResult result = Dictionary::LookupResult::NotFound;
   std::string definition;
   std::string headword;
-  Dictionary::LookupResult result = Dictionary::LookupResult::NotFound;
-  const bool found = ok && lookUpSelected(definition, headword, result);
+  for (size_t i = 0; i < dictionaries.size() && !found; i++) {
+    Dictionary::IndexResult tabIndex = Dictionary::IndexResult::Ok;
+    Dictionary::LookupResult tabResult = Dictionary::LookupResult::NotFound;
+    const bool opened = openDictionary(dictionaries[i], tabIndex, true);
+    found = opened && lookUpSelected(definition, headword, tabResult);
+    if (i == 0) {
+      ok = opened;
+      indexResult = tabIndex;
+      result = tabResult;
+      if (!found && (!opened || tabResult != Dictionary::LookupResult::NotFound)) break;
+    }
+    if (found) active = static_cast<int>(i);
+  }
 
   if (found) {
     popup = Popup::None;
+    DictionaryDefinitionActivity::Tabs tabs;
+    tabs.labels.reserve(dictionaries.size());
+    for (const auto& name : dictionaries) tabs.labels.push_back(DictTabs::label(name));
+    tabs.active = active;
+    tabs.load = &DictionaryWordSelectActivity::loadTab;
+    tabs.context = this;
     startActivityForResult(
         std::make_unique<DictionaryDefinitionActivity>(
-            renderer, mappedInput, std::move(headword), std::move(definition), dict.definitionsAreHtml(),
-            &DictionaryWordSelectActivity::drawBackground, this, sheetFor(words[selected])),
+            renderer, mappedInput,
+            DictionaryDefinitionActivity::Content{std::move(headword), std::move(definition),
+                                                  dict.definitionsAreHtml()},
+            std::move(tabs), &DictionaryWordSelectActivity::drawBackground, this, sheetFor(words[selected])),
         [this](const ActivityResult&) {
           if (direct) {
             finish();
