@@ -2,12 +2,14 @@
 
 #include <FontCacheManager.h>
 #include <GfxRenderer.h>
+#include <I18n.h>
 
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>
 
 #include "CrossPointSettings.h"
+#include "components/UITheme.h"
 #include "fontIds.h"
 #include "util/DictHtmlPages.h"
 #include "util/HtmlToPlainText.h"
@@ -23,6 +25,7 @@ constexpr int SIDE_PADDING = 20;
 constexpr int SHEET_PADDING = 8;
 constexpr int SHEET_RULE = 3;
 constexpr int HEADER_HEIGHT = 48;
+constexpr int TAB_HEIGHT = 44;
 
 // Styled-path ceiling: the laid-out Pages keep the whole definition resident
 // (TextBlock arenas ≈ text + ~7 bytes/word plus per-line objects), roughly
@@ -35,6 +38,17 @@ constexpr size_t MAX_STYLED_HTML_BYTES = 16 * 1024;
 
 void DictionaryDefinitionActivity::onEnter() {
   Activity::onEnter();
+  layout();
+  requestUpdate();
+}
+
+int DictionaryDefinitionActivity::headerHeight() const { return HEADER_HEIGHT + (hasTabs() ? TAB_HEIGHT : 0); }
+
+void DictionaryDefinitionActivity::layout() {
+  pages.clear();
+  lines.clear();
+  currentPage = 0;
+  totalPages = 1;
   // Normalize StarDict multi-type separators so the wrap loop and the
   // C-string font APIs below both see the whole definition.
   std::replace(definition.begin(), definition.end(), '\0', '\n');
@@ -42,11 +56,46 @@ void DictionaryDefinitionActivity::onEnter() {
     definition = htmlToPlainText(definition);
     wrapText();
   }
+}
+
+void DictionaryDefinitionActivity::showTab(const int index) {
+  if (index == tabs.active || !tabs.load) return;
+  {
+    // Das erste Nachschlagen in einem Wörterbuch baut erst den Index.
+    RenderLock lock(*this);
+    GUI.drawPopup(renderer, tr(STR_DICT_LOOKING_UP));
+  }
+  Content content;
+  const bool found = tabs.load(tabs.context, index, content);
+  {
+    RenderLock lock(*this);
+    tabs.active = index;
+    headword = std::move(content.headword);
+    definition = std::move(content.definition);
+    htmlDefinition = found && content.html;
+    layout();
+  }
   requestUpdate();
 }
 
+void DictionaryDefinitionActivity::drawTabs(const int top) const {
+  const int width = renderer.getScreenWidth() - 2 * SIDE_PADDING;
+  const int count = static_cast<int>(tabs.labels.size());
+  const int lineHeight = renderer.getLineHeight(UI_10_FONT_ID);
+  for (int i = 0; i < count; i++) {
+    const int x = SIDE_PADDING + i * width / count;
+    const int w = SIDE_PADDING + (i + 1) * width / count - x;
+    const bool active = i == tabs.active;
+    if (active) renderer.fillRect(x, top, w, TAB_HEIGHT - 8, true);
+    const char* label = tabs.labels[i].c_str();
+    const int textWidth = renderer.getTextWidth(UI_10_FONT_ID, label);
+    renderer.drawText(UI_10_FONT_ID, x + (w - textWidth) / 2, top + (TAB_HEIGHT - 8 - lineHeight) / 2, label, !active);
+  }
+  renderer.fillRect(SIDE_PADDING, top + TAB_HEIGHT - 8, width, 1, true);
+}
+
 DictionaryDefinitionActivity::BodyArea DictionaryDefinitionActivity::bodyArea() const {
-  return {renderer.getScreenWidth() - 2 * SIDE_PADDING, sheet.height - HEADER_HEIGHT - 2 * SHEET_PADDING};
+  return {renderer.getScreenWidth() - 2 * SIDE_PADDING, sheet.height - headerHeight() - 2 * SHEET_PADDING};
 }
 
 // Styled path: lay the HTML definition out through the EPUB chapter parser
@@ -213,6 +262,13 @@ void DictionaryDefinitionActivity::loop() {
       finish();
       return;
     }
+    const int tabTop = sheet.top + SHEET_PADDING + HEADER_HEIGHT;
+    if (hasTabs() && ty >= tabTop - 8 && ty < tabTop + TAB_HEIGHT) {
+      const int count = static_cast<int>(tabs.labels.size());
+      const int width = renderer.getScreenWidth() - 2 * SIDE_PADDING;
+      showTab(std::clamp((tx - SIDE_PADDING) * count / width, 0, count - 1));
+      return;
+    }
     turnPage(tx < renderer.getScreenWidth() / 3 ? -1 : 1);
     return;
   }
@@ -262,11 +318,13 @@ void DictionaryDefinitionActivity::render(RenderLock&&) {
     renderer.drawText(UI_10_FONT_ID, width - SIDE_PADDING - counterWidth, headerY, counter);
   }
 
+  if (hasTabs()) drawTabs(sheet.top + SHEET_PADDING + HEADER_HEIGHT);
+
   // Body: two-pass draw inside a prewarm scope (same pattern as the reader's
   // renderContents) so SD-card font glyphs load from SD in one batch instead
   // of one on-demand overflow read per character on every page turn.
   const int fontId = SETTINGS.getReaderFontId();
-  const int bodyStartY = sheet.top + SHEET_PADDING + HEADER_HEIGHT;
+  const int bodyStartY = sheet.top + SHEET_PADDING + headerHeight();
   auto* fcm = renderer.getFontCacheManager();
   auto scope = fcm->createPrewarmScope();
   drawBody(fontId, SIDE_PADDING, bodyStartY);  // scan pass: records codepoints only

@@ -18,19 +18,32 @@ class DictionaryDefinitionActivity final : public Activity {
  public:
   // Draws what stays visible around the sheet.
   using Background = void (*)(void*);
+  struct Content {
+    std::string headword;
+    std::string definition;
+    bool html = false;
+  };
+  // Reiter: je Wörterbuch einer. load() füllt `out` und gibt false zurück, wenn
+  // das Wörterbuch nichts liefert; `out.definition` nennt dann den Grund.
+  struct Tabs {
+    std::vector<std::string> labels;
+    int active = 0;
+    bool (*load)(void*, int, Content&) = nullptr;
+    void* context = nullptr;
+  };
   // Screen rows the sheet covers; it sits at the top or the bottom edge.
   struct Sheet {
     int top;
     int height;
   };
 
-  explicit DictionaryDefinitionActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, std::string headword,
-                                        std::string definition, bool htmlDefinition, Background background,
-                                        void* backgroundContext, Sheet sheet)
+  explicit DictionaryDefinitionActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, Content content,
+                                        Tabs tabs, Background background, void* backgroundContext, Sheet sheet)
       : Activity("DictionaryDefinition", renderer, mappedInput),
-        headword(std::move(headword)),
-        definition(std::move(definition)),
-        htmlDefinition(htmlDefinition),
+        headword(std::move(content.headword)),
+        definition(std::move(content.definition)),
+        htmlDefinition(content.html),
+        tabs(std::move(tabs)),
         background(background),
         backgroundContext(backgroundContext),
         sheet(sheet) {}
@@ -56,6 +69,11 @@ class DictionaryDefinitionActivity final : public Activity {
   };
 
   void turnPage(int delta);
+  void layout();
+  void showTab(int index);
+  bool hasTabs() const { return tabs.labels.size() > 1; }
+  int headerHeight() const;
+  void drawTabs(int top) const;
 
   BodyArea bodyArea() const;
   bool layoutHtmlPages();
@@ -63,11 +81,12 @@ class DictionaryDefinitionActivity final : public Activity {
   int measureSpan(int fontId, const char* text, size_t len) const;
   void drawBody(int fontId, int x, int startY) const;
 
-  const std::string headword;
-  // Not const: onEnter() normalizes embedded NULs (StarDict multi-type
+  std::string headword;
+  // layout() normalizes embedded NULs (StarDict multi-type
   // separators) to newlines so C-string APIs see the whole text.
   std::string definition;
-  const bool htmlDefinition;
+  bool htmlDefinition;
+  Tabs tabs;
   const Background background;
   void* const backgroundContext;
   const Sheet sheet;
