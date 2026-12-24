@@ -9,6 +9,7 @@
 
 #include <cstdio>
 
+#include "../../components/TouchChrome.h"
 #include "../../fontIds.h"
 #include "LocalI18n.h"
 #include "ToyboxFonts.h"
@@ -52,7 +53,7 @@ inline Faces toyboxFaces() { return Faces{}; }
 // screen may use: GfxRenderer itself holds a map with no cap, and this fork
 // already registers about fifteen.
 inline Faces serifBoardFaces() { return Faces{kSerifTileFontId, kUiFontId, kDisplayFontId}; }
-inline Faces serifMenuFaces() { return Faces{kSerifSmallFontId, kSerifTileFontId, kDisplayFontId}; }
+inline Faces serifMenuFaces() { return Faces{kButtonFontId, kUiFontId, kDisplayFontId}; }
 
 // For an app whose own surface is a page of prose. The body slot steps down to
 // the reading cut so a screenful is a screenful rather than a paragraph; the
@@ -113,6 +114,7 @@ class LocalizedTarget final : public fui::DrawTarget {
     if (bandBottom == 0 && isHeaderBand(rect, paint)) {
       bandBottom = static_cast<int16_t>(rect.y + rect.height);
       target.fill(rect, fui::Paint::solid(fui::Color::White));
+      drawBack(rect);
       return;
     }
     // Die dicke Linie unter der Leiste entfällt.
@@ -133,11 +135,16 @@ class LocalizedTarget final : public fui::DrawTarget {
   void triangle(const fui::Point a, const fui::Point b, const fui::Point c, const fui::Paint paint) override {
     target.triangle(a, b, c, a.y < bandBottom ? flipped(paint) : paint);
   }
-  void text(const fui::Rect rect, const char* text, const fui::TextStyle style) override {
+  void text(fui::Rect rect, const char* text, const fui::TextStyle style) override {
     // Der Textkasten darf unten über die Leiste ragen (Unterlängen).
     if (bandBottom == 0 || rect.y + rect.height / 2 >= bandBottom) {
       target.text(rect, localize(text), style);
       return;
+    }
+    // Platz für „‹“.
+    if (rect.x < kTitleLeft) {
+      rect.width = static_cast<int16_t>(rect.width - (kTitleLeft - rect.x));
+      rect.x = kTitleLeft;
     }
     fui::TextStyle inked = style;
     if (inked.color == fui::Color::White) {
@@ -167,6 +174,17 @@ class LocalizedTarget final : public fui::DrawTarget {
   int titleFont = kDisplayFontId;
 
  private:
+  static constexpr int16_t kTitleLeft = 44;
+
+  // „‹“ für zurück; die Eingabe wertet den Tipp darauf als Back.
+  void drawBack(const fui::Rect& band) {
+    const auto cy = static_cast<int16_t>(band.y + band.height / 2);
+    const auto black = fui::Paint::solid(fui::Color::Black);
+    target.line(fui::Point{28, static_cast<int16_t>(cy - 11)}, fui::Point{17, cy}, 3, black);
+    target.line(fui::Point{17, cy}, fui::Point{28, static_cast<int16_t>(cy + 11)}, 3, black);
+    touchchrome::headerBackShown = true;
+  }
+
   bool inBand(const fui::Rect& rect) const { return bandBottom > 0 && rect.y + rect.height <= bandBottom; }
 
   bool isHeaderBand(const fui::Rect& rect, const fui::Paint& paint) const {
@@ -195,9 +213,17 @@ class LocalizedTarget final : public fui::DrawTarget {
     size_t i = 0;
     bool start = true;
     for (; text[i] != '\0' && i + 1 < size; ++i) {
-      const char c = text[i];
-      out[i] = !start && c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
-      start = c == ' ' || c == '&' || c == '-';
+      const unsigned char c = static_cast<unsigned char>(text[i]);
+      unsigned char lower = c;
+      if (!start && c >= 'A' && c <= 'Z') lower = c + ('a' - 'A');
+      // Zweites Byte von À bis Þ in UTF-8 (ohne das Malzeichen ×).
+      const bool latin1 = i > 0 && static_cast<unsigned char>(text[i - 1]) == 0xC3;
+      if (latin1 && i > 1 && text[i - 2] != ' ' && text[i - 2] != '-' && c >= 0x80 && c <= 0x9E && c != 0x97) {
+        lower = c + 0x20;
+      }
+      out[i] = static_cast<char>(lower);
+      // Nach dem ersten Byte eines Umlauts beginnt kein neues Wort.
+      start = c == ' ' || c == '&' || c == '-' || (start && c == 0xC3);
     }
     out[i] = '\0';
   }

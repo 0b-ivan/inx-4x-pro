@@ -15,6 +15,7 @@
 #include "../../components/UITheme.h"
 #include "../../util/QrUtils.h"
 #include "../Shelf.h"
+#include "../ui/LocalI18n.h"
 #include "../ui/Toybox.h"
 #include "../ui/ToyboxFonts.h"
 #include "../ui/ToyboxMetrics.h"
@@ -200,17 +201,18 @@ void StudyActivity::applySyncFlowPreview(const char* state) {
   if (std::strcmp(state, "ladder") == 0) {
     m.stages[0] = studyui::SyncStageState::Done;
     m.stages[1] = studyui::SyncStageState::Done;
-    std::snprintf(m.facts[1], sizeof(m.facts[1]), "142 SENT");
+    std::snprintf(m.facts[1], sizeof(m.facts[1]), "%s", toybox::localize("142 SENT"));
     m.stages[2] = studyui::SyncStageState::Active;
-    std::snprintf(m.caption, sizeof(m.caption), "This first time can take a while. It keeps working if you leave.");
+    std::snprintf(m.caption, sizeof(m.caption), "%s",
+                  toybox::localize("This first time can take a while. It keeps working if you leave."));
     m.safety = studyui::SyncSafety::ReviewsSafe;
     m.leaveSafe = true;  // the preview must wear what the flow actually sets
     std::snprintf(m.facts[static_cast<int>(studyui::SyncStage::Build)], sizeof(m.facts[0]), "1m15s");
     previewFlowSet_ = true;
   } else if (std::strcmp(state, "success") == 0) {
     m.verdict = studyui::SyncVerdictKind::Success;
-    std::snprintf(m.title, sizeof(m.title), "SYNCED");
-    std::snprintf(m.body, sizeof(m.body), "This reader and your Anki are up to date.");
+    std::snprintf(m.title, sizeof(m.title), "%s", toybox::localize("SYNCED"));
+    std::snprintf(m.body, sizeof(m.body), "%s", toybox::localize("This reader and your Anki are up to date."));
     std::snprintf(m.factLines[0], sizeof(m.factLines[0]), "142 SENT, 3 HAD NO CARD IN ANKI");
     std::snprintf(m.factLines[1], sizeof(m.factLines[1]), "2 DECKS UPDATED");
     std::snprintf(m.factLines[2], sizeof(m.factLines[2]), "LAST SYNC 20:15");
@@ -220,9 +222,10 @@ void StudyActivity::applySyncFlowPreview(const char* state) {
   } else if (std::strcmp(state, "partway") == 0) {
     m.verdict = studyui::SyncVerdictKind::Neutral;
     for (int i = 0; i < 4; ++i) m.stages[i] = studyui::SyncStageState::Done;
-    std::snprintf(m.title, sizeof(m.title), "PART WAY");
+    std::snprintf(m.title, sizeof(m.title), "%s", toybox::localize("PART WAY"));
     std::snprintf(m.body, sizeof(m.body), "Mandarin: Vocabulary could not be built. Everything else is up to date.");
-    std::snprintf(m.whatNow, sizeof(m.whatNow), "Choose your decks again to drop it, or fix it in Anki.");
+    std::snprintf(m.whatNow, sizeof(m.whatNow), "%s",
+                  toybox::localize("Choose your decks again to drop it, or fix it in Anki."));
     std::snprintf(m.factLines[0], sizeof(m.factLines[0]), "142 SENT, 3 HAD NO CARD IN ANKI");
     m.factCount = 1;
     m.safety = studyui::SyncSafety::ReviewsSafePartialDecks;
@@ -231,9 +234,10 @@ void StudyActivity::applySyncFlowPreview(const char* state) {
     m.verdict = studyui::SyncVerdictKind::Error;
     for (int i = 0; i < 2; ++i) m.stages[i] = studyui::SyncStageState::Done;
     m.stages[2] = studyui::SyncStageState::Active;
-    std::snprintf(m.title, sizeof(m.title), "NOT SYNCED");
+    std::snprintf(m.title, sizeof(m.title), "%s", toybox::localize("NOT SYNCED"));
     std::snprintf(m.body, sizeof(m.body), "The sync service could not reach AnkiWeb. This is usually brief.");
-    std::snprintf(m.whatNow, sizeof(m.whatNow), "The service may be busy. Try again in a few minutes.");
+    std::snprintf(m.whatNow, sizeof(m.whatNow), "%s",
+                  toybox::localize("The service may be busy. Try again in a few minutes."));
     m.safety = studyui::SyncSafety::ReviewsSafe;
     previewFlowSet_ = true;
   }
@@ -750,7 +754,8 @@ void StudyActivity::grade(const study::Rating rating) {
   if (rating == study::Rating::Again) ++againThisSession_;
 
   LOG_INF("STUDY", "Graded %d: S %.2f -> %.2f, %s", static_cast<int>(rating), static_cast<double>(card_.stability),
-          static_cast<double>(outcome.card.stability), outcome.delayMinutes > 0 ? "back this session" : "scheduled");
+          static_cast<double>(outcome.card.stability),
+          outcome.delayMinutes > 0 ? toybox::localize("back this session") : "scheduled");
 
   // Still inside a step list: it comes back before the session ends.
   if (outcome.delayMinutes > 0 && learningCount_ < kMaxLearning) {
@@ -1180,9 +1185,10 @@ void StudyActivity::drawCard(const Rect& body) {
     if (memory.learned) {
       char interval[16];
       study::formatDelay(0, fsrs_.intervalDays(memory), interval, sizeof(interval));
-      std::snprintf(record, sizeof(record), "SEEN %u   LAPSED %u   NOW %s", card_.reps, card_.lapses, interval);
+      std::snprintf(record, sizeof(record), toybox::localize("SEEN %u   LAPSED %u   NOW %s"), card_.reps, card_.lapses,
+                    interval);
     } else {
-      std::snprintf(record, sizeof(record), "NEW CARD");
+      std::snprintf(record, sizeof(record), "%s", toybox::localize("NEW CARD"));
     }
     const int recordWidth = renderer.getTextWidth(kSmallFontId, record);
     const int recordY = body.y + body.height - renderer.getTextHeight(kSmallFontId) - toybox::kMargin;
@@ -1197,7 +1203,8 @@ void StudyActivity::drawCard(const Rect& body) {
 void StudyActivity::drawImage(const Rect& body) {
   const int width = renderer.getScreenWidth();
   if (!image_.valid() || !imageSource_) {
-    UITheme::drawCenteredWrappedText(renderer, body, kMeaningFontId, "No photograph on this card.", 4);
+    UITheme::drawCenteredWrappedText(renderer, body, kMeaningFontId, toybox::localize("No photograph on this card."),
+                                     4);
     return;
   }
 
@@ -1249,14 +1256,14 @@ void StudyActivity::drawFooter(const Rect& footer) {
       renderer.fillRect(split, inner, toybox::kHairline, innerHeight, true);
       const int undoWidth = renderer.getTextWidth(toybox::kUiFontId, "UNDO");
       toybox::drawCapsCentered(renderer, toybox::kUiFontId, (split - undoWidth) / 2, inner, innerHeight, "UNDO", true);
-      const int showWidth = renderer.getTextWidth(toybox::kUiFontId, "SHOW ANSWER");
+      const int showWidth = renderer.getTextWidth(toybox::kUiFontId, toybox::localize("SHOW ANSWER"));
       toybox::drawCapsCentered(renderer, toybox::kUiFontId, split + (width - split - showWidth) / 2, inner, innerHeight,
-                               "SHOW ANSWER", true);
+                               toybox::localize("SHOW ANSWER"), true);
       return;
     }
     toybox::drawCapsCentered(renderer, toybox::kUiFontId,
-                             (width - renderer.getTextWidth(toybox::kUiFontId, "SHOW ANSWER")) / 2, inner, innerHeight,
-                             "SHOW ANSWER", true);
+                             (width - renderer.getTextWidth(toybox::kUiFontId, toybox::localize("SHOW ANSWER"))) / 2,
+                             inner, innerHeight, toybox::localize("SHOW ANSWER"), true);
     return;
   }
 
@@ -1414,9 +1421,9 @@ void StudyActivity::buildDeckModel(studyui::DeckModel& out) const {
     }
     out.otherWaiting = otherWaiting_;
     if (!out.paired) {
-      std::snprintf(out.syncSubtitle, sizeof(out.syncSubtitle), "NOT PAIRED YET");
+      std::snprintf(out.syncSubtitle, sizeof(out.syncSubtitle), "%s", toybox::localize("NOT PAIRED YET"));
     } else if (unsent > 0) {
-      std::snprintf(out.syncSubtitle, sizeof(out.syncSubtitle), "%d TO SEND", unsent);
+      std::snprintf(out.syncSubtitle, sizeof(out.syncSubtitle), toybox::localize("%d TO SEND"), unsent);
     } else if (bridge.lastSyncAt > 0) {
       struct tm parts;
       const time_t at = static_cast<time_t>(bridge.lastSyncAt);
@@ -1427,15 +1434,16 @@ void StudyActivity::buildDeckModel(studyui::DeckModel& out) const {
       struct tm now;
       localtime_r(&nowT, &now);
       if (parts.tm_yday == now.tm_yday && parts.tm_year == now.tm_year) {
-        std::snprintf(out.syncSubtitle, sizeof(out.syncSubtitle), "LAST SYNC %02d:%02d", parts.tm_hour, parts.tm_min);
+        std::snprintf(out.syncSubtitle, sizeof(out.syncSubtitle), toybox::localize("LAST SYNC %02d:%02d"),
+                      parts.tm_hour, parts.tm_min);
       } else {
         static const char* kMonths[] = {"JAN", "FEB", "MAR", "APR", "MAY", "JUN",
                                         "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"};
-        std::snprintf(out.syncSubtitle, sizeof(out.syncSubtitle), "LAST SYNC %d %s", parts.tm_mday,
+        std::snprintf(out.syncSubtitle, sizeof(out.syncSubtitle), toybox::localize("LAST SYNC %d %s"), parts.tm_mday,
                       kMonths[parts.tm_mon % 12]);
       }
     } else {
-      std::snprintf(out.syncSubtitle, sizeof(out.syncSubtitle), "PAIRED");
+      std::snprintf(out.syncSubtitle, sizeof(out.syncSubtitle), "%s", toybox::localize("PAIRED"));
     }
   }
   out.name = deck_.meta().name;
@@ -1682,9 +1690,9 @@ void StudyActivity::render(RenderLock&&) {
     study::BridgeState pairedState;
     const bool paired = study::kSyncEnabled && study::loadBridgeState(pairedState);
     UITheme::drawCenteredWrappedText(renderer, Rect{0, bodyTop + 16, width, 56}, kReadingFontId,
-                                     !paired                  ? "Bring your Anki decks"
-                                     : pairedState.choseDecks ? "Get your decks back"
-                                                              : "Choose your decks",
+                                     !paired                  ? toybox::localize("Bring your Anki decks")
+                                     : pairedState.choseDecks ? toybox::localize("Get your decks back")
+                                                              : toybox::localize("Choose your decks"),
                                      1);
     const int16_t qrSide = 208;
     const int16_t qrTop = static_cast<int16_t>(bodyTop + 88);
@@ -1708,9 +1716,9 @@ void StudyActivity::render(RenderLock&&) {
     const int16_t bodyBoxTop = static_cast<int16_t>(paired ? qrTop + 8 : qrTop + qrSide + 82);
     UITheme::drawCenteredWrappedText(
         renderer, Rect{24, bodyBoxTop, width - 48, static_cast<int16_t>(paired ? 200 : 96)}, kMeaningFontId,
-        !paired                  ? "Scan it to add a deck from a computer."
-        : pairedState.choseDecks ? "Your decks are chosen but not on this card yet."
-                                 : "Your Anki account is connected. Pick the decks it keeps.",
+        !paired                  ? toybox::localize("Scan it to add a deck from a computer.")
+        : pairedState.choseDecks ? toybox::localize("Your decks are chosen but not on this card yet.")
+                                 : toybox::localize("Your Anki account is connected. Pick the decks it keeps."),
         paired ? 4 : 3);
 
     if (!study::kSyncEnabled) noDeckSyncH_ = 0;  // kein Knopf, auch nicht antippbar
@@ -1720,7 +1728,7 @@ void StudyActivity::render(RenderLock&&) {
       noDeckPickY_ = static_cast<int16_t>(noDeckSyncY_ - noDeckPickH_ - 12);
       renderer.drawRoundedRect(noDeckSyncX_, noDeckPickY_, noDeckSyncW_, noDeckPickH_, toybox::kHairline,
                                noDeckPickH_ / 2, true);
-      const char* pick = "CHOOSE OTHER DECKS";
+      const char* pick = toybox::localize("CHOOSE OTHER DECKS");
       const int pickWidth = renderer.getTextWidth(toybox::kUiFontId, pick);
       toybox::drawCapsCentered(renderer, toybox::kUiFontId, noDeckSyncX_ + (noDeckSyncW_ - pickWidth) / 2, noDeckPickY_,
                                noDeckPickH_, pick, true);
@@ -1728,7 +1736,9 @@ void StudyActivity::render(RenderLock&&) {
     if (study::kSyncEnabled) {
       renderer.drawRoundedRect(noDeckSyncX_, noDeckSyncY_, noDeckSyncW_, noDeckSyncH_, toybox::kHairline,
                                noDeckSyncH_ / 2, true);
-      const char* label = !paired ? "SYNC WITH ANKI" : pairedState.choseDecks ? "GET MY DECKS" : "CHOOSE DECKS";
+      const char* label = !paired                  ? toybox::localize("SYNC WITH ANKI")
+                          : pairedState.choseDecks ? toybox::localize("GET MY DECKS")
+                                                   : "CHOOSE DECKS";
       const int labelWidth = renderer.getTextWidth(toybox::kUiFontId, label);
       toybox::drawCapsCentered(renderer, toybox::kUiFontId, noDeckSyncX_ + (noDeckSyncW_ - labelWidth) / 2,
                                noDeckSyncY_, noDeckSyncH_, label, true);
@@ -1811,7 +1821,7 @@ void StudyActivity::onSyncWifi(const bool connected) {
   // so the panel is never blank while the radio settles.
   flow_ = studyui::SyncFlowModel{};
   flow_.stages[0] = studyui::SyncStageState::Active;
-  std::snprintf(flow_.caption, sizeof(flow_.caption), "Connecting to the bridge.");
+  std::snprintf(flow_.caption, sizeof(flow_.caption), "%s", toybox::localize("Connecting to the bridge."));
   view_ = View::SyncFlow;
   syncQueued_ = true;
   requestUpdate();
@@ -1851,8 +1861,9 @@ void StudyActivity::endSyncSession(const studyui::SyncVerdictKind kind, const st
   char waiting[64] = "";
   if (describeQueue && deckCount_ > 0) {
     std::snprintf(waiting, sizeof(waiting), "%s",
-                  (dueTotal_ + newTotal_ + otherWaiting_) > 0 ? "Your decks are in Study, ready to review."
-                                                              : "Your decks are in Study. Nothing is due right now.");
+                  (dueTotal_ + newTotal_ + otherWaiting_) > 0
+                      ? toybox::localize("Your decks are in Study, ready to review.")
+                      : toybox::localize("Your decks are in Study. Nothing is due right now."));
     whatNow = waiting;
   }
   flow_.verdict = kind;
@@ -1861,7 +1872,7 @@ void StudyActivity::endSyncSession(const studyui::SyncVerdictKind kind, const st
   // A transport blip can hand an empty message up; the verdict never shows a
   // blank body (brief, state table row 8).
   std::snprintf(flow_.body, sizeof(flow_.body), "%s",
-                body != nullptr && body[0] != '\0' ? body : "The sync service could not be reached.");
+                body != nullptr && body[0] != '\0' ? body : toybox::localize("The sync service could not be reached."));
   std::snprintf(flow_.whatNow, sizeof(flow_.whatNow), "%s", whatNow != nullptr ? whatNow : "");
   showFlow();
 }
@@ -1871,23 +1882,23 @@ bool StudyActivity::runDeckPicker() {
   // No flowStage() here: the picker opens AFTER a completed pass, and rewinding
   // the ladder to CONNECT erased three finished stages -- which reads as a
   // failed sync retrying itself.
-  std::snprintf(flow_.caption, sizeof(flow_.caption), "Reading your Anki decks.");
+  std::snprintf(flow_.caption, sizeof(flow_.caption), "%s", toybox::localize("Reading your Anki decks."));
   showFlow();
   if (!sync_.listDecks(bridge_, deckChoices_, message)) {
     if (sync_.unpaired) {
       bridge_ = study::BridgeState{};
       Storage.remove("/study/.bridge");
-      endSyncSession(studyui::SyncVerdictKind::Error, studyui::SyncSafety::NothingSent, "NOT PAIRED", message.c_str(),
-                     "Pair it again to keep syncing.");
+      endSyncSession(studyui::SyncVerdictKind::Error, studyui::SyncSafety::NothingSent, toybox::localize("NOT PAIRED"),
+                     message.c_str(), toybox::localize("Pair it again to keep syncing."));
       return false;
     }
-    endSyncSession(studyui::SyncVerdictKind::Error, studyui::SyncSafety::NothingSent, "NOT SYNCED", message.c_str(),
-                   "The service may be busy. Try again in a few minutes.");
+    endSyncSession(studyui::SyncVerdictKind::Error, studyui::SyncSafety::NothingSent, toybox::localize("NOT SYNCED"),
+                   message.c_str(), toybox::localize("The service may be busy. Try again in a few minutes."));
     return false;
   }
   if (deckChoices_.empty()) {
-    endSyncSession(studyui::SyncVerdictKind::Neutral, studyui::SyncSafety::NothingSent, "NO DECKS",
-                   "This Anki account has no decks yet. Add one in Anki, then sync.");
+    endSyncSession(studyui::SyncVerdictKind::Neutral, studyui::SyncSafety::NothingSent, toybox::localize("NO DECKS"),
+                   toybox::localize("This Anki account has no decks yet. Add one in Anki, then sync."));
     return false;
   }
 
@@ -1926,8 +1937,9 @@ bool StudyActivity::runDeckPicker() {
       // durable, so claiming nothing was sent is false in the reassuring
       // direction -- the one direction this line must never be wrong in.
       endSyncSession(studyui::SyncVerdictKind::Neutral, flow_.safety, "STOPPED",
-                     deckCount_ > 0 ? "Your decks are unchanged. Change them any time from DECKS FROM ANKI."
-                                    : "Nothing was changed. Choose your decks whenever you are ready.");
+                     deckCount_ > 0
+                         ? toybox::localize("Your decks are unchanged. Change them any time from DECKS FROM ANKI.")
+                         : toybox::localize("Nothing was changed. Choose your decks whenever you are ready."));
       return false;
     }
     int tapX = 0;
@@ -1965,10 +1977,10 @@ bool StudyActivity::runDeckPicker() {
     if (pickerRows_[i].chosen) chosen.push_back(deckChoices_[i].name);
   }
   LOG_INF("STUDYSYNC", "picker: chose %d deck(s)", static_cast<int>(chosen.size()));
-  flowStage(studyui::SyncStage::Connect, "Saving your choice.");
+  flowStage(studyui::SyncStage::Connect, toybox::localize("Saving your choice."));
   if (!sync_.chooseDecks(bridge_, chosen, message)) {
-    endSyncSession(studyui::SyncVerdictKind::Error, studyui::SyncSafety::NothingSent, "NOT SYNCED", message.c_str(),
-                   "The service may be busy. Try again in a few minutes.");
+    endSyncSession(studyui::SyncVerdictKind::Error, studyui::SyncSafety::NothingSent, toybox::localize("NOT SYNCED"),
+                   message.c_str(), toybox::localize("The service may be busy. Try again in a few minutes."));
     return false;
   }
   return true;
@@ -1978,10 +1990,10 @@ bool StudyActivity::runPairing() {
   std::string message;
   study::StudySync::PairStart pair;
   LOG_INF("STUDYSYNC", "flow: pairing");
-  flowStage(studyui::SyncStage::Connect, "Getting a pairing code.");
+  flowStage(studyui::SyncStage::Connect, toybox::localize("Getting a pairing code."));
   if (!sync_.pairStart(pair, message)) {
-    endSyncSession(studyui::SyncVerdictKind::Error, studyui::SyncSafety::NothingSent, "NOT PAIRED", message.c_str(),
-                   "Try again when you are ready.");
+    endSyncSession(studyui::SyncVerdictKind::Error, studyui::SyncSafety::NothingSent, toybox::localize("NOT PAIRED"),
+                   message.c_str(), toybox::localize("Try again when you are ready."));
     return false;
   }
   pairCode_ = pair.code;
@@ -1999,16 +2011,17 @@ bool StudyActivity::runPairing() {
     mappedInput.update();
     if (mappedInput.wasReleased(MappedInputManager::Button::Back) || mappedInput.wasHomeGesture()) {
       sync_.pairAbandon(pair.pollToken, "");
-      endSyncSession(studyui::SyncVerdictKind::Neutral, studyui::SyncSafety::NothingSent, "NOT PAIRED",
-                     "Pairing stopped. Nothing was stored.");
+      endSyncSession(studyui::SyncVerdictKind::Neutral, studyui::SyncSafety::NothingSent,
+                     toybox::localize("NOT PAIRED"), toybox::localize("Pairing stopped. Nothing was stored."));
       return false;
     }
     if (millis() - lastPoll >= 3000) {
       lastPoll = millis();
       const int result = sync_.pairPoll(pair.pollToken, username, token, message);
       if (result < 0) {
-        endSyncSession(studyui::SyncVerdictKind::Error, studyui::SyncSafety::NothingSent, "NOT PAIRED", message.c_str(),
-                       "Try again when you are ready.");
+        endSyncSession(studyui::SyncVerdictKind::Error, studyui::SyncSafety::NothingSent,
+                       toybox::localize("NOT PAIRED"), message.c_str(),
+                       toybox::localize("Try again when you are ready."));
         return false;
       }
       if (result == 1) break;
@@ -2034,8 +2047,8 @@ bool StudyActivity::runPairing() {
       // poll() already registered the token on the bridge; a declined
       // confirm revokes it, or a ghost device row outlives this screen.
       sync_.pairAbandon("", token);
-      endSyncSession(studyui::SyncVerdictKind::Neutral, studyui::SyncSafety::NothingSent, "NOT PAIRED",
-                     "Pairing cancelled. Nothing was stored.");
+      endSyncSession(studyui::SyncVerdictKind::Neutral, studyui::SyncSafety::NothingSent,
+                     toybox::localize("NOT PAIRED"), toybox::localize("Pairing cancelled. Nothing was stored."));
       return false;
     }
     if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
@@ -2056,8 +2069,8 @@ bool StudyActivity::runPairing() {
   bridge_.paired = true;
   if (!study::saveBridgeState(bridge_)) {
     sync_.pairAbandon("", token);
-    endSyncSession(studyui::SyncVerdictKind::Error, studyui::SyncSafety::NothingSent, "NOT PAIRED",
-                   "Could not save the pairing to the card.");
+    endSyncSession(studyui::SyncVerdictKind::Error, studyui::SyncSafety::NothingSent, toybox::localize("NOT PAIRED"),
+                   toybox::localize("Could not save the pairing to the card."));
     return false;
   }
   return true;
@@ -2175,9 +2188,9 @@ bool StudyActivity::applyManifests(const std::vector<study::DeckManifest>& manif
       const std::string parent = finalPath.substr(0, slash);
       if (!Storage.exists(parent.c_str())) Storage.mkdir(parent.c_str());
 
-      std::snprintf(flow_.caption, sizeof(flow_.caption), "Fetching %s.", deck.slug.c_str());
-      std::snprintf(flow_.facts[static_cast<int>(studyui::SyncStage::Download)], sizeof(flow_.facts[0]), "%d IN",
-                    fetched);
+      std::snprintf(flow_.caption, sizeof(flow_.caption), toybox::localize("Fetching %s."), deck.slug.c_str());
+      std::snprintf(flow_.facts[static_cast<int>(studyui::SyncStage::Download)], sizeof(flow_.facts[0]),
+                    toybox::localize("%d IN"), fetched);
       showFlow();
       const std::string part = finalPath + ".part";
       if (!sync_.downloadToPart(bridge_, deck, file, part, nullptr, message)) {
@@ -2189,7 +2202,7 @@ bool StudyActivity::applyManifests(const std::vector<study::DeckManifest>& manif
       mappedInput.update();
       if (mappedInput.wasReleased(MappedInputManager::Button::Back) || mappedInput.wasHomeGesture()) {
         for (const auto& r : renames) Storage.remove(r.first.c_str());
-        message = "Stopped. The decks on the card are unchanged; sync again to finish.";
+        message = toybox::localize("Stopped. The decks on the card are unchanged; sync again to finish.");
         return false;
       }
     }
@@ -2204,7 +2217,8 @@ bool StudyActivity::applyManifests(const std::vector<study::DeckManifest>& manif
   // The honest DOWNLOAD fact: on a routine sync every buildId matched and
   // nothing ran; the stage completes as "up to date", not as theatre.
   if (decksUpdated == 0) {
-    std::snprintf(flow_.facts[static_cast<int>(studyui::SyncStage::Download)], sizeof(flow_.facts[0]), "UP TO DATE");
+    std::snprintf(flow_.facts[static_cast<int>(studyui::SyncStage::Download)], sizeof(flow_.facts[0]), "%s",
+                  toybox::localize("UP TO DATE"));
   }
   return true;
 }
@@ -2282,12 +2296,13 @@ void StudyActivity::runSyncFlow() {
   // sync once (which mirrors), then ask, then sync again to build what was
   // chosen. runSyncPass() below is that pass, and it runs twice at most.
 
-  flowStage(studyui::SyncStage::Send, secondPass_ ? "Fetching the decks you chose." : "Packing this card's reviews.");
+  flowStage(studyui::SyncStage::Send, secondPass_ ? toybox::localize("Fetching the decks you chose.")
+                                                  : toybox::localize("Packing this card's reviews."));
   closeDeck();  // frees the fonts and file handles; TLS wants the heap
   std::vector<study::DeckPayload> payloads;
   if (!buildPayloads(payloads)) {
-    endSyncSession(studyui::SyncVerdictKind::Error, studyui::SyncSafety::NothingSent, "NOT SYNCED",
-                   "Could not read the card. Nothing was sent.");
+    endSyncSession(studyui::SyncVerdictKind::Error, studyui::SyncSafety::NothingSent, toybox::localize("NOT SYNCED"),
+                   toybox::localize("Could not read the card. Nothing was sent."));
     return;
   }
   // Count what will actually land: the tail carries undone reviews too, and
@@ -2304,18 +2319,20 @@ void StudyActivity::runSyncFlow() {
   std::string job;
   std::string message;
   std::vector<std::pair<std::string, uint32_t>> acks;
-  flowStage(studyui::SyncStage::Send, "Sending your reviews.");
+  flowStage(studyui::SyncStage::Send, toybox::localize("Sending your reviews."));
   if (!sync_.syncStart(bridge_, payloads, job, acks, message)) {
     if (sync_.unpaired) {
       // The token was revoked on the bridge. Clear it, or this refusal
       // repeats forever; the next SYNC walks through pairing again.
       bridge_ = study::BridgeState{};
       Storage.remove("/study/.bridge");
-      endSyncSession(studyui::SyncVerdictKind::Error, studyui::SyncSafety::NothingSent, "NOT PAIRED",
-                     "This reader was unpaired on the bridge.", "Pair it again to keep syncing.");
+      endSyncSession(studyui::SyncVerdictKind::Error, studyui::SyncSafety::NothingSent, toybox::localize("NOT PAIRED"),
+                     toybox::localize("This reader was unpaired on the bridge."),
+                     toybox::localize("Pair it again to keep syncing."));
       return;
     }
-    endSyncSession(studyui::SyncVerdictKind::Error, studyui::SyncSafety::NothingSent, "NOT SYNCED", message.c_str());
+    endSyncSession(studyui::SyncVerdictKind::Error, studyui::SyncSafety::NothingSent, toybox::localize("NOT SYNCED"),
+                   message.c_str());
     return;
   }
   payloads.clear();
@@ -2343,12 +2360,13 @@ void StudyActivity::runSyncFlow() {
   flow_.leaveSafe = true;
   if (reviewCount > 0) flow_.safety = studyui::SyncSafety::ReviewsSafe;
   if (reviewCount > 0) {
-    std::snprintf(flow_.facts[static_cast<int>(studyui::SyncStage::Send)], sizeof(flow_.facts[0]), "%d SENT",
-                  reviewCount);
+    std::snprintf(flow_.facts[static_cast<int>(studyui::SyncStage::Send)], sizeof(flow_.facts[0]),
+                  toybox::localize("%d SENT"), reviewCount);
   } else {
-    std::snprintf(flow_.facts[static_cast<int>(studyui::SyncStage::Send)], sizeof(flow_.facts[0]), "NONE NEW");
+    std::snprintf(flow_.facts[static_cast<int>(studyui::SyncStage::Send)], sizeof(flow_.facts[0]), "%s",
+                  toybox::localize("NONE NEW"));
   }
-  flowStage(studyui::SyncStage::Build, "Your decks are being built on the sync service.");
+  flowStage(studyui::SyncStage::Build, toybox::localize("Your decks are being built on the sync service."));
 
   const uint32_t started = millis();
   bool preparing = false;
@@ -2365,11 +2383,13 @@ void StudyActivity::runSyncFlow() {
       }
     }
     if (leave) {
-      endSyncSession(studyui::SyncVerdictKind::Neutral,
-                     reviewCount > 0 ? studyui::SyncSafety::ReviewsSafe : studyui::SyncSafety::None, "STOPPED",
-                     reviewCount > 0
-                         ? "Your reviews are safely sent. The sync keeps running; sync again for the updated decks."
-                         : "The sync keeps running. Sync again later to pick up the decks.");
+      endSyncSession(
+          studyui::SyncVerdictKind::Neutral,
+          reviewCount > 0 ? studyui::SyncSafety::ReviewsSafe : studyui::SyncSafety::None, "STOPPED",
+          reviewCount > 0
+              ? toybox::localize(
+                    "Your reviews are safely sent. The sync keeps running; sync again for the updated decks.")
+              : toybox::localize("The sync keeps running. Sync again later to pick up the decks."));
       return;
     }
     manifests.clear();
@@ -2377,13 +2397,13 @@ void StudyActivity::runSyncFlow() {
     const std::string status = sync_.syncStatus(bridge_, job, manifests, message);
     if (status == "done") break;
     if (status == "error" || status == "frozen") {
-      endSyncSession(studyui::SyncVerdictKind::Error, studyui::SyncSafety::ReviewsSafe, "NOT SYNCED", message.c_str(),
-                     "The service may be busy. Try again in a few minutes.");
+      endSyncSession(studyui::SyncVerdictKind::Error, studyui::SyncSafety::ReviewsSafe, toybox::localize("NOT SYNCED"),
+                     message.c_str(), toybox::localize("The service may be busy. Try again in a few minutes."));
       return;
     }
     if (status.empty() && ++transportBlips >= 5) {
-      endSyncSession(studyui::SyncVerdictKind::Error, studyui::SyncSafety::ReviewsSafe, "NOT SYNCED", message.c_str(),
-                     "The service may be busy. Try again in a few minutes.");
+      endSyncSession(studyui::SyncVerdictKind::Error, studyui::SyncSafety::ReviewsSafe, toybox::localize("NOT SYNCED"),
+                     message.c_str(), toybox::localize("The service may be busy. Try again in a few minutes."));
       return;
     }
     if (!status.empty()) transportBlips = 0;
@@ -2408,7 +2428,7 @@ void StudyActivity::runSyncFlow() {
       // hardware and the renderer's own "..." has no glyph in this cut. The
       // leave story is the safety footer's job anyway.
       std::snprintf(flow_.caption, sizeof(flow_.caption),
-                    "This first time can take a while. It keeps working if you leave.");
+                    toybox::localize("This first time can take a while. It keeps working if you leave."));
       showFlow();
     }
   }
@@ -2419,10 +2439,11 @@ void StudyActivity::runSyncFlow() {
   if (!applyManifests(manifests, message, decksUpdated)) {
     const studyui::SyncSafety safety =
         decksUpdated > 0 ? studyui::SyncSafety::ReviewsSafePartialDecks : studyui::SyncSafety::ReviewsSafe;
-    const bool stopped = message.rfind("Stopped.", 0) == 0;
+    const bool stopped = message.rfind(toybox::localize("Stopped."), 0) == 0;
     endSyncSession(stopped ? studyui::SyncVerdictKind::Neutral : studyui::SyncVerdictKind::Error, safety,
-                   stopped ? "STOPPED" : "NOT SYNCED", message.c_str(),
-                   stopped ? "Sync again to finish." : "The service may be busy. Try again in a few minutes.");
+                   stopped ? "STOPPED" : toybox::localize("NOT SYNCED"), message.c_str(),
+                   stopped ? toybox::localize("Sync again to finish.")
+                           : toybox::localize("The service may be busy. Try again in a few minutes."));
     return;
   }
   bridge_.lastSyncAt = static_cast<int64_t>(time(nullptr));
@@ -2438,26 +2459,28 @@ void StudyActivity::runSyncFlow() {
     const size_t failed = sync_.failedDecks.size();
     const bool others = decksUpdated > 0 || deckCount_ > static_cast<int>(failed);
     if (failed == 1) {
-      std::snprintf(detail, sizeof(detail), "%s could not be built.%s", sync_.failedDecks.front().c_str(),
-                    others ? " Everything else is up to date." : "");
+      std::snprintf(detail, sizeof(detail), toybox::localize("%s could not be built.%s"),
+                    sync_.failedDecks.front().c_str(),
+                    others ? toybox::localize(" Everything else is up to date.") : "");
     } else {
-      std::snprintf(detail, sizeof(detail), "%u decks could not be built, starting with %s.%s",
+      std::snprintf(detail, sizeof(detail), toybox::localize("%u decks could not be built, starting with %s.%s"),
                     static_cast<unsigned>(failed), sync_.failedDecks.front().c_str(),
-                    others ? " Everything else is up to date." : "");
+                    others ? toybox::localize(" Everything else is up to date.") : "");
     }
     // The dropped-review count belongs here most of all: a deck deleted on
     // the desktop fails to build AND leaves every review of it with no card
     // to land on, so this verdict is the one that hides the biggest loss.
     flow_.factCount = 0;
     if (sync_.reviewsMissing > 0) {
-      std::snprintf(flow_.factLines[flow_.factCount++], sizeof(flow_.factLines[0]), "%d SENT, %d HAD NO CARD IN ANKI",
-                    reviewCount, sync_.reviewsMissing);
+      std::snprintf(flow_.factLines[flow_.factCount++], sizeof(flow_.factLines[0]),
+                    toybox::localize("%d SENT, %d HAD NO CARD IN ANKI"), reviewCount, sync_.reviewsMissing);
     } else if (reviewCount > 0) {
-      std::snprintf(flow_.factLines[flow_.factCount++], sizeof(flow_.factLines[0]), "%d REVIEW%s SENT", reviewCount,
-                    reviewCount == 1 ? "" : "S");
+      std::snprintf(flow_.factLines[flow_.factCount++], sizeof(flow_.factLines[0]),
+                    toybox::localize("%d REVIEW%s SENT"), reviewCount, reviewCount == 1 ? "" : "S");
     }
-    endSyncSession(studyui::SyncVerdictKind::Neutral, studyui::SyncSafety::ReviewsSafePartialDecks, "PART WAY", detail,
-                   "Choose your decks again to drop it, or fix it in Anki.");
+    endSyncSession(studyui::SyncVerdictKind::Neutral, studyui::SyncSafety::ReviewsSafePartialDecks,
+                   toybox::localize("PART WAY"), detail,
+                   toybox::localize("Choose your decks again to drop it, or fix it in Anki."));
     return;
   }
 
@@ -2489,11 +2512,11 @@ void StudyActivity::runSyncFlow() {
     // three, and the line that needs fixing is this one. "40 SENT" beside a
     // silent drop of 3 is the claim that misleads.
     if (sync_.reviewsMissing > 0) {
-      std::snprintf(flow_.factLines[flow_.factCount++], sizeof(flow_.factLines[0]), "%d SENT, %d HAD NO CARD IN ANKI",
-                    reviewCount, sync_.reviewsMissing);
+      std::snprintf(flow_.factLines[flow_.factCount++], sizeof(flow_.factLines[0]),
+                    toybox::localize("%d SENT, %d HAD NO CARD IN ANKI"), reviewCount, sync_.reviewsMissing);
     } else {
-      std::snprintf(flow_.factLines[flow_.factCount++], sizeof(flow_.factLines[0]), "%d REVIEW%s SENT", reviewCount,
-                    reviewCount == 1 ? "" : "S");
+      std::snprintf(flow_.factLines[flow_.factCount++], sizeof(flow_.factLines[0]),
+                    toybox::localize("%d REVIEW%s SENT"), reviewCount, reviewCount == 1 ? "" : "S");
     }
   }
   if (decksUpdated > 0) {
@@ -2501,17 +2524,19 @@ void StudyActivity::runSyncFlow() {
     // and the reader fetches it back. Calling that UPDATED made every
     // review-only sync announce a change the user had not made.
     std::snprintf(flow_.factLines[flow_.factCount++], sizeof(flow_.factLines[0]),
-                  reviewCount > 0 ? "%d DECK%s REBUILT WITH YOUR ANSWERS" : "%d DECK%s UPDATED", decksUpdated,
-                  decksUpdated == 1 ? "" : "S");
+                  reviewCount > 0 ? toybox::localize("%d DECK%s REBUILT WITH YOUR ANSWERS")
+                                  : toybox::localize("%d DECK%s UPDATED"),
+                  decksUpdated, decksUpdated == 1 ? "" : "S");
   } else {
     std::snprintf(flow_.factLines[flow_.factCount++], sizeof(flow_.factLines[0]), "DECKS UP TO DATE");
   }
   struct tm local;
   const time_t now = time(nullptr);
   localtime_r(&now, &local);
-  std::snprintf(flow_.factLines[flow_.factCount++], sizeof(flow_.factLines[0]), "LAST SYNC %02d:%02d", local.tm_hour,
-                local.tm_min);
+  std::snprintf(flow_.factLines[flow_.factCount++], sizeof(flow_.factLines[0]), toybox::localize("LAST SYNC %02d:%02d"),
+                local.tm_hour, local.tm_min);
   endSyncSession(studyui::SyncVerdictKind::Success,
-                 reviewCount > 0 ? studyui::SyncSafety::ReviewsSafe : studyui::SyncSafety::None, "SYNCED",
-                 "This reader and your Anki are up to date.", nullptr, /*describeQueue=*/true);
+                 reviewCount > 0 ? studyui::SyncSafety::ReviewsSafe : studyui::SyncSafety::None,
+                 toybox::localize("SYNCED"), toybox::localize("This reader and your Anki are up to date."), nullptr,
+                 /*describeQueue=*/true);
 }

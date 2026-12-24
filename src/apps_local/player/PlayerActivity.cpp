@@ -10,6 +10,7 @@
 #include "../../activities/util/KeyboardEntryActivity.h"
 #include "../Shelf.h"
 #include "../leaderboard/RankSystem.h"
+#include "../ui/LocalI18n.h"
 #include "../ui/Toybox.h"
 #include "../ui/ToyboxFonts.h"
 #include "../ui/ToyboxTheme.h"
@@ -24,47 +25,47 @@ namespace {
 const char* authMessage(const player::AuthResult result) {
   switch (result) {
     case player::AuthResult::Success:
-      return "PLAYER SELECTED";
+      return toybox::localize("PLAYER SELECTED");
     case player::AuthResult::WrongPin:
-      return "WRONG PIN";
+      return toybox::localize("WRONG PIN");
     case player::AuthResult::Locked:
-      return "PIN LOCKED UNTIL RESTART";
+      return toybox::localize("PIN LOCKED UNTIL RESTART");
     case player::AuthResult::InvalidArgument:
-      return "PIN MUST BE 4 DIGITS";
+      return toybox::localize("PIN MUST BE 4 DIGITS");
     case player::AuthResult::PlayerNotFound:
-      return "PLAYER NOT FOUND";
+      return toybox::localize("PLAYER NOT FOUND");
     case player::AuthResult::CredentialMissing:
-      return "PLAYER HAS NO PIN";
+      return toybox::localize("PLAYER HAS NO PIN");
     case player::AuthResult::StorageError:
-      return "PLAYER STORAGE ERROR";
+      return toybox::localize("PLAYER STORAGE ERROR");
     case player::AuthResult::CryptoError:
-      return "PIN CHECK FAILED";
+      return toybox::localize("PIN CHECK FAILED");
   }
-  return "LOGIN FAILED";
+  return toybox::localize("LOGIN FAILED");
 }
 
 const char* registrationMessage(const player::PlayerServiceResult result) {
   switch (result) {
     case player::PlayerServiceResult::Ok:
-      return "PROFILE SAVED";
+      return toybox::localize("PROFILE SAVED");
     case player::PlayerServiceResult::GuestNotEligible:
-      return "PLAY ONE MATCH FIRST";
+      return toybox::localize("PLAY ONE MATCH FIRST");
     case player::PlayerServiceResult::NameTaken:
-      return "NAME ALREADY USED";
+      return toybox::localize("NAME ALREADY USED");
     case player::PlayerServiceResult::InvalidPin:
-      return "PIN MUST BE 4 DIGITS";
+      return toybox::localize("PIN MUST BE 4 DIGITS");
     case player::PlayerServiceResult::InvalidArgument:
-      return "INVALID PLAYER NAME";
+      return toybox::localize("INVALID PLAYER NAME");
     case player::PlayerServiceResult::RandomUnavailable:
-      return "RANDOM SOURCE FAILED";
+      return toybox::localize("RANDOM SOURCE FAILED");
     case player::PlayerServiceResult::PlayerNotFound:
-      return "PLAYER NOT FOUND";
+      return toybox::localize("PLAYER NOT FOUND");
     case player::PlayerServiceResult::CryptoError:
-      return "PIN SETUP FAILED";
+      return toybox::localize("PIN SETUP FAILED");
     case player::PlayerServiceResult::StorageError:
-      return "PLAYER STORAGE ERROR";
+      return toybox::localize("PLAYER STORAGE ERROR");
   }
-  return "REGISTRATION FAILED";
+  return toybox::localize("REGISTRATION FAILED");
 }
 
 bool copyTrimmedName(const std::string& input, char* output, const size_t capacity) {
@@ -98,7 +99,7 @@ void PlayerActivity::refreshPlayers() {
   size_t count = 0;
   const player::StoreResult result = player::runtime().listPlayers(players_.data(), players_.size(), count);
   if (result != player::StoreResult::Ok) {
-    setMessage("PLAYER LIST FAILED");
+    setMessage(toybox::localize("PLAYER LIST FAILED"));
     return;
   }
 
@@ -112,14 +113,14 @@ void PlayerActivity::refreshPlayers() {
 bool PlayerActivity::refreshProfile() {
   profileStatsCount_ = 0;
   if (!player::runtime().ready()) {
-    setMessage("PLAYER STORAGE UNAVAILABLE");
+    setMessage(toybox::localize("PLAYER STORAGE UNAVAILABLE"));
     return false;
   }
 
   const player::StoreResult result =
       player::runtime().currentStats(profileStats_.data(), profileStats_.size(), profileStatsCount_);
   if (result != player::StoreResult::Ok) {
-    setMessage("PROFILE STATS FAILED");
+    setMessage(toybox::localize("PROFILE STATS FAILED"));
     return false;
   }
   return true;
@@ -138,9 +139,9 @@ void PlayerActivity::onEnter() {
   Activity::onEnter();
   toybox::ensureFonts(renderer);
   if (!player::runtime().begin()) {
-    setMessage("PLAYER RUNTIME COULD NOT START");
+    setMessage(toybox::localize("PLAYER RUNTIME COULD NOT START"));
   } else if (!player::runtime().persistenceReady()) {
-    setMessage("STORAGE OFFLINE - GUEST ONLY");
+    setMessage(toybox::localize("STORAGE OFFLINE - GUEST ONLY"));
   }
   refreshPlayers();
   requestUpdate();
@@ -150,10 +151,10 @@ void PlayerActivity::startLogin(const size_t index) {
   if (!player::runtime().ready() || index >= playerCount_) return;
   pendingLoginId_ = players_[index].id;
 
-  auto keyboard = makeUniqueNoThrow<KeyboardEntryActivity>(renderer, mappedInput, "ENTER 4-DIGIT PIN", "", 4,
-                                                            InputType::Password);
+  auto keyboard = makeUniqueNoThrow<KeyboardEntryActivity>(renderer, mappedInput, toybox::localize("ENTER 4-DIGIT PIN"),
+                                                           "", 4, InputType::Password);
   if (!keyboard) {
-    setMessage("NOT ENOUGH MEMORY");
+    setMessage(toybox::localize("NOT ENOUGH MEMORY"));
     requestUpdate();
     return;
   }
@@ -173,15 +174,15 @@ void PlayerActivity::startLogin(const size_t index) {
 void PlayerActivity::startRegistrationName() {
   if (!player::runtime().ready() || !player::runtime().guest().active()) return;
   if (player::runtime().guest().completedMatches == 0) {
-    setMessage("PLAY ONE MATCH FIRST");
+    setMessage(toybox::localize("PLAY ONE MATCH FIRST"));
     requestUpdate();
     return;
   }
 
-  auto keyboard = makeUniqueNoThrow<KeyboardEntryActivity>(renderer, mappedInput, "CHOOSE PLAYER NAME", "",
-                                                            player::kMaxPlayerNameLength, InputType::Text);
+  auto keyboard = makeUniqueNoThrow<KeyboardEntryActivity>(
+      renderer, mappedInput, toybox::localize("CHOOSE PLAYER NAME"), "", player::kMaxPlayerNameLength, InputType::Text);
   if (!keyboard) {
-    setMessage("NOT ENOUGH MEMORY");
+    setMessage(toybox::localize("NOT ENOUGH MEMORY"));
     requestUpdate();
     return;
   }
@@ -191,7 +192,7 @@ void PlayerActivity::startRegistrationName() {
     const auto* keyboardResult = std::get_if<KeyboardResult>(&result.data);
     if (keyboardResult == nullptr) return;
     if (!copyTrimmedName(keyboardResult->text, pendingName_.data(), pendingName_.size())) {
-      setMessage("PLAYER NAME REQUIRED");
+      setMessage(toybox::localize("PLAYER NAME REQUIRED"));
       requestUpdate();
       return;
     }
@@ -200,10 +201,10 @@ void PlayerActivity::startRegistrationName() {
 }
 
 void PlayerActivity::startRegistrationPin() {
-  auto keyboard = makeUniqueNoThrow<KeyboardEntryActivity>(renderer, mappedInput, "SET 4-DIGIT PIN", "", 4,
-                                                            InputType::Password);
+  auto keyboard = makeUniqueNoThrow<KeyboardEntryActivity>(renderer, mappedInput, toybox::localize("SET 4-DIGIT PIN"),
+                                                           "", 4, InputType::Password);
   if (!keyboard) {
-    setMessage("NOT ENOUGH MEMORY");
+    setMessage(toybox::localize("NOT ENOUGH MEMORY"));
     requestUpdate();
     return;
   }
@@ -259,8 +260,7 @@ void PlayerActivity::loop() {
       requestUpdate();
       return;
     }
-    if (event.action == playerui::ActionStepSlot && player::runtime().ready() &&
-        player::runtime().guest().active()) {
+    if (event.action == playerui::ActionStepSlot && player::runtime().ready() && player::runtime().guest().active()) {
       auto& guest = player::runtime().guest();
       guest.callsign = player::nextWord(guest.callsign, event.value);
       requestUpdate();
@@ -276,7 +276,8 @@ void PlayerActivity::loop() {
   }
   if (event.action == playerhubui::ActionUseGuest) {
     const player::PlayerServiceResult result = player::runtime().useGuest();
-    setMessage(result == player::PlayerServiceResult::Ok ? "GUEST SELECTED" : "GUEST UNAVAILABLE");
+    setMessage(result == player::PlayerServiceResult::Ok ? toybox::localize("GUEST SELECTED")
+                                                         : toybox::localize("GUEST UNAVAILABLE"));
     requestUpdate();
     return;
   }
@@ -318,7 +319,7 @@ void PlayerActivity::render(RenderLock&&) {
     char callsign[player::kMaxNameLength + 1]{};
     const player::Player* active = player::runtime().activePlayer();
     const bool guest = active == nullptr;
-    const char* currentName = guest ? "GUEST" : active->name;
+    const char* currentName = guest ? toybox::localize("GUEST") : active->name;
     if (guest && player::runtime().guest().active()) {
       player::compose(callsign, sizeof(callsign), player::runtime().guest().callsign);
     } else if (active != nullptr) {
@@ -364,12 +365,12 @@ void PlayerActivity::render(RenderLock&&) {
     const bool guestAvailable = player::runtime().ready() && player::runtime().guest().active();
     const bool guestSelected = active == nullptr;
 
-    const char* currentName = "PLAYER ERROR";
+    const char* currentName = toybox::localize("PLAYER ERROR");
     if (active != nullptr) {
       currentName = active->name;
       player::compose(callsign, sizeof(callsign), active->callsign);
     } else if (guestAvailable) {
-      currentName = "GUEST";
+      currentName = toybox::localize("GUEST");
       player::compose(callsign, sizeof(callsign), player::runtime().guest().callsign);
     }
 
@@ -384,8 +385,8 @@ void PlayerActivity::render(RenderLock&&) {
     model.guestSelected = guestSelected;
     model.profileAvailable = active != nullptr || guestAvailable;
     model.guestCompletedMatches = guestAvailable ? player::runtime().guest().completedMatches : 0;
-    model.canRegisterGuest = player::runtime().persistenceReady() && guestAvailable && guestSelected &&
-                             model.guestCompletedMatches > 0;
+    model.canRegisterGuest =
+        player::runtime().persistenceReady() && guestAvailable && guestSelected && model.guestCompletedMatches > 0;
     playerhubui::buildPlayerHub(screen, model);
   }
 

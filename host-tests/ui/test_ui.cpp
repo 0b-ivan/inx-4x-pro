@@ -4548,16 +4548,16 @@ void testInkCentredPutsTheInkInTheMiddleOfAnyBox() {
 // needed correcting.
 void testAShortBoxIsWhatMakesTheCorrectionNecessary() {
   const toybox::CutMetrics& cut = toybox::kDisplayCut;
-  // A 50px box under a 63px line box: the clamp pins the offset at zero, so the
+  // A 40px box under a 55px line box: the clamp pins the offset at zero, so the
   // ink lands `ascender - inkHeight` down and its foot leaves the box. That is
   // exactly what a Knucklebones total used to do.
-  const fui::Rect tight = fui::makeRect(0, 0, 100, 50);
+  const fui::Rect tight = fui::makeRect(0, 0, 100, 40);
   CHECK(inkTopIn(tight, cut) == cut.ascender - cut.inkHeight);
   CHECK(inkTopIn(tight, cut) + cut.inkHeight > tight.height);
   CHECK(inkTopIn(toybox::inkCentred(tight, cut), cut) + cut.inkHeight <= tight.height);
   // And the error grows as the box shrinks, which is why it reads as an
   // intermittent font problem rather than as a rule.
-  const fui::Rect tighter = fui::makeRect(0, 0, 100, 44);
+  const fui::Rect tighter = fui::makeRect(0, 0, 100, 36);
   const int offBy = [&](const fui::Rect& box) { return inkTopIn(box, cut) - (box.height - cut.inkHeight) / 2; }(tight);
   const int offByMore = [&](const fui::Rect& box) {
     return inkTopIn(box, cut) - (box.height - cut.inkHeight) / 2;

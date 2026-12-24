@@ -13,6 +13,7 @@
 #include "../../activities/network/WifiSelectionActivity.h"
 #include "../../network/HttpDownloader.h"
 #include "../Shelf.h"
+#include "../ui/LocalI18n.h"
 #include "../ui/Toybox.h"
 #include "../ui/ToyboxTheme.h"
 #include "DevMode.h"
@@ -307,7 +308,7 @@ void XkcdActivity::fillListRows() {
     // The read mark goes in the value slot, not a subtitle: a row's title band
     // is one line tall the moment it has a subtitle, so a wrapping label would
     // be drawn straight through it.
-    snprintf(rowValues_[rowCount_], sizeof(rowValues_[0]), "%s", isRead(c.num) ? "READ" : "");
+    snprintf(rowValues_[rowCount_], sizeof(rowValues_[0]), "%s", isRead(c.num) ? toybox::localize("READ") : "");
 
     rowItems_[rowCount_] = fui::ListItem{};
     rowItems_[rowCount_].label = rowLabels_[rowCount_];
@@ -351,8 +352,8 @@ void XkcdActivity::goToTyped() {
     // GO is dimmed in this state, so arriving here means the index moved under
     // us. Say which number rather than failing silently.
     char why[64];
-    snprintf(why, sizeof(why), "#%d is not in the pack on this card.", n);
-    showNotice("NOT HERE", why);
+    snprintf(why, sizeof(why), toybox::localize("#%d is not in the pack on this card."), n);
+    showNotice(toybox::localize("NOT HERE"), why);
     return;
   }
   openComicAt(pos);
@@ -360,7 +361,7 @@ void XkcdActivity::goToTyped() {
 
 void XkcdActivity::openComicAt(const int position) {
   if (!loadComic(position)) {
-    showNotice("MISSING", "That comic is not in the pack on this card.");
+    showNotice(toybox::localize("MISSING"), toybox::localize("That comic is not in the pack on this card."));
     return;
   }
   view_ = View::Reader;
@@ -641,7 +642,7 @@ void XkcdActivity::handleAction(const fui::ActionId action, const int16_t value)
     case xkcdui::ActionDownloadPack:
       // WiFi is already up: this action only exists on the notice that the
       // update flow shows after its own WiFi step found no pack.
-      showNotice("DOWNLOADING", "The archive is on its way.");
+      showNotice("DOWNLOADING", toybox::localize("The archive is on its way."));
       downloadQueued_ = true;
       requestUpdate();
       break;
@@ -757,7 +758,7 @@ void XkcdActivity::onWifiChosen(const bool connected) {
   }
   // Paint the busy screen now; the fetch happens one loop pass later, so the
   // panel is never blank while the radio works.
-  showNotice("UPDATING", "Asking xkcd.com what is new.");
+  showNotice(toybox::localize("UPDATING"), toybox::localize("Asking xkcd.com what is new."));
   view_ = View::Updating;
   updateQueued_ = true;
   requestUpdate();
@@ -779,14 +780,14 @@ void XkcdActivity::runPackDownload() {
     const char* file;   // asset name and final basename
     const char* label;  // what the progress line calls it
   };
-  constexpr Part kParts[] = {
-      {"index.dat", "the index"},
-      {"text.dat", "the text"},
-      {"images.dat", "the comics"},
+  const Part kParts[] = {
+      {"index.dat", toybox::localize("the index")},
+      {"text.dat", toybox::localize("the text")},
+      {"images.dat", toybox::localize("the comics")},
   };
 
   if (!Storage.mkdir(kDir)) {
-    showNotice("NO ROOM", "Could not create /xkcd on the card. Is the card in, and writable?");
+    showNotice("NO ROOM", toybox::localize("Could not create /xkcd on the card. Is the card in, and writable?"));
     return;
   }
 
@@ -805,11 +806,11 @@ void XkcdActivity::runPackDownload() {
       if (got - lastPainted >= 8u * 1024u * 1024u || (total > 0 && got == total)) {
         lastPainted = got;
         if (total > 0) {
-          snprintf(noticeBody_, sizeof(noticeBody_), "Fetching %s: %u of %u MB. Back stops it.", part.label,
-                   static_cast<unsigned>(got >> 20), static_cast<unsigned>(total >> 20));
+          snprintf(noticeBody_, sizeof(noticeBody_), toybox::localize("Fetching %s: %u of %u MB. Back stops it."),
+                   part.label, static_cast<unsigned>(got >> 20), static_cast<unsigned>(total >> 20));
         } else {
-          snprintf(noticeBody_, sizeof(noticeBody_), "Fetching %s: %u MB so far. Back stops it.", part.label,
-                   static_cast<unsigned>(got >> 20));
+          snprintf(noticeBody_, sizeof(noticeBody_), toybox::localize("Fetching %s: %u MB so far. Back stops it."),
+                   part.label, static_cast<unsigned>(got >> 20));
         }
         requestUpdateAndWait();
       }
@@ -832,12 +833,13 @@ void XkcdActivity::runPackDownload() {
         Storage.remove(tmp);
       }
       if (err == HttpDownloader::ABORTED) {
-        showNotice("STOPPED", homeAfterCancel ? "Download stopped. Nothing was kept; Home works now."
+        showNotice("STOPPED", homeAfterCancel ? toybox::localize("Download stopped. Nothing was kept; Home works now.")
                                               : "Download stopped. Nothing was kept.");
       } else if (err == HttpDownloader::FILE_ERROR) {
         showNotice("CARD TROUBLE", "The card would not take the file. Nothing was kept.");
       } else {
-        showNotice("NO ANSWER", "The download did not answer. The card is unchanged; try again later.");
+        showNotice("NO ANSWER",
+                   toybox::localize("The download did not answer. The card is unchanged; try again later."));
       }
       return;
     }
@@ -850,20 +852,20 @@ void XkcdActivity::runPackDownload() {
     snprintf(fin, sizeof(fin), "%s/%s", kDir, part.file);
     Storage.remove(fin);  // a half pack from some earlier era must not block the rename
     if (!Storage.rename(tmp, fin)) {
-      showNotice("CARD TROUBLE", "Downloaded, but the card refused the final rename. Try again.");
+      showNotice("CARD TROUBLE", toybox::localize("Downloaded, but the card refused the final rename. Try again."));
       return;
     }
   }
 
   if (!openArchive()) {
-    showNotice("BAD PACK", "Downloaded, but the pack did not open. Try again later.");
+    showNotice("BAD PACK", toybox::localize("Downloaded, but the pack did not open. Try again later."));
     return;
   }
   archiveOpen_ = true;
   char body[96];
-  snprintf(body, sizeof(body), "%d comics, through #%u. UPDATE fetches anything newer.", archive_.count(),
-           static_cast<unsigned>(archive_.maxNum()));
-  showNotice("ALL OF IT", body, "READ", xkcdui::ActionOpenLatest);
+  snprintf(body, sizeof(body), toybox::localize("%d comics, through #%u. UPDATE fetches anything newer."),
+           archive_.count(), static_cast<unsigned>(archive_.maxNum()));
+  showNotice(toybox::localize("ALL OF IT"), body, toybox::localize("READ"), xkcdui::ActionOpenLatest);
 }
 
 // One comic: metadata, artwork, convert, append. Returns false with a reason
@@ -875,7 +877,7 @@ bool XkcdActivity::fetchOne(const uint16_t num, char* whyNot, const int whyNotCa
 
   std::string meta;
   if (!HttpDownloader::fetchUrl(url, meta)) {
-    snprintf(whyNot, whyNotCap, "Could not reach xkcd.com for #%u.", static_cast<unsigned>(num));
+    snprintf(whyNot, whyNotCap, toybox::localize("Could not reach xkcd.com for #%u."), static_cast<unsigned>(num));
     return false;
   }
 
@@ -912,14 +914,15 @@ bool XkcdActivity::fetchOne(const uint16_t num, char* whyNot, const int whyNotCa
   char title[64];
   char alt[512];
   if (!field("img", img, sizeof(img))) {
-    snprintf(whyNot, whyNotCap, "#%u has no artwork.", static_cast<unsigned>(num));
+    snprintf(whyNot, whyNotCap, toybox::localize("#%u has no artwork."), static_cast<unsigned>(num));
     return false;
   }
   field("safe_title", title, sizeof(title));
   field("alt", alt, sizeof(alt));
 
   if (HttpDownloader::downloadToFile(img, kTmpPng) != HttpDownloader::OK) {
-    snprintf(whyNot, whyNotCap, "Could not download the artwork for #%u.", static_cast<unsigned>(num));
+    snprintf(whyNot, whyNotCap, toybox::localize("Could not download the artwork for #%u."),
+             static_cast<unsigned>(num));
     return false;
   }
 
@@ -938,12 +941,13 @@ bool XkcdActivity::fetchOne(const uint16_t num, char* whyNot, const int whyNotCa
     HalFile png;
     HalFile bmp;
     if (!Storage.openFileForRead("XKCD", kTmpPng, png) || !Storage.openFileForWrite("XKCD", kTmpBmp, bmp)) {
-      snprintf(whyNot, whyNotCap, "No room on the card for #%u.", static_cast<unsigned>(num));
+      snprintf(whyNot, whyNotCap, toybox::localize("No room on the card for #%u."), static_cast<unsigned>(num));
       return false;
     }
     if (!PngToBmpConverter::pngFileTo1BitBmpStreamFitWithin(png, bmp, xkcd::kPanelWidth, xkcd::kMaxComicHeight)) {
       bmp.close();
-      snprintf(whyNot, whyNotCap, "#%u is in a format this build cannot decode.", static_cast<unsigned>(num));
+      snprintf(whyNot, whyNotCap, toybox::localize("#%u is in a format this build cannot decode."),
+               static_cast<unsigned>(num));
       return false;
     }
     bmp.close();
@@ -954,12 +958,13 @@ bool XkcdActivity::fetchOne(const uint16_t num, char* whyNot, const int whyNotCa
   // set bit there means *white* where ours means ink.
   HalFile bmp;
   if (!Storage.openFileForRead("XKCD", kTmpBmp, bmp)) {
-    snprintf(whyNot, whyNotCap, "Lost the converted artwork for #%u.", static_cast<unsigned>(num));
+    snprintf(whyNot, whyNotCap, toybox::localize("Lost the converted artwork for #%u."), static_cast<unsigned>(num));
     return false;
   }
   uint8_t head[62];
   if (bmp.read(head, sizeof(head)) != static_cast<int>(sizeof(head))) {
-    snprintf(whyNot, whyNotCap, "The converted artwork for #%u is truncated.", static_cast<unsigned>(num));
+    snprintf(whyNot, whyNotCap, toybox::localize("The converted artwork for #%u is truncated."),
+             static_cast<unsigned>(num));
     return false;
   }
   const int32_t bw = static_cast<int32_t>(head[18] | (head[19] << 8) | (head[20] << 16) | (head[21] << 24));
@@ -967,15 +972,15 @@ bool XkcdActivity::fetchOne(const uint16_t num, char* whyNot, const int whyNotCa
   const bool topDown = bh < 0;
   if (bh < 0) bh = -bh;
   if (bw <= 0 || bh <= 0 || bw > xkcd::kPanelWidth || bh > xkcd::kMaxComicHeight || !topDown) {
-    snprintf(whyNot, whyNotCap, "#%u came out %dx%d, which the pack cannot hold.", static_cast<unsigned>(num),
-             static_cast<int>(bw), static_cast<int>(bh));
+    snprintf(whyNot, whyNotCap, toybox::localize("#%u came out %dx%d, which the pack cannot hold."),
+             static_cast<unsigned>(num), static_cast<int>(bw), static_cast<int>(bh));
     return false;
   }
 
   const int srcStride = ((bw + 31) / 32) * 4;
   const int dstStride = (bw + 7) / 8;
   if (srcStride > kMaxStride * 4 || dstStride > kMaxStride) {
-    snprintf(whyNot, whyNotCap, "#%u is wider than this build supports.", static_cast<unsigned>(num));
+    snprintf(whyNot, whyNotCap, toybox::localize("#%u is wider than this build supports."), static_cast<unsigned>(num));
     return false;
   }
 
@@ -983,7 +988,7 @@ bool XkcdActivity::fetchOne(const uint16_t num, char* whyNot, const int whyNotCa
   HalFile texts;
   HalFile index;
   if (!Storage.openFileForRead("XKCD", kImagePath, images)) {
-    snprintf(whyNot, whyNotCap, "The pack is missing images.dat.");
+    snprintf(whyNot, whyNotCap, "%s", toybox::localize("The pack is missing images.dat."));
     return false;
   }
   const uint32_t imageOffset = static_cast<uint32_t>(images.size());
@@ -993,17 +998,17 @@ bool XkcdActivity::fetchOne(const uint16_t num, char* whyNot, const int whyNotCa
   // numbers, so appending to index.dat keeps it sorted, which is the one
   // property the binary search depends on.
   if (!Storage.openFileForAppend("XKCD", kImagePath, images)) {
-    snprintf(whyNot, whyNotCap, "Could not append to images.dat.");
+    snprintf(whyNot, whyNotCap, "%s", toybox::localize("Could not append to images.dat."));
     return false;
   }
   auto srcRow = makeUniqueNoThrow<uint8_t[]>(static_cast<size_t>(srcStride));
   if (!srcRow) {
-    snprintf(whyNot, whyNotCap, "Out of memory converting #%u.", static_cast<unsigned>(num));
+    snprintf(whyNot, whyNotCap, toybox::localize("Out of memory converting #%u."), static_cast<unsigned>(num));
     return false;
   }
   for (int y = 0; y < bh; ++y) {
     if (bmp.read(srcRow.get(), srcStride) != srcStride) {
-      snprintf(whyNot, whyNotCap, "#%u is truncated at row %d.", static_cast<unsigned>(num), y);
+      snprintf(whyNot, whyNotCap, toybox::localize("#%u is truncated at row %d."), static_cast<unsigned>(num), y);
       images.close();
       return false;
     }
@@ -1022,7 +1027,7 @@ bool XkcdActivity::fetchOne(const uint16_t num, char* whyNot, const int whyNotCa
     texts.close();
   }
   if (!Storage.openFileForAppend("XKCD", kTextPath, texts)) {
-    snprintf(whyNot, whyNotCap, "Could not append to text.dat.");
+    snprintf(whyNot, whyNotCap, "%s", toybox::localize("Could not append to text.dat."));
     return false;
   }
   texts.write(reinterpret_cast<const uint8_t*>(title), strlen(title) + 1);
@@ -1040,7 +1045,7 @@ bool XkcdActivity::fetchOne(const uint16_t num, char* whyNot, const int whyNotCa
   uint8_t rec[xkcd::kIndexRecordBytes];
   xkcd::encodeRecord(c, rec);
   if (!Storage.openFileForAppend("XKCD", kIndexPath, index)) {
-    snprintf(whyNot, whyNotCap, "Could not append to index.dat.");
+    snprintf(whyNot, whyNotCap, "%s", toybox::localize("Could not append to index.dat."));
     return false;
   }
   index.write(rec, sizeof(rec));
@@ -1056,12 +1061,12 @@ void XkcdActivity::runUpdate() {
 
   std::string latestJson;
   if (!HttpDownloader::fetchUrl("https://xkcd.com/info.0.json", latestJson)) {
-    showNotice("NO ANSWER", "xkcd.com did not answer. The archive on the card is unchanged.");
+    showNotice("NO ANSWER", toybox::localize("xkcd.com did not answer. The archive on the card is unchanged."));
     return;
   }
   const size_t at = latestJson.find("\"num\": ");
   if (at == std::string::npos) {
-    showNotice("NO ANSWER", "xkcd.com answered with something this build did not understand.");
+    showNotice("NO ANSWER", toybox::localize("xkcd.com answered with something this build did not understand."));
     return;
   }
   const uint16_t latest = static_cast<uint16_t>(atoi(latestJson.c_str() + at + 7));
@@ -1071,15 +1076,15 @@ void XkcdActivity::runUpdate() {
     // First run. Nobody copies files to a card: the pre-built pack (see
     // docs/apps/xkcd-pack-format.md for why the bulk cannot be converted
     // on-device) is a release asset, and the device fetches it itself.
-    showNotice("THE ARCHIVE",
-               "The whole xkcd archive is about 3300 comics, a 140MB download "
-               "onto this card. It takes a few minutes on WiFi, once.",
+    showNotice(toybox::localize("THE ARCHIVE"),
+               toybox::localize("The whole xkcd archive is about 3300 comics, a 140MB download onto this card. It "
+                                "takes a few minutes on WiFi, once."),
                "DOWNLOAD", xkcdui::ActionDownloadPack);
     return;
   }
   if (latest <= have) {
     waiting_ = 0;
-    showNotice("UP TO DATE", "Nothing new since the last one on the card.");
+    showNotice(toybox::localize("UP TO DATE"), toybox::localize("Nothing new since the last one on the card."));
     return;
   }
 
@@ -1133,13 +1138,13 @@ void XkcdActivity::runUpdate() {
 
   char body[192];
   if (fetched_ == 0) {
-    snprintf(body, sizeof(body), "%s", why[0] ? why : "Nothing was added.");
-    showNotice("NOTHING NEW", body);
+    snprintf(body, sizeof(body), "%s", why[0] ? why : toybox::localize("Nothing was added."));
+    showNotice(toybox::localize("NOTHING NEW"), body);
   } else {
-    snprintf(body, sizeof(body), "Added %d. The newest on the card is now #%u.", fetched_,
+    snprintf(body, sizeof(body), toybox::localize("Added %d. The newest on the card is now #%u."), fetched_,
              static_cast<unsigned>(archive_.maxNum()));
     waiting_ = 0;
-    showNotice("UPDATED", body);
+    showNotice(toybox::localize("UPDATED"), body);
   }
 }
 

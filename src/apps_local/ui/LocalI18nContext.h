@@ -4,11 +4,11 @@
 namespace toybox {
 struct LocalContextTranslation { const char* english; const char* german; };
 inline constexpr LocalContextTranslation kGermanShips[] = {
-    {"CARRIER", "TRAEGER"},
+    {"CARRIER", "TR\xC3""\x84""GER"},
     {"BATTLESHIP", "SCHLACHTSCHIFF"},
     {"CRUISER", "KREUZER"},
     {"SUBMARINE", "U-BOOT"},
-    {"DESTROYER", "ZERSTOERER"},
+    {"DESTROYER", "ZERST\xC3""\x96""RER"},
 };
 inline constexpr LocalContextTranslation kGermanSudokuTerms[] = {
     {"EASY", "LEICHT"},
@@ -30,7 +30,7 @@ inline constexpr LocalContextTranslation kGermanSudokuTerms[] = {
 inline constexpr LocalContextTranslation kGermanMonths[] = {
     {"JAN", "JAN"},
     {"FEB", "FEB"},
-    {"MAR", "MAER"},
+    {"MAR", "M\xC3""\x84""R"},
     {"APR", "APR"},
     {"MAY", "MAI"},
     {"JUN", "JUN"},
@@ -48,5 +48,5 @@ inline constexpr LocalContextTranslation kGermanWavelengthTerms[] = {
 inline constexpr const char* kGermanRound = "RUNDE";
 inline constexpr const char* kGermanRounds = "RUNDEN";
 inline constexpr const char* kGermanWord = "WORT";
-inline constexpr const char* kGermanWords = "WOERTER";
+inline constexpr const char* kGermanWords = "W\xC3""\x96""RTER";
 }  // namespace toybox

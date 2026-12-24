@@ -22,18 +22,9 @@
 namespace toybox {
 namespace {
 
-// Jersey 25 (SIL OFL, Google Fonts), subset to ASCII and converted in 1-BIT
-// mode. The bit depth is the whole point. Our stock fonts are built with
-// --2bit, and GfxRenderer's BW path paints a pixel for ANY coverage above zero
-// (`bmpVal < 3`), so every antialiased edge floods to solid black: stems fatten,
-// counters close, and the type turns to mush. A pixel font converted at 1 bit
-// has no coverage to flood. Every glyph pixel is deliberate.
-//
-// Jersey is also condensed, which matters on a 480px-wide screen where a normal
-// grotesque runs out of room.
-//
-// One face, no bold: at these sizes a synthesised bold would just be the same
-// flooding by another route. Weight comes from size and from inversion instead.
+// Inter (SIL OFL), Teilmenge Latin-1, in 1 Bit konvertiert: GfxRenderer malt im
+// Schwarzweiß-Pfad jedes angeschnittene Pixel voll, geglättete Kanten liefen zu.
+// Die Stufen (toybox_10 bis toybox_64) erzeugt tools_local/toybox/gen_toybox_fonts.sh.
 EpdFont display30(&toybox_30);
 EpdFont large44(&toybox_44);
 EpdFont huge64(&toybox_64);
@@ -43,8 +34,8 @@ EpdFont tile10(&toybox_10);
 // The builtin cuts are --2bit, and GfxRenderer's BW path paints a pixel for ANY
 // coverage above zero, so they flood to mush -- which is why Toybox has its own
 // face at all. Converting the same TTF at 1 bit sidesteps the flooding entirely
-// and gives a real text face: Jersey is a display cut with uniform heavy stems,
-// and a screenful of it reads as permanently bold.
+// and gives a real text face: the UI cuts are medium weight and too heavy
+// for a screenful of prose.
 //
 // Noto Serif specifically because it is what the EPUB reader sets books in. An
 // app whose surface is a page of prose should look like the rest of this

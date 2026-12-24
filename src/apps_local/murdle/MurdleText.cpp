@@ -351,9 +351,11 @@ void germanAttributePhrase(const Puzzle& p, const uint8_t attr, char* out, const
   } else if (attr == murdle::kAttrShortest) {
     std::snprintf(out, static_cast<size_t>(cap), "war am kleinsten");
   } else if (attr >= murdle::kAttrTallerThan && attr < murdle::kAttrTallerThan + murdle::kMaxItems) {
-    std::snprintf(out, static_cast<size_t>(cap), "war groesser als %s", suspectOf(p, attr - murdle::kAttrTallerThan).name);
+    std::snprintf(out, static_cast<size_t>(cap), "war groesser als %s",
+                  suspectOf(p, attr - murdle::kAttrTallerThan).name);
   } else if (attr >= murdle::kAttrShorterThan && attr < murdle::kAttrShorterThan + murdle::kMaxItems) {
-    std::snprintf(out, static_cast<size_t>(cap), "war kleiner als %s", suspectOf(p, attr - murdle::kAttrShorterThan).name);
+    std::snprintf(out, static_cast<size_t>(cap), "war kleiner als %s",
+                  suspectOf(p, attr - murdle::kAttrShorterThan).name);
   } else {
     const uint8_t kind = static_cast<uint8_t>(attr / 16u);
     const uint8_t value = static_cast<uint8_t>(attr % 16u);
@@ -382,16 +384,32 @@ void germanRelation(const Puzzle& p, const Clue& clue, char* out, const int cap)
   const char* b = germanPhraseOf(p, clue.targetCat, second);
   switch (static_cast<Cat>(clue.targetCat)) {
     case Cat::Suspect:
-      std::snprintf(out, static_cast<size_t>(cap), negative ? "war nicht %s" : set == 1 ? "war %s" : "war %s oder %s", a, b);
+      std::snprintf(out, static_cast<size_t>(cap),
+                    negative   ? "war nicht %s"
+                    : set == 1 ? "war %s"
+                               : "war %s oder %s",
+                    a, b);
       break;
     case Cat::Weapon:
-      std::snprintf(out, static_cast<size_t>(cap), negative ? "trug nicht %s" : set == 1 ? "trug %s" : "trug %s oder %s", a, b);
+      std::snprintf(out, static_cast<size_t>(cap),
+                    negative   ? "trug nicht %s"
+                    : set == 1 ? "trug %s"
+                               : "trug %s oder %s",
+                    a, b);
       break;
     case Cat::Location:
-      std::snprintf(out, static_cast<size_t>(cap), negative ? "war nicht %s" : set == 1 ? "war %s" : "war %s oder %s", a, b);
+      std::snprintf(out, static_cast<size_t>(cap),
+                    negative   ? "war nicht %s"
+                    : set == 1 ? "war %s"
+                               : "war %s oder %s",
+                    a, b);
       break;
     case Cat::Motive:
-      std::snprintf(out, static_cast<size_t>(cap), negative ? "handelte nicht aus %s" : set == 1 ? "handelte aus %s" : "handelte aus %s oder %s", a, b);
+      std::snprintf(out, static_cast<size_t>(cap),
+                    negative   ? "handelte nicht aus %s"
+                    : set == 1 ? "handelte aus %s"
+                               : "handelte aus %s oder %s",
+                    a, b);
       break;
   }
 }
@@ -413,7 +431,8 @@ void germanAnchor(const Puzzle& p, const Clue& clue, char* out, const int cap) {
       std::snprintf(out, static_cast<size_t>(cap), "die Person %s", germanPhraseOf(p, clue.anchorCat, clue.anchorItem));
       break;
     case Cat::Motive:
-      std::snprintf(out, static_cast<size_t>(cap), "die Person mit dem Motiv %s", germanPhraseOf(p, clue.anchorCat, clue.anchorItem));
+      std::snprintf(out, static_cast<size_t>(cap), "die Person mit dem Motiv %s",
+                    germanPhraseOf(p, clue.anchorCat, clue.anchorItem));
       break;
   }
 }
@@ -423,10 +442,12 @@ void germanClueLine(const Puzzle& p, const Clue& clue, char* out, const int cap)
     const int which = lowestBit(clue.targetMask);
     if (static_cast<Cat>(clue.targetCat) == Cat::Weapon) {
       const int index = p.cast[static_cast<int>(Cat::Weapon)][which];
-      std::snprintf(out, static_cast<size_t>(cap), "Die Leiche lag neben der Waffe mit %s.", kGermanWeaponTraits[index]);
+      std::snprintf(out, static_cast<size_t>(cap), "Die Leiche lag neben der Waffe mit %s.",
+                    kGermanWeaponTraits[index]);
     } else {
       const int index = p.cast[static_cast<int>(Cat::Location)][which];
-      std::snprintf(out, static_cast<size_t>(cap), "Die Leiche wurde dort gefunden, wo %s war.", kGermanPlaceTraits[index]);
+      std::snprintf(out, static_cast<size_t>(cap), "Die Leiche wurde dort gefunden, wo %s war.",
+                    kGermanPlaceTraits[index]);
     }
     return;
   }
@@ -456,8 +477,9 @@ void germanClueLine(const Puzzle& p, const Clue& clue, char* out, const int cap)
     const bool negative = set == p.shape.items - 1;
     const int first = negative ? missingBit(clue.targetMask, p.shape.items) : lowestBit(clue.targetMask);
     const int second = highestBit(clue.targetMask);
-    const char* relation = static_cast<Cat>(clue.anchorCat) == Cat::Weapon ? "trug" :
-                           static_cast<Cat>(clue.anchorCat) == Cat::Location ? "war" : "handelte aus";
+    const char* relation = static_cast<Cat>(clue.anchorCat) == Cat::Weapon     ? "trug"
+                           : static_cast<Cat>(clue.anchorCat) == Cat::Location ? "war"
+                                                                               : "handelte aus";
     // With three suspects a two-bit mask is a DENIAL, not an either/or.
     // Check the negation first: otherwise the excluded suspect is named as
     // one of the two supposedly allowed alternatives.
@@ -688,7 +710,8 @@ void suspectAttributes(const Puzzle& p, const int item, char* out, const int cap
 
   if (german) {
     static constexpr const char* kEyes[] = {"BRAUNE AUGEN", "BLAUE AUGEN", "GRUENE AUGEN", "HASELNUSSBRAUNE AUGEN"};
-    static constexpr const char* kHair[] = {"SCHWARZE HAARE", "BRAUNE HAARE", "BLONDE HAARE", "ROTE HAARE", "GRAUE HAARE"};
+    static constexpr const char* kHair[] = {"SCHWARZE HAARE", "BRAUNE HAARE", "BLONDE HAARE", "ROTE HAARE",
+                                            "GRAUE HAARE"};
     if (used[0]) add("%s", s.handed == murdle::Handed::Left ? "LINKSHAENDIG" : "RECHTSHAENDIG");
     if (used[1]) add("%s", kEyes[static_cast<uint8_t>(s.eyes)]);
     if (used[2]) add("%s", kHair[static_cast<uint8_t>(s.hair)]);
@@ -705,7 +728,8 @@ void accusationLine(const Puzzle& p, const uint8_t picks[kMaxCats], char* out, c
   if (german) {
     char motive[kLineMax] = {};
     if (p.shape.cats > static_cast<int>(Cat::Motive)) {
-      std::snprintf(motive, sizeof(motive), ", aus %s", germanPhraseOf(p, static_cast<int>(Cat::Motive), picks[static_cast<int>(Cat::Motive)]));
+      std::snprintf(motive, sizeof(motive), ", aus %s",
+                    germanPhraseOf(p, static_cast<int>(Cat::Motive), picks[static_cast<int>(Cat::Motive)]));
     }
     std::snprintf(out, static_cast<size_t>(cap), "Es war %s mit der Waffe %s, %s%s.",
                   suspectOf(p, picks[static_cast<int>(Cat::Suspect)]).name,
@@ -746,10 +770,14 @@ void blockedLine(const Puzzle& p, const int catA, const int itemA, const int cat
     std::snprintf(into, kPair, "%s/%s", label(p, catA, result.sameCol), label(p, catB, itemB));
   }
   if (second[0] == '\0') {
-    std::snprintf(out, static_cast<size_t>(cap), german ? "BEREITS MARKIERT: %s. ERST LOESCHEN." : "ALREADY TICKED: %s. CLEAR IT TO TICK HERE.", first);
+    std::snprintf(out, static_cast<size_t>(cap),
+                  german ? "BEREITS MARKIERT: %s. ERST LÖSCHEN." : "ALREADY TICKED: %s. CLEAR IT TO TICK HERE.", first);
     return;
   }
-  std::snprintf(out, static_cast<size_t>(cap), german ? "BEREITS MARKIERT: %s UND %s. ERST LOESCHEN." : "ALREADY TICKED: %s AND %s. CLEAR THEM TO TICK HERE.", first, second);
+  std::snprintf(
+      out, static_cast<size_t>(cap),
+      german ? "BEREITS MARKIERT: %s UND %s. ERST LÖSCHEN." : "ALREADY TICKED: %s AND %s. CLEAR THEM TO TICK HERE.",
+      first, second);
 }
 
 }  // namespace murdletext

@@ -2,6 +2,7 @@
 
 #include <FreeInkUIIcon.h>
 
+#include "../ui/LocalI18n.h"
 #include "../ui/ToyboxText.h"
 
 namespace instapaperui {
@@ -147,19 +148,22 @@ void buildQueue(toybox::Screen& screen, const QueueModel& model) {
     }
     if (undoWidth > undoRoom) undoWidth = undoRoom;
     fui::ButtonProps undo;
+    undo.text = toybox::buttonText(screen.theme());
     undo.label = undoLabel;
     undo.action = ActionUndoArchive;
     undo.styles = toybox::rowStyles();
     screen.button(undo, fui::makeRect(toybox::kMargin, footerY, undoWidth, kFooterHeight));
 
     fui::ButtonProps sync;
-    sync.label = "SYNC";
+    sync.text = toybox::buttonText(screen.theme());
+    sync.label = toybox::localize("SYNC");
     sync.action = ActionSync;
     screen.button(sync, fui::makeRect(static_cast<int16_t>(toybox::kMargin + undoWidth + toybox::kGutter), footerY,
                                       static_cast<int16_t>(width - undoWidth - toybox::kGutter), kFooterHeight));
   } else {
     fui::ButtonProps sync;
-    sync.label = "SYNC";
+    sync.text = toybox::buttonText(screen.theme());
+    sync.label = toybox::localize("SYNC");
     sync.action = ActionSync;
     screen.button(sync, fui::makeRect(toybox::kMargin, footerY, width, kFooterHeight));
   }
@@ -179,7 +183,7 @@ void buildQueue(toybox::Screen& screen, const QueueModel& model) {
                          plain(toybox::kDisplayFont, fui::TextAlign::Center));
     screen.target().text(fui::makeRect(toybox::kMargin, static_cast<int16_t>(top + headlineH + toybox::kGutter), width,
                                        static_cast<int16_t>(bodyH * 2)),
-                         "Save something to Instapaper, then sync.",
+                         toybox::localize("Save something to Instapaper, then sync."),
                          plain(toybox::kUiFont, fui::TextAlign::Center, fui::Color::DarkGray, 2));
     return;
   }
@@ -271,6 +275,7 @@ void buildReader(toybox::Screen& screen, const ReaderModel& model) {
                                                const int16_t width, const bool enabled,
                                                const fui::StyleSet* styles = nullptr) {
     fui::ButtonProps button;
+    button.text = toybox::buttonText(screen.theme());
     button.label = label;
     button.action = enabled ? action : fui::NO_ACTION;
     if (styles != nullptr) button.styles = *styles;
@@ -315,6 +320,7 @@ void buildNotice(toybox::Screen& screen, const NoticeModel& model) {
   // Bottom-anchored, and taken first so the body can never grow into it.
   if (model.actionLabel != nullptr) {
     fui::ButtonProps action;
+    action.text = toybox::buttonText(screen.theme());
     action.label = model.actionLabel;
     action.action = ActionNotice;
     screen.button(action, fui::makeRect(toybox::kMargin,
@@ -366,7 +372,7 @@ fui::Rect buildPairQr(toybox::Screen& screen, const char* code) {
   chrome(screen, "INSTAPAPER", nullptr);
   const fui::Rect body = screen.body();
 
-  screen.target().text(fui::makeRect(body.x, body.y, body.width, 48), "PAIR THIS READER",
+  screen.target().text(fui::makeRect(body.x, body.y, body.width, 48), toybox::localize("PAIR THIS READER"),
                        plain(toybox::kDisplayFont, fui::TextAlign::Center));
 
   constexpr int16_t kQrSide = 232;
@@ -392,7 +398,8 @@ fui::Rect buildPairQr(toybox::Screen& screen, const char* code) {
   // face has no glyph for it, so a line too long simply stops mid-word rather
   // than showing it was cut. Every string on this screen is short for that
   // reason and not for taste.
-  screen.target().text(fui::makeRect(body.x, body.bottom() - 30, body.width, 24), "CODE LASTS 5 MIN, BACK STOPS",
+  screen.target().text(fui::makeRect(body.x, body.bottom() - 30, body.width, 24),
+                       toybox::localize("CODE LASTS 5 MIN, BACK STOPS"),
                        plain(toybox::kTileFont, fui::TextAlign::Center, fui::Color::DarkGray));
   return qr;
 }
@@ -402,8 +409,8 @@ PairConfirmLayout buildPairConfirm(toybox::Screen& screen) {
   const fui::Rect body = screen.body();
   const fui::Paint ink = fui::Paint::solid(fui::Color::Black);
 
-  screen.target().text(fui::makeRect(body.x, body.y + toybox::kMargin, body.width, 48), "IS THIS YOU?",
-                       plain(toybox::kDisplayFont, fui::TextAlign::Center));
+  screen.target().text(fui::makeRect(body.x, body.y + toybox::kMargin, body.width, 48),
+                       toybox::localize("IS THIS YOU?"), plain(toybox::kDisplayFont, fui::TextAlign::Center));
 
   PairConfirmLayout layout;
   layout.username =
@@ -411,7 +418,7 @@ PairConfirmLayout buildPairConfirm(toybox::Screen& screen) {
 
   screen.target().text(fui::makeRect(body.x + toybox::kMargin, layout.username.bottom() + toybox::kMargin,
                                      body.width - toybox::kMargin * 2, 84),
-                       "Nothing is stored yet.",
+                       toybox::localize("Nothing is stored yet."),
                        plain(toybox::kUiFont, fui::TextAlign::Center, fui::Color::DarkGray, 3));
 
   // The confirm target is a pill rather than a key press: on the Sticky the
@@ -422,8 +429,9 @@ PairConfirmLayout buildPairConfirm(toybox::Screen& screen) {
                               static_cast<int16_t>(body.width - 88), pillH);
   screen.target().stroke(layout.pill, ink, toybox::kRule, static_cast<uint8_t>(pillH / 2));
   screen.target().text(fui::makeRect(layout.pill.x, layout.pill.y + (pillH - 26) / 2, layout.pill.width, 26),
-                       "YES, PAIR IT", plain(toybox::kUiFont, fui::TextAlign::Center));
-  screen.target().text(fui::makeRect(body.x, layout.pill.y - 34, body.width, 24), "NOT ME? PRESS BACK",
+                       toybox::localize("YES, PAIR IT"), plain(toybox::kUiFont, fui::TextAlign::Center));
+  screen.target().text(fui::makeRect(body.x, layout.pill.y - 34, body.width, 24),
+                       toybox::localize("NOT ME? PRESS BACK"),
                        plain(toybox::kTileFont, fui::TextAlign::Center, fui::Color::DarkGray));
   return layout;
 }

@@ -7,6 +7,8 @@
 #include <cstdio>
 #include <cstring>
 
+#include "../ui/LocalI18n.h"
+
 #if defined(FREEINK_NET_WOLFSSL)
 #include <SecureHttpClient.h>
 
@@ -74,7 +76,7 @@ bool insufficientHeap(std::string& message) {
   const uint32_t maxBlock = ESP.getMaxAllocHeap();
   if (freeHeap < 35000 || maxBlock < 20000) {
     LOG_ERR("STUDYSYNC", "heap too low for TLS: free=%u block=%u", freeHeap, maxBlock);
-    message = "Not enough memory free to sync right now. Leave and reopen Study, then try again.";
+    message = toybox::localize("Not enough memory free to sync right now. Leave and reopen Study, then try again.");
     return true;
   }
   return false;
@@ -89,7 +91,7 @@ int request(const char* method, const std::string& path, const std::string& toke
   http.setTimeout(30000);
   http.setFollowRedirects(2);
   if (!http.begin(bridgeBase() + path)) {
-    message = "The sync service address did not make sense. Update the firmware.";
+    message = toybox::localize("The sync service address did not make sense. Update the firmware.");
     return 0;
   }
   if (!token.empty()) http.addHeader("Authorization", std::string("Bearer ") + token);
@@ -97,7 +99,7 @@ int request(const char* method, const std::string& path, const std::string& toke
   const int status = body ? http.sendRequest(method, body, bodyLen) : http.sendRequest(method, std::string());
   if (status <= 0) {
     LOG_ERR("STUDYSYNC", "%s %s failed: %d", method, path.c_str(), status);
-    message = "Could not reach the sync service. Check Wi-Fi and try again.";
+    message = toybox::localize("Could not reach the sync service. Check Wi-Fi and try again.");
     http.end();
 #if defined(CROSSPOINT_DEV_SERIAL_BRIDGE)
     // Dev-build self-diagnosis, never a fallback: retry the same request
@@ -112,7 +114,8 @@ int request(const char* method, const std::string& path, const std::string& toke
       probe.end();
       if (ps > 0) {
         LOG_ERR("STUDYSYNC", "DIAGNOSIS: insecure probe got HTTP %d -- certificate VERIFICATION is the failure", ps);
-        message = "The bridge answered but its certificate was refused. This build logged the details.";
+        message =
+            toybox::localize("The bridge answered but its certificate was refused. This build logged the details.");
       } else {
         LOG_ERR("STUDYSYNC", "DIAGNOSIS: insecure probe also failed (%d) -- network/DNS level, not certificates", ps);
       }
@@ -130,7 +133,7 @@ bool streamToFile(const std::string& path, const std::string& token, const std::
   if (insufficientHeap(message)) return false;
   HalFile out;
   if (!Storage.openFileForWrite("STUDYSYNC", destPart.c_str(), out)) {
-    message = "Could not write to the card.";
+    message = toybox::localize("Could not write to the card.");
     return false;
   }
   freeink::SecureHttpClient http;
@@ -138,7 +141,7 @@ bool streamToFile(const std::string& path, const std::string& token, const std::
   http.setTimeout(30000);
   http.setFollowRedirects(2);
   if (!http.begin(bridgeBase() + path)) {
-    message = "The sync service address did not make sense.";
+    message = toybox::localize("The sync service address did not make sense.");
     return false;
   }
   http.addHeader("Authorization", std::string("Bearer ") + token);
@@ -153,13 +156,13 @@ bool streamToFile(const std::string& path, const std::string& token, const std::
   http.end();
   out.close();
   if (cancel && *cancel) {
-    message = "Stopped.";
+    message = toybox::localize("Stopped.");
     return false;
   }
   if (status != 200 || written != expectedSize) {
     LOG_ERR("STUDYSYNC", "download %s: status=%d written=%u expected=%u", path.c_str(), status,
             static_cast<unsigned>(written), static_cast<unsigned>(expectedSize));
-    message = "A deck file did not arrive whole. Try syncing again.";
+    message = toybox::localize("A deck file did not arrive whole. Try syncing again.");
     return false;
   }
   return true;
@@ -206,7 +209,7 @@ int request(const char* method, const std::string& path, const std::string& toke
   }
   remove(bodyPath);
   remove(outPath);
-  if (status == 0) message = "Could not reach the sync service. Check Wi-Fi and try again.";
+  if (status == 0) message = toybox::localize("Could not reach the sync service. Check Wi-Fi and try again.");
   return status;
 }
 
@@ -216,12 +219,12 @@ bool streamToFile(const std::string& path, const std::string& token, const std::
   std::string response;
   const int status = request("GET", path, token, nullptr, 0, response, message);
   if (status != 200 || response.size() != expectedSize) {
-    message = "A deck file did not arrive whole. Try syncing again.";
+    message = toybox::localize("A deck file did not arrive whole. Try syncing again.");
     return false;
   }
   HalFile out;
   if (!Storage.openFileForWrite("STUDYSYNC", destPart.c_str(), out)) {
-    message = "Could not write to the card.";
+    message = toybox::localize("Could not write to the card.");
     return false;
   }
   out.write(reinterpret_cast<const uint8_t*>(response.data()), response.size());
@@ -376,12 +379,13 @@ bool StudySync::pairStart(PairStart& out, std::string& message) {
   const int status = request("POST", "/api/pair/start", "", nullptr, 0, response, message);
   if (status == 0) return false;
   if (status != 200) {
-    if (!takeServerError(response, message)) message = "The sync service refused. Try again in a few minutes.";
+    if (!takeServerError(response, message))
+      message = toybox::localize("The sync service refused. Try again in a few minutes.");
     return false;
   }
   JsonDocument doc;
   if (deserializeJson(doc, response) != DeserializationError::Ok || !doc["code"].is<const char*>()) {
-    message = "The sync service answered something unexpected.";
+    message = toybox::localize("The sync service answered something unexpected.");
     return false;
   }
   out.code = doc["code"].as<const char*>();
@@ -397,17 +401,18 @@ int StudySync::pairPoll(const std::string& pollToken, std::string& username, std
   const int status = request("GET", "/api/pair/poll?pollToken=" + pollToken, "", nullptr, 0, response, message);
   if (status == 0) return -1;
   if (status == 410) {
-    takeServerError(response, message) || (message = "That code expired. Start again for a fresh one.", true);
+    takeServerError(response, message) ||
+        (message = toybox::localize("That code expired. Start again for a fresh one."), true);
     return -1;
   }
   JsonDocument doc;
   if (deserializeJson(doc, response) != DeserializationError::Ok) {
-    message = "The sync service answered something unexpected.";
+    message = toybox::localize("The sync service answered something unexpected.");
     return -1;
   }
   if (doc["pending"] | false) return 0;
   if (!doc["deviceToken"].is<const char*>()) {
-    message = "The sync service answered something unexpected.";
+    message = toybox::localize("The sync service answered something unexpected.");
     return -1;
   }
   username = doc["username"] | "";
@@ -435,16 +440,16 @@ bool StudySync::listDecks(const BridgeState& state, std::vector<DeckChoice>& out
   if (status == 0) return false;
   if (status == 401) {
     unpaired = true;
-    message = "This reader was unpaired on the bridge.";
+    message = toybox::localize("This reader was unpaired on the bridge.");
     return false;
   }
   if (status != 200) {
-    if (!takeServerError(response, message)) message = "The sync service could not list your decks.";
+    if (!takeServerError(response, message)) message = toybox::localize("The sync service could not list your decks.");
     return false;
   }
   JsonDocument doc;
   if (deserializeJson(doc, response) != DeserializationError::Ok || !doc["decks"].is<JsonArray>()) {
-    message = "The sync service answered something unexpected.";
+    message = toybox::localize("The sync service answered something unexpected.");
     return false;
   }
   for (JsonVariant chosen : doc["chosen"].as<JsonArray>()) {
@@ -482,11 +487,11 @@ bool StudySync::chooseDecks(const BridgeState& state, const std::vector<std::str
   if (status == 0) return false;
   if (status == 401) {
     unpaired = true;
-    message = "This reader was unpaired on the bridge.";
+    message = toybox::localize("This reader was unpaired on the bridge.");
     return false;
   }
   if (status != 200) {
-    if (!takeServerError(response, message)) message = "The sync service would not save that choice.";
+    if (!takeServerError(response, message)) message = toybox::localize("The sync service would not save that choice.");
     return false;
   }
   return true;
@@ -526,16 +531,18 @@ bool StudySync::syncStart(const BridgeState& state, const std::vector<DeckPayloa
   if (status == 0) return false;
   if (status == 401) {
     unpaired = true;
-    takeServerError(response, message) || (message = "This device is not paired anymore. Pair it again.", true);
+    takeServerError(response, message) ||
+        (message = toybox::localize("This device is not paired anymore. Pair it again."), true);
     return false;
   }
   if (status != 200) {
-    if (!takeServerError(response, message)) message = "The sync service refused. Try again in a few minutes.";
+    if (!takeServerError(response, message))
+      message = toybox::localize("The sync service refused. Try again in a few minutes.");
     return false;
   }
   JsonDocument reply;
   if (deserializeJson(reply, response) != DeserializationError::Ok || !reply["job"].is<const char*>()) {
-    message = "The sync service answered something unexpected.";
+    message = toybox::localize("The sync service answered something unexpected.");
     return false;
   }
   jobId = reply["job"].as<const char*>();
@@ -552,14 +559,14 @@ std::string StudySync::syncStatus(const BridgeState& state, const std::string& j
   if (status == 0) return "";
   JsonDocument doc;
   if (deserializeJson(doc, response) != DeserializationError::Ok || !doc["status"].is<const char*>()) {
-    message = "The sync service answered something unexpected.";
+    message = toybox::localize("The sync service answered something unexpected.");
     return "";
   }
   const std::string jobStatus = doc["status"].as<const char*>();
   failedDecks.clear();
   reviewsMissing = doc["summary"]["missing"] | 0;
   if (jobStatus == "error" || jobStatus == "frozen") {
-    message = doc["message"] | "Syncing hit a problem on the bridge. Try again in a while.";
+    message = doc["message"] | toybox::localize("Syncing hit a problem on the bridge. Try again in a while.");
   } else if (jobStatus == "done") {
     for (JsonVariant name : doc["summary"]["failedDecks"].as<JsonArray>()) {
       const char* text = name.as<const char*>();
