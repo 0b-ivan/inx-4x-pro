@@ -49,7 +49,9 @@ flashst. Wenn etwas schiefgeht: [docs/fix-bricked-xteink.md](docs/fix-bricked-xt
 
 ## Was drauf ist
 
-Die Menüs sind englisch, deshalb stehen die Namen hier so.
+Die Oberfläche startet auf Englisch. Unter **Settings → System → Language** lässt
+sie sich auf Deutsch umstellen. Spiele und Systemmenüs sind übersetzt, viele Apps
+behalten ihren englischen Namen. Unten stehen die englischen Namen.
 
 | Bereich | Enthalten |
 | --- | --- |
@@ -68,6 +70,20 @@ Battleship, Jaipur, Sea Salt und Toy Battle.
 
 Study-Sync mit Anki ist vorerst abgeschaltet. Decks kommen über die
 [Study-Seite](https://inx-4x-pro.mjcn5ngxfq-5f3.workers.dev/study/) auf die Karte.
+
+## Dienste von außen
+
+Nicht alles läuft auf eigener Infrastruktur. Diese Funktionen hängen an fremden
+Servern und fallen aus, wenn der Betreiber sie abschaltet:
+
+| Funktion | Server |
+| --- | --- |
+| Instapaper | Bridge von CrossPlay (`read.crossplay.ma-r-s.com`). Du meldest dich dort mit deinem Konto an. |
+| Trivia, englische Fragen | Download aus den Releases von [CrossPlay](https://github.com/ma-r-s/crossplay) |
+| Connections | Rätsel von [Eyefyre/NYT-Connections-Answers](https://github.com/Eyefyre/NYT-Connections-Answers) |
+| Schriften nachladen | Releases von [crosspoint-fonts](https://github.com/crosspoint-reader/crosspoint-fonts) |
+| Sync des Lesefortschritts (nur mit Konto) | Server von [CrossPoint](https://crosspointreader.com/), in den Einstellungen änderbar |
+| Get Books | ab Werk [Project Gutenberg](https://www.gutenberg.org/), eigene OPDS-Kataloge lassen sich eintragen |
 
 ## HTTPS und eigene Zertifikate
 
@@ -127,9 +143,7 @@ siehe [docs/developer-mode.md](docs/developer-mode.md).
   Repository begann als Fork davon.
 - [FreeInk SDK](https://freeink.org/): liegt unter `freeink-sdk/`.
 
-Der Lesefortschritt wird standardmäßig mit dem Server von
-[CrossPoint](https://crosspointreader.com/) synchronisiert; die Adresse ist eine
-Einstellung. xkcd-Comics von Randall Munroe,
+xkcd-Comics von Randall Munroe,
 [CC BY-NC 2.5](https://xkcd.com/license.html). Die Connections-Rätsel gehören der
 New York Times und werden nicht mitgeliefert. Schriften: Jersey 25 und
 Instrument Serif (SIL OFL). Die Spielenamen sind Marken ihrer Inhaber; Sea Salt
