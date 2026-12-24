@@ -7,8 +7,11 @@
 #include <FreeInkUIGfxRenderer.h>
 #include <Logging.h>
 
-#include "ToyboxFonts.h"
+#include <cstdio>
+
+#include "../../fontIds.h"
 #include "LocalI18n.h"
+#include "ToyboxFonts.h"
 #include "ToyboxScreen.h"
 #include "ToyboxTokens.h"
 
@@ -90,6 +93,9 @@ inline Faces proseMenuFaces() { return Faces{kButtonFontId, kUiFontId, kDisplayF
 // the score needs, and the list takes the UI cut in the small slot.
 inline Faces bigNumberFaces() { return Faces{kButtonFontId, kHugeFontId, kDisplayFontId}; }
 
+// Zeichnet die Toybox-Bildschirme im Stil des übrigen Geräts: Die schwarze
+// Kopfleiste wird hell (alles darin tauscht Schwarz und Weiß, also auch Zähler
+// und Symbole), der Titel steht in der Oberflächenschrift, Knöpfe sind rund.
 class LocalizedTarget final : public fui::DrawTarget {
  public:
   explicit LocalizedTarget(const GfxRenderer& renderer) : target(renderer) {}
@@ -102,28 +108,101 @@ class LocalizedTarget final : public fui::DrawTarget {
   int16_t lineHeight(const fui::FontId font) const override { return target.lineHeight(font); }
   void fill(const fui::Rect rect, const fui::Paint paint, const uint8_t radius = 0,
             const uint8_t corners = fui::CornersAll) override {
-    target.fill(rect, paint, radius, corners);
+    // Die Leiste meldet sich selbst: schwarze Füllung über die volle Breite am
+    // oberen Rand. Ab hier ist sie hell.
+    if (bandBottom == 0 && isHeaderBand(rect, paint)) {
+      bandBottom = static_cast<int16_t>(rect.y + rect.height);
+      target.fill(rect, fui::Paint::solid(fui::Color::White));
+      return;
+    }
+    // Die dicke Linie unter der Leiste entfällt.
+    if (bandBottom > 0 && rect.x <= 16 && rect.y >= bandBottom && rect.y <= bandBottom + 8 && rect.height <= kRule &&
+        rect.width >= deviceContext().width - 32) {
+      return;
+    }
+    target.fill(rect, inBand(rect) ? flipped(paint) : paint, radius > 0 ? radius : buttonRadius(rect), corners);
   }
   void stroke(const fui::Rect rect, const fui::Paint paint, const uint8_t width, const uint8_t radius = 0,
               const uint8_t corners = fui::CornersAll) override {
-    target.stroke(rect, paint, width, radius, corners);
+    target.stroke(rect, inBand(rect) ? flipped(paint) : paint, width, radius > 0 ? radius : buttonRadius(rect),
+                  corners);
   }
   void line(const fui::Point from, const fui::Point to, const uint8_t width, const fui::Paint paint) override {
-    target.line(from, to, width, paint);
+    target.line(from, to, width, from.y < bandBottom && to.y < bandBottom ? flipped(paint) : paint);
   }
   void triangle(const fui::Point a, const fui::Point b, const fui::Point c, const fui::Paint paint) override {
-    target.triangle(a, b, c, paint);
+    target.triangle(a, b, c, a.y < bandBottom ? flipped(paint) : paint);
   }
   void text(const fui::Rect rect, const char* text, const fui::TextStyle style) override {
-    target.text(rect, localize(text), style);
+    // Der Textkasten darf unten über die Leiste ragen (Unterlängen).
+    if (bandBottom == 0 || rect.y + rect.height / 2 >= bandBottom) {
+      target.text(rect, localize(text), style);
+      return;
+    }
+    fui::TextStyle inked = style;
+    if (inked.color == fui::Color::White) {
+      inked.color = fui::Color::Black;
+    } else if (inked.color == fui::Color::Black) {
+      inked.color = fui::Color::White;
+    }
+    if (style.font != fui::GfxRendererTarget::FONT_TITLE) {
+      target.text(rect, localize(text), inked);
+      return;
+    }
+    char title[64];
+    titleCase(localize(text), title, sizeof(title));
+    target.setFont(fui::GfxRendererTarget::FONT_TITLE, UI_LARGE_FONT_ID);
+    if (target.measureText(fui::GfxRendererTarget::FONT_TITLE, title, inked).width > rect.width) {
+      target.setFont(fui::GfxRendererTarget::FONT_TITLE, UI_12_FONT_ID);
+    }
+    target.text(rect, title, inked);
+    target.setFont(fui::GfxRendererTarget::FONT_TITLE, titleFont);
   }
   void bitmap(const fui::Rect rect, const fui::BitmapRef bitmap, const fui::BitmapMode mode,
               const fui::Paint foreground = fui::Paint::solid(fui::Color::Black),
               const fui::Rotation rotation = fui::Rotation::None) override {
-    target.bitmap(rect, bitmap, mode, foreground, rotation);
+    target.bitmap(rect, bitmap, mode, inBand(rect) ? flipped(foreground) : foreground, rotation);
   }
 
+  int titleFont = kDisplayFontId;
+
  private:
+  bool inBand(const fui::Rect& rect) const { return bandBottom > 0 && rect.y + rect.height <= bandBottom; }
+
+  bool isHeaderBand(const fui::Rect& rect, const fui::Paint& paint) const {
+    // Manche Bildschirme setzen die Leiste innerhalb der Gehäuseränder an.
+    return rect.x <= 16 && rect.y <= 24 && rect.width >= deviceContext().width - 32 && rect.height >= 40 &&
+           rect.y + rect.height <= kHeaderHeight + 24 && paint.kind == fui::PaintKind::Solid &&
+           paint.color == fui::Color::Black;
+  }
+
+  static fui::Paint flipped(fui::Paint paint) {
+    if (paint.color == fui::Color::White) {
+      paint.color = fui::Color::Black;
+    } else if (paint.color == fui::Color::Black) {
+      paint.color = fui::Color::White;
+    }
+    return paint;
+  }
+
+  // Breite, flache Rechtecke sind Knöpfe und Zeilen; Spielfelder sind schmaler.
+  static uint8_t buttonRadius(const fui::Rect& rect) {
+    return rect.width >= 140 && rect.height >= 36 && rect.height <= 96 ? 14 : 0;
+  }
+
+  // „SCHIFFE VERSENKEN“ -> „Schiffe Versenken“.
+  static void titleCase(const char* text, char* out, const size_t size) {
+    size_t i = 0;
+    bool start = true;
+    for (; text[i] != '\0' && i + 1 < size; ++i) {
+      const char c = text[i];
+      out[i] = !start && c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
+      start = c == ' ' || c == '&' || c == '-';
+    }
+    out[i] = '\0';
+  }
+
+  int16_t bandBottom = 0;
   fui::GfxRendererTarget target;
 };
 
@@ -133,6 +212,7 @@ inline LocalizedTarget makeTarget(const GfxRenderer& renderer, const Faces& face
   target.setFont(fui::GfxRendererTarget::FONT_SMALL, faces.small);
   target.setFont(fui::GfxRendererTarget::FONT_BODY, faces.body);
   target.setFont(fui::GfxRendererTarget::FONT_TITLE, faces.title);
+  target.titleFont = faces.title;
   return target;
 }
 
