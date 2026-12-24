@@ -553,6 +553,12 @@ void SleepActivity::onEnter() {
       return renderTarotSleepScreen();
     case (CrossPointSettings::SLEEP_SCREEN_MODE::TARO):
       return renderTaroSleepScreen();
+    case (CrossPointSettings::SLEEP_SCREEN_MODE::TAROT_COVER):
+      if (APP_STATE.lastSleepFromReader) {
+        return renderCoverSleepScreen();
+      } else {
+        return renderTarotSleepScreen();
+      }
     default:
       return renderDefaultSleepScreen();
   }
@@ -792,6 +798,9 @@ void SleepActivity::renderCoverSleepScreen() const {
   switch (SETTINGS.sleepScreen) {
     case (CrossPointSettings::SLEEP_SCREEN_MODE::COVER_CUSTOM):
       renderNoCoverSleepScreen = &SleepActivity::renderCustomSleepScreen;
+      break;
+    case (CrossPointSettings::SLEEP_SCREEN_MODE::TAROT_COVER):
+      renderNoCoverSleepScreen = &SleepActivity::renderTarotSleepScreen;
       break;
     default:
       renderNoCoverSleepScreen = &SleepActivity::renderDefaultSleepScreen;
