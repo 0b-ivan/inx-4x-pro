@@ -89,7 +89,8 @@ class EpubReaderActivity final : public ReaderActivity {
   void jumpToPercent(int percent);
   void onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction action);
   void openReaderMenu();
-  void openDictionaryWordSelect();
+  // With a screen point, looks up the word under it directly.
+  void openDictionaryWordSelect(const int* pressX = nullptr, const int* pressY = nullptr);
   bool launchKOReaderSync();
   void toggleAutoPageTurn(uint8_t selectedPageTurnOption);
   void loadCachedBookmarks();

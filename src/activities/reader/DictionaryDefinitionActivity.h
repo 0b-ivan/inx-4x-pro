@@ -10,18 +10,30 @@
 #include "activities/Activity.h"
 #include "util/ButtonNavigator.h"
 
-// Paged viewer for one dictionary definition. HTML definitions are laid out
+// Paged viewer for one dictionary definition, drawn as a sheet over the page. HTML definitions are laid out
 // through the EPUB chapter parser into styled Pages; anything else (plain
 // text, or HTML too damaged to parse) is word-wrapped once on entry and each
 // page renders spans of the original string, so no per-line copies are held.
 class DictionaryDefinitionActivity final : public Activity {
  public:
+  // Draws what stays visible around the sheet.
+  using Background = void (*)(void*);
+  // Screen rows the sheet covers; it sits at the top or the bottom edge.
+  struct Sheet {
+    int top;
+    int height;
+  };
+
   explicit DictionaryDefinitionActivity(GfxRenderer& renderer, MappedInputManager& mappedInput, std::string headword,
-                                        std::string definition, bool htmlDefinition = false)
+                                        std::string definition, bool htmlDefinition, Background background,
+                                        void* backgroundContext, Sheet sheet)
       : Activity("DictionaryDefinition", renderer, mappedInput),
         headword(std::move(headword)),
         definition(std::move(definition)),
-        htmlDefinition(htmlDefinition) {}
+        htmlDefinition(htmlDefinition),
+        background(background),
+        backgroundContext(backgroundContext),
+        sheet(sheet) {}
 
   void onEnter() override;
   void loop() override;
@@ -38,11 +50,12 @@ class DictionaryDefinitionActivity final : public Activity {
     uint16_t len;
   };
 
-  // Usable body-text area between the header and the button hints.
   struct BodyArea {
     int width;
     int height;
   };
+
+  void turnPage(int delta);
 
   BodyArea bodyArea() const;
   bool layoutHtmlPages();
@@ -55,6 +68,9 @@ class DictionaryDefinitionActivity final : public Activity {
   // separators) to newlines so C-string APIs see the whole text.
   std::string definition;
   const bool htmlDefinition;
+  const Background background;
+  void* const backgroundContext;
+  const Sheet sheet;
   // Styled path: reader-identical Pages laid out from the HTML definition.
   // Empty means the plain-text span path below is active.
   std::vector<std::unique_ptr<Page>> pages;

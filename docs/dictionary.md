@@ -29,38 +29,26 @@ Die Pakete baut `tools_local/woerterbuch/build.py` (FreeDict Deutsch ↔ Englisc
 
 The Dictionary setting only appears when at least one usable dictionary folder exists. Folders containing more than one dictionary (multiple `.idx` stems) are skipped as ambiguous.
 
-## Looking Up a Word
+## Wort nachschlagen
 
-Two ways to start a lookup while reading:
+Auf Geräten mit Touchscreen: **lange auf ein Wort drücken**. Die Erklärung erscheint als Fenster über der Seite, das gesuchte Wort bleibt markiert.
 
-- Open the reader menu (**Confirm**) and choose **Look Up**.
-- Or set **Settings → Controls → Long-press Menu** to "Dictionary", then hold **Confirm** (~0.4s) on the reading page.
+- Antippen oder wischen blättert in der Erklärung (linkes Drittel: zurück).
+- Antippen neben dem Fenster schließt es und führt zurück zur Seite.
+- Ist in den Einstellungen kein Wörterbuch gewählt oder sind die Touch-Bedienelemente des Lesers aus, tut der lange Druck das nicht.
 
-One word on the page becomes highlighted:
+Ohne Touch bleibt der Weg über das Lesemenü (**Look Up**) oder den langen Menüdruck (**Einstellungen → Controls → Long-press Menu** auf „Dictionary“): Wort mit den Tasten wählen und bestätigen.
 
-1. Use **Left/Right** to move between words in reading order, and the side **Up/Down** buttons to jump between lines.
-2. Press **Confirm** to look up the highlighted word.
-3. Press **Back** to return to the reader.
+Beim ersten Nachschlagen (und wenn sich `.idx` oder `.syn` ändern) baut das Gerät kleine Hilfsdateien (`.qidx`, `.sidx`). Das dauert bei großen Wörterbüchern einige Sekunden.
 
-On the very first lookup with a dictionary (and again whenever the `.idx` or `.syn` source file changes), the reader shows *"Indexing dictionary…"* while it builds small sidecar files next to them — a `.qidx` for the word index, and a `.sidx` when a `.syn` synonym file is present. Each sidecar is rebuilt independently, only when its own source changes. This takes a few seconds for large dictionaries and makes all subsequent lookups fast. The sidecars can be deleted safely at any time — they will simply be rebuilt.
+### Wie gesucht wird
 
-### How Lookup Works
+1. **Direkter Treffer**, Groß- und Kleinschreibung von ASCII-Buchstaben ist egal, Satzzeichen am Rand werden ignoriert.
+2. **Synonyme** aus der `.syn`-Datei, falls das Wörterbuch eine mitbringt.
+3. **Wortformen**: Bei Büchern mit Sprache Deutsch werden Umlaute am Wortanfang, Beugungen, Partizipien und Steigerungen zurückgeführt („Häuser“ → „Haus“, „gemacht“ → „machen“). Sonst gelten die englischen Regeln („stories“ → „story“).
+4. **Getrennte Wörter**: Ein am Zeilenende getrenntes Wort wird zusammengesetzt gesucht. Trennungen über den Seitenumbruch erkennt das Gerät nicht.
 
-1. **Direct match** — the word is found as-is (case-insensitive) in the dictionary index. Surrounding punctuation is ignored.
-2. **Synonyms** — on a miss, if the dictionary ships a `.syn` file, alternate spellings and irregular forms recorded there are resolved to their headword (e.g. `oxen` → `ox`, `colour` → `color`). This step is skipped if the `.sidx` sidecar could not be built (e.g. transient low memory during indexing); the dictionary otherwise stays usable, and the build is retried the next time it is opened.
-3. **Stemming** — still no match: common English word forms are retried automatically: possessives and plurals (`dogs` → `dog`, `stories` → `story`) and verb endings (`walked` → `walk`, `running` → `run`, `making` → `make`).
-4. **Not found** — a short popup appears and you return to word selection.
-
-## The Definition Screen
-
-When a word is found, the definition screen shows the matched headword at the top and the definition text below, with a page counter for long definitions.
-
-HTML dictionaries that declare `sametypesequence=h` use the EPUB text-layout engine for semantic formatting such as headings, bold, italics, lists, and line breaks. Images and CSS styling are ignored. Definitions that are too large or cannot be laid out within the available memory fall back to plain text.
-
-- **Left/Right** or side **Up/Down** — previous / next page
-- **Back** — return to word selection
-
-
+Komposita werden nicht zerlegt, und unregelmäßige Formen („ging“) findet nur eine `.syn`-Datei.
 
 ## Where to find dictionaries
 
