@@ -9,6 +9,7 @@
 #include "MappedInputManager.h"
 #include "activities/util/KeyboardEntryActivity.h"
 #include "components/GermanText.h"
+#include "components/TouchChrome.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 
@@ -405,6 +406,7 @@ void SteganographyActivity::render(RenderLock&&) {
     if (fileCount == 0) {
       renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, uiText("No BMP files in /crossplay/drawings"));
     } else {
+      touchchrome::literalRows = true;
       GUI.drawList(
           renderer, Rect{0, contentTop, pageWidth, contentHeight}, fileCount, fileIndex,
           [this](int i) -> std::string { return fileNames[i]; },

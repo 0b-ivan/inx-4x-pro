@@ -7,6 +7,8 @@ namespace touchchrome {
 
 // „‹ Zurück“ oben links wurde gezeichnet.
 inline bool headerBackShown = false;
+// Vor drawList gesetzt: die Zeilen sind Dateinamen und bleiben unübersetzt.
+inline bool literalRows = false;
 // Vor drawHeader gesetzt: Bereichsstartseite, also kein „‹ Zurück“.
 inline bool rootScreen = false;
 // Zuletzt wurde mit Tasten navigiert: nur dann zeigen Listen die Auswahl.
@@ -31,6 +33,7 @@ inline Capsule capsules[4];
 inline void beginRender() {
   headerBackShown = false;
   rootScreen = false;
+  literalRows = false;
   swipeScrolls = false;
   listRows = 0;
   listPageItems = 1;

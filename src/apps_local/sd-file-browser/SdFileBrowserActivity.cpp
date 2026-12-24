@@ -10,6 +10,7 @@
 #include "../Shelf.h"
 #include "MappedInputManager.h"
 #include "components/GermanText.h"
+#include "components/TouchChrome.h"
 #include "fontIds.h"
 
 void SdFileBrowserActivity::onEnter() {
@@ -330,6 +331,7 @@ void SdFileBrowserActivity::render(RenderLock&&) {
     if (entries.empty()) {
       renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, uiText("Empty directory"));
     } else {
+      touchchrome::literalRows = true;
       GUI.drawList(
           renderer, Rect{0, contentTop, pageWidth, contentHeight}, static_cast<int>(entries.size()), selectorIndex,
           [this](int index) -> std::string {

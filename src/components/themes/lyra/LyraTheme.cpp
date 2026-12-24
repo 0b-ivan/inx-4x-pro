@@ -342,6 +342,7 @@ void LyraTheme::drawList(const GfxRenderer& renderer, Rect rect, int itemCount, 
     }
 
     auto itemName = rowTitle(i);
+    if (!touchchrome::literalRows) itemName = std::string(uiText(itemName.c_str()));
     auto item = renderer.truncatedText(UI_10_FONT_ID, itemName.c_str(), rowTextWidth);
     renderer.drawText(UI_10_FONT_ID, textX, itemY + titleY, item.c_str(), true);
 
@@ -366,6 +367,7 @@ void LyraTheme::drawList(const GfxRenderer& renderer, Rect rect, int itemCount, 
     if (rowSubtitle != nullptr) {
       // Draw subtitle
       std::string subtitleText = rowSubtitle(i);
+      if (!touchchrome::literalRows) subtitleText = std::string(uiText(subtitleText.c_str()));
       auto subtitle = renderer.truncatedText(SMALL_FONT_ID, subtitleText.c_str(), rowTextWidth);
       renderer.drawText(SMALL_FONT_ID, textX, itemY + titleY + titleLine, subtitle.c_str(), true);
     }
