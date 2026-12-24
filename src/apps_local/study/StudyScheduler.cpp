@@ -134,23 +134,28 @@ void Scheduler::preview(const CardState& card, const int today, const int nowMin
   }
 }
 
-void formatDelay(const int minutes, const int days, char* out, const size_t size) {
+void formatDelay(const int minutes, const int days, char* out, const size_t size, const bool german) {
   if (minutes > 0) {
     if (minutes < 60) {
-      std::snprintf(out, size, "%dm", minutes);
+      std::snprintf(out, size, german ? "%d Min." : "%dm", minutes);
     } else {
-      std::snprintf(out, size, "%dh", (minutes + 30) / 60);
+      std::snprintf(out, size, german ? "%d Std." : "%dh", (minutes + 30) / 60);
     }
     return;
   }
-  if (days < 1) {
-    std::snprintf(out, size, "1d");
-  } else if (days < 31) {
-    std::snprintf(out, size, "%dd", days);
-  } else if (days < 365) {
-    std::snprintf(out, size, "%.1fmo", static_cast<double>(days) / 30.4);
-  } else {
-    std::snprintf(out, size, "%.1fy", static_cast<double>(days) / 365.0);
+  if (days < 31) {
+    const int shown = days < 1 ? 1 : days;
+    std::snprintf(out, size, german ? (shown == 1 ? "%d Tag" : "%d Tage") : "%dd", shown);
+    return;
+  }
+  const bool months = days < 365;
+  const char* format = months ? (german ? "%.1f Mon." : "%.1fmo") : (german ? "%.1f J." : "%.1fy");
+  std::snprintf(out, size, format, static_cast<double>(days) / (months ? 30.4 : 365.0));
+  // Dezimalkomma.
+  if (german) {
+    for (char* c = out; *c != '\0' && *c != ' '; ++c) {
+      if (*c == '.') *c = ',';
+    }
   }
 }
 

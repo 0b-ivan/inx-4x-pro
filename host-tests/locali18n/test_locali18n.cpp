@@ -47,7 +47,7 @@ int main() {
   expect("2 / 5      1 OF 3 DONE", "2 / 5      1 VON 3 FERTIG");
   expect("12 CLUES   HARDEST CELL PAIR   3 EASY SOLVED", "12 VORGABEN   FELDPAAR   3 GELÖST");
 
-  expect("STUDY", "ARBEITSZIMMER");
+  expect("STUDY", "LERNEN");
   expect("CHECK", "PRÜFEN");
   expect("IN CHECK", "SCHACH");
   expect("LEFT", "LINKS");
