@@ -1,5 +1,7 @@
-# Build and check every push to main and every pull request. Pull requests
-# publish nothing. On main, crossplay-release.yml builds the release images
+# Build and check every push to main and every pull request. A pull request from
+# this repository that changes the firmware publishes a nightly prerelease once
+# every job has passed; devices see it only on the OTA menu's "Nightly /
+# Pre-release" channel. On main, crossplay-release.yml builds the release images
 # alongside the checks; crossplay-publish.yml publishes them only once every job
 # has passed and the firmware changed.
 #
@@ -60,33 +62,6 @@ jobs:
 
       - name: Stack fits its task
         run: python3 scripts_local/stack_budget.py --build-dir ".pio/build/${{ matrix.environment }}"
-
-      # A downloadable *application-only* firmware for physical PR testing.
-      # Not a GitHub Release and not advertised through the device OTA updater.
-      - name: Package verified X4 Pro PR test firmware
-        if: github.event_name == 'pull_request'
-        shell: bash
-        run: |
-          set -euo pipefail
-          APP=".pio/build/${{ matrix.environment }}/firmware.bin"
-          test -s "$APP"
-          MAGIC="$(head -c 1 "$APP" | od -An -tx1 | tr -d '[:space:]')"
-          test "$MAGIC" = "e9"
-          grep -aFq 'CROSSPOINT-BOARD-V1:x4pro;' "$APP"
-          mkdir -p dist/pr-test
-          cp "$APP" dist/pr-test/firmware.bin
-          (cd dist/pr-test && sha256sum firmware.bin > firmware.bin.sha256)
-          printf 'PR source commit: %s\nCI merge commit: %s\nPlatformIO environment: %s\nImage: ESP32-S3 X4 Pro application only\nInstall using Developer Mode; not a full-flash image or a public OTA release.\n' \
-            "${{ github.event.pull_request.head.sha }}" "$GITHUB_SHA" "${{ matrix.environment }}" > dist/pr-test/BUILD-INFO.txt
-
-      - name: Upload X4 Pro PR firmware for device testing
-        if: github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v6
-        with:
-          name: x4pro-pr-test-${{ github.event.pull_request.head.sha }}
-          path: dist/pr-test/
-          if-no-files-found: error
-          retention-days: 7
 
   simulator:
     name: simulator (x4 pro, ${{ matrix.suite }})
@@ -249,3 +224,107 @@ jobs:
     uses: ./.github/workflows/crossplay-publish.yml
     with:
       tag: ${{ needs.release-build.outputs.tag }}
+
+  # Testimage eines Pull Requests, läuft parallel zu den Prüfungen. PRs aus
+  # Forks bekommen keines.
+  nightly-build:
+    name: nightly-build
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    outputs:
+      release: ${{ steps.plan.outputs.release }}
+      tag: ${{ steps.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: false
+          fetch-depth: 0
+
+      - name: Nightly-Version setzen
+        id: plan
+        run: >-
+          python3 scripts_local/nightly.py plan
+          --run "${{ github.run_number }}" --pr "${{ github.event.pull_request.number }}"
+
+      - uses: ./.github/actions/setup-pio
+        if: steps.plan.outputs.release == 'true'
+        with:
+          cache-key: pio-release
+
+      - name: Build nightly firmware
+        if: steps.plan.outputs.release == 'true'
+        run: python3 -m platformio run -e gh_release_x4pro
+
+      - name: Image prüfen
+        if: steps.plan.outputs.release == 'true'
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+        run: |
+          set -euo pipefail
+          APP=.pio/build/gh_release_x4pro/firmware.bin
+          test "$(head -c 1 "$APP" | od -An -tx1 | tr -d '[:space:]')" = "e9"
+          grep -aFq 'CROSSPOINT-BOARD-V1:x4pro;' "$APP"
+          grep -aFq "${TAG#v}" "$APP"
+          mkdir -p dist
+          cp "$APP" dist/firmware.bin
+          cp .pio/build/gh_release_x4pro/firmware.elf "dist/crossplay-${TAG}-x4pro.elf"
+
+      - uses: actions/upload-artifact@v6
+        if: steps.plan.outputs.release == 'true'
+        with:
+          name: nightly-${{ steps.plan.outputs.tag }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+
+  nightly:
+    name: nightly
+    needs: [firmware, simulator, host-tests, nightly-build]
+    if: needs.nightly-build.outputs.release == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ needs.nightly-build.outputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: false
+
+      - uses: actions/download-artifact@v6
+        with:
+          name: nightly-${{ env.TAG }}
+          path: dist
+
+      # Der Tag zeigt auf main, nicht auf den PR-Stand: GITHUB_TOKEN darf kein
+      # Release auf einen Commit mit abweichenden Workflow-Dateien setzen (403).
+      # Der gebaute Stand steht in der Beschreibung.
+      - name: Nightly veröffentlichen
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          TITLE: ${{ github.event.pull_request.title }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          printf 'Ungeprüfter Teststand aus PR #%s: %s\n\nQuellstand: %s\nAm Gerät unter Update im Kanal "Nightly / Pre-release".\n' \
+            "$PR" "$TITLE" "$SHA" > notes.md
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --prerelease --latest=false --target main \
+              --title "Nightly $TAG (PR #$PR)" --notes-file notes.md
+          fi
+
+      - name: Alte Nightlies entfernen
+        run: |
+          set -euo pipefail
+          gh release list --limit 200 --json tagName --jq '.[].tagName' \
+            | python3 scripts_local/nightly.py prune \
+            | while read -r old; do
+                if [ -n "$old" ]; then gh release delete "$old" --cleanup-tag --yes; fi
+              done
