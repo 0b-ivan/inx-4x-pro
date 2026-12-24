@@ -78,14 +78,34 @@ function zeige(kopf,ids){ziel.replaceChildren(el('h2',kopf));
  for(const i of ids){const [b,kapitel,absatz,text]=D.passagen[i];const a=el('article','');
   a.append(el('small',D.buecher[b]+' · '+kapitel+' · Absatz '+absatz),el('p',text));ziel.append(a)}}
 const FUELL=new Set(D.fuellwoerter);
-function suche(){const alles=q.value.toLowerCase().split(/[^\\p{L}\\p{N}-]+/u).filter(x=>x.length>1);
+function maske(x){return x.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\$&')}
+function ganz(x){return new RegExp('(?<![\\\\p{L}\\\\p{N}])(?:'+x+')(?![\\\\p{L}\\\\p{N}])','gu')}
+// Kurze Wörter und Abkürzungen nur als ganzes Wort: "ci" steckt sonst auch in "speziell".
+function zaehler(x){if(x.length>3&&!x.includes('/'))return t=>t.split(x).length-1;
+ const r=ganz(maske(x));return t=>(t.match(r)||[]).length}
+// Langformen aus den Büchern selbst: "Continuous Integration (CI)".
+function langformen(k){const r=new RegExp('((?:\\\\p{Lu}[\\\\p{L}]+[ -]){1,3}\\\\p{Lu}[\\\\p{L}]+) \\\\('+maske(k.toUpperCase())+'\\\\)','gu');
+ const f=new Set();for(const p of D.passagen)for(const m of p[3].matchAll(r)){const teile=m[1].split(/[ -]/).slice(-k.length);
+  if(teile.map(t=>t[0].toLowerCase()).join('')===k)f.add(teile.join(' ').toLowerCase())}
+ return [...f]}
+// Ein Begriff zählt selbst, als Langform oder, bei "ci/cd", wenn alle Teile vorkommen.
+function treffer(x){const direkt=zaehler(x),teile=x.split('/').filter(t=>t);
+ const gruppen=teile.map(t=>[zaehler(t),...(t.length<=4?langformen(t):[]).map(zaehler)]);
+ return s=>direkt(s)*2+Math.min(...gruppen.map(g=>g.reduce((a,f)=>a+f(s),0)))}
+// Wo ein Begriff erklärt wird, steht er vor "ist" oder "steht für" oder in der Überschrift.
+function erklaert(x,i){const n=ganz(maske(x));if(D.passagen[i][1].toLowerCase().match(n))return true;
+ return ganz('(?:unter )?'+maske(x)+'(?: \\\\([^)]*\\\\))? (?:ist|sind|steht für|bezeichnet|bedeutet|versteht man)').test(klein[i])}
+function suche(){const alles=q.value.toLowerCase().split(/[^\\p{L}\\p{N}\\/+-]+/u).filter(x=>x.length>1);
  // Besteht die Eingabe nur aus Füllwörtern, werden sie doch gesucht.
  const fach=alles.filter(x=>!FUELL.has(x)),w=fach.length?fach:alles;
  if(!w.length){ziel.replaceChildren();return}
- const zahl=w.map(x=>klein.map(t=>t.split(x).length-1));
+ const frage=/^\\s*(was (ist|sind|bedeutet|heißt)|what (is|are)) /i.test(q.value);
+ const zahl=w.map(x=>{const f=treffer(x);return klein.map(f)});
  const idf=zahl.map(z=>Math.log(1+klein.length/(1+z.filter(c=>c).length)));
- const alle=[];klein.forEach((s,i)=>{const n=zahl.filter(z=>z[i]).length;
-  if(n)alle.push([n,zahl.reduce((a,z,k)=>a+Math.log(1+z[i])*idf[k],0),i])});
+ const alle=[];klein.forEach((s,i)=>{const n=zahl.filter(z=>z[i]).length;if(!n)return;
+  let wert=zahl.reduce((a,z,k)=>a+Math.log(1+z[i])*idf[k],0);
+  if(frage)wert+=w.filter(x=>[x,...x.split('/')].some(t=>t&&erklaert(t,i))).length*10;
+  alle.push([n,wert,i])});
  // Enthält keine Passage alle Wörter, zählen die mit den meisten.
  const beste=alle.reduce((a,x)=>Math.max(a,x[0]),0),t=alle.filter(x=>x[0]===beste);
  t.sort((a,b)=>b[1]-a[1]);
