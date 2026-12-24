@@ -71,6 +71,11 @@ class Test(unittest.TestCase):
         _, passagen = verweise.epub_lesen(self.ordner / "v.epub")
         self.assertEqual([p["kopf"] for p in passagen], ["Netz"])
 
+    def test_links_und_code_sind_kein_fliesstext(self):
+        self.assertTrue(verweise.ist_fliesstext(INGRESS))
+        self.assertFalse(verweise.ist_fliesstext("Siehe https://a.example/x https://b.example/y https://c.example/z"))
+        self.assertFalse(verweise.ist_fliesstext("$ kubectl get pods -n x | grep 1/1 --> [0] {id: 42};" * 3))
+
     def test_seite(self):
         ziel = self.ordner / "aus.html"
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):

@@ -34,6 +34,7 @@ VORSPANN = re.compile(
     r"|table of contents|^contents$|preface|foreword|acknowledg|conventions used",
     re.I,
 )
+URL = re.compile(r"(?:https?://|www\.)\S+")
 WORT = re.compile(r"[^\W\d_][\w+-]*[\w+]")
 STOPP = set(
     """aber alle allem allen aller alles als also am an ander andere anderen auch auf aus bei beim bereits bis bzw da damit
@@ -48,7 +49,7 @@ STOPP = set(
     your chapter figure table page example
     anzahl art weise ihrer ihren ihrem ihres teil fall fälle möglichkeit möglichkeiten problem probleme lösung frage fragen
     ende anfang zeit punkt sinn form reihe menge grund ziel folge bedarf regel seite seiten dinge ding hilfe
-    verwendung verfügung abschnitt""".split()
+    verwendung verfügung abschnitt wert werte projekt status datei dateien bauen benutzer""".split()
 )
 
 
@@ -56,7 +57,7 @@ class Absaetze(HTMLParser):
     """Sammelt Textblöcke eines XHTML-Dokuments mit Nummer des <p>-Elements."""
 
     BLOCK = {"p", "li", "h1", "h2", "h3", "h4", "h5", "h6", "div", "td", "blockquote", "pre", "tr", "br"}
-    STUMM = {"script", "style", "head", "nav"}
+    STUMM = {"script", "style", "head", "nav", "pre"}
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
@@ -111,6 +112,13 @@ def lesen(z, name):
     return z.read(name)
 
 
+def ist_fliesstext(text):
+    """Falsch für Linklisten und Terminal-Ausgaben, die sich nur äußerlich ähneln."""
+    if len(URL.findall(text)) >= 3 or sum(map(len, URL.findall(text))) > 0.15 * len(text):
+        return False
+    return sum(z.isalpha() or z.isspace() for z in text) >= 0.8 * len(text)
+
+
 def epub_lesen(pfad):
     """Gibt (Titel, Passagen) zurück. Eine Passage fasst Blöcke zu 300 bis 1200 Zeichen zusammen."""
     with zipfile.ZipFile(pfad) as z:
@@ -138,7 +146,7 @@ def epub_lesen(pfad):
             parser = Absaetze()
             parser.feed(lesen(z, name).decode("utf-8", "replace"))
             parser.close()
-            passagen.extend(p for p in buendeln(parser.bloecke, kapitel) if not VORSPANN.search(p["kopf"]))
+            passagen.extend(p for p in buendeln(parser.bloecke, kapitel) if not VORSPANN.search(p["kopf"]) and ist_fliesstext(p["text"]))
     return titel, passagen
 
 
@@ -325,7 +333,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("ordner", type=Path)
     ap.add_argument("--verfahren", choices=("modell", "woerter"), default="modell")
-    ap.add_argument("--mindestwert", type=float, help="Untergrenze, Standard: 0.90 (modell), 0.15 (woerter)")
+    ap.add_argument("--mindestwert", type=float, help="Untergrenze, Standard: 0.91 (modell), 0.15 (woerter)")
     ap.add_argument("--je-paar", type=int, default=25, help="Verweise je Buchpaar")
     ap.add_argument("--anzahl", type=int, default=20)
     ap.add_argument("--seed", type=int, default=1)
@@ -352,7 +360,7 @@ def main(argv=None):
 
     mindestwert = args.mindestwert
     if mindestwert is None:
-        mindestwert = 0.90 if args.verfahren == "modell" else 0.15
+        mindestwert = 0.91 if args.verfahren == "modell" else 0.15
     rechnen = verweise_modell if args.verfahren == "modell" else verweise_woerter
     alle = list(beste_je_paar(passagen, paare(rechnen(passagen, mindestwert)), args.je_paar))
     auswahl = random.Random(args.seed).sample(alle, min(args.anzahl, len(alle)))
