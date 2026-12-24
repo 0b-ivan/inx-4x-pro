@@ -1337,7 +1337,11 @@ void TriviaActivity::loop() {
   }
 
   // Zurück (Wischen vom linken Rand): Unterseiten zum Menü, das Menü zum Regal.
-  if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
+  // Bei den Antworten blättert Wischen nach rechts selbst zurück, auch wenn es
+  // nahe am linken Rand beginnt.
+  const bool pagingOptions =
+      view_ == View::AwsOption && !awsGlossaryOpen_ && mappedInput.wasSwipe() == MappedInputManager::SwipeDir::Right;
+  if (!pagingOptions && mappedInput.wasReleased(MappedInputManager::Button::Back)) {
     if (awsGlossaryOpen_) {
       routeAction(triviaui::ActionAwsGlossaryBack, 0);
     } else if (view_ != View::Menu) {
