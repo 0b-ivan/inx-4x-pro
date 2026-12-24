@@ -4,6 +4,8 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "../ui/LocalI18n.h"
+
 namespace wavelengthui {
 namespace {
 
@@ -414,7 +416,8 @@ void renderPause(toybox::Screen& screen, const PauseModel& model) {
   if (model.practice) {
     snprintf(line, sizeof(line), "PRACTICE ROUND");
   } else {
-    snprintf(line, sizeof(line), "ROUND %d   %d POINT%s", model.roundNumber, model.total, model.total == 1 ? "" : "S");
+    snprintf(line, sizeof(line), toybox::localize("ROUND %d   %d POINT%s"), model.roundNumber, model.total,
+             model.total == 1 ? "" : "S");
   }
   caps(screen, fui::makeRect(toybox::kMargin, 88, inner, toybox::kButtonCut.lineHeight), line, toybox::kSmallFont,
        fui::TextAlign::Left);
@@ -452,7 +455,7 @@ void renderPause(toybox::Screen& screen, const PauseModel& model) {
     // A COUNT, not an instruction: "1 ABANDON THIS SESSION" sat directly above a
     // button reading ABANDON THIS ROUND and read as a command to press it.
     char abandonLine[40];
-    snprintf(abandonLine, sizeof(abandonLine), "%d ROUND%s ABANDONED SO FAR", model.abandoned,
+    snprintf(abandonLine, sizeof(abandonLine), toybox::localize("%d ROUND%s ABANDONED SO FAR"), model.abandoned,
              model.abandoned == 1 ? "" : "S");
     caps(screen, fui::makeRect(toybox::kMargin, 556, inner, lineH), abandonLine, toybox::kSmallFont,
          fui::TextAlign::Left);
@@ -489,7 +492,7 @@ void renderPassLeft(toybox::Screen& screen, const PassModel& model) {
     // said LAST ROUND WAS ABANDONED once and then started counting, so the
     // second abandon looked like a different event from the first.
     char note[44];
-    snprintf(note, sizeof(note), "%d ROUND%s ABANDONED SO FAR", model.abandonedCount,
+    snprintf(note, sizeof(note), toybox::localize("%d ROUND%s ABANDONED SO FAR"), model.abandonedCount,
              model.abandonedCount == 1 ? "" : "S");
     caps(screen, fui::makeRect(toybox::kMargin, 120, inner, toybox::kButtonCut.lineHeight), note, toybox::kSmallFont,
          fui::TextAlign::Center);
@@ -499,7 +502,8 @@ void renderPassLeft(toybox::Screen& screen, const PassModel& model) {
   if (model.practice) {
     snprintf(line, sizeof(line), "PRACTICE ROUND");
   } else {
-    snprintf(line, sizeof(line), "ROUND %d   %d POINT%s", model.roundNumber, model.total, model.total == 1 ? "" : "S");
+    snprintf(line, sizeof(line), toybox::localize("ROUND %d   %d POINT%s"), model.roundNumber, model.total,
+             model.total == 1 ? "" : "S");
   }
   // In the BODY slot, not the small one. This was the smallest type on the
   // screen and a tester played an entire careful round without registering it.
@@ -703,7 +707,8 @@ void renderCall(toybox::Screen& screen, const CallModel& model) {
   if (model.guess <= 1 || model.guess >= wavelength::kSlots) {
     const bool atTop = model.guess >= wavelength::kSlots;
     char only[40];
-    snprintf(only, sizeof(only), "NOTHING IS %s %d.", atTop ? "ABOVE" : "BELOW", model.guess);
+    snprintf(only, sizeof(only), toybox::localize("NOTHING IS %s %d."), toybox::localize(atTop ? "ABOVE" : "BELOW"),
+             model.guess);
     caps(screen, fui::makeRect(toybox::kMargin, 140, inner, toybox::kButtonCut.lineHeight), only, toybox::kSmallFont,
          fui::TextAlign::Center);
     endButton(screen, fui::makeRect(toybox::kMargin, 200, inner, 260),
@@ -838,7 +843,7 @@ void renderReveal(toybox::Screen& screen, const RevealModel& model) {
   char roundLine[20];
   char pointsLine[20];
   snprintf(roundLine, sizeof(roundLine), "ROUND %d", model.roundNumber);
-  snprintf(pointsLine, sizeof(pointsLine), "%d POINT%s", model.total, model.total == 1 ? "" : "S");
+  snprintf(pointsLine, sizeof(pointsLine), toybox::localize("%d POINT%s"), model.total, model.total == 1 ? "" : "S");
   const int16_t totalsTop = static_cast<int16_t>(callTop + 2 * rowH + 10);
   if (model.practice) {
     // The round designed to teach the scoring says what it is, in the same
@@ -1010,8 +1015,8 @@ void renderMenu(toybox::Screen& screen, const MenuModel& model) {
   // rather than a total.
   char state[48];
   if (model.sessionInProgress) {
-    snprintf(state, sizeof(state), "%d POINT%s IN %d ROUND%s", model.sessionTotal, model.sessionTotal == 1 ? "" : "S",
-             model.sessionScored, model.sessionScored == 1 ? "" : "S");
+    snprintf(state, sizeof(state), toybox::localize("%d POINT%s IN %d ROUND%s"), model.sessionTotal,
+             model.sessionTotal == 1 ? "" : "S", model.sessionScored, model.sessionScored == 1 ? "" : "S");
     caps(screen, fui::makeRect(toybox::kMargin, 150, inner, toybox::kButtonCut.lineHeight), "THIS SESSION",
          toybox::kSmallFont, fui::TextAlign::Left);
     caps(screen, fui::makeRect(toybox::kMargin, 150, inner, toybox::kButtonCut.lineHeight), state, toybox::kSmallFont,
@@ -1090,7 +1095,7 @@ void renderSummary(toybox::Screen& screen, const SummaryModel& model) {
   // "POINTS IN 11 ROUNDS" measures 498px of 448 at the display cut and was cut
   // mid-word. Split, which also gives the number the hierarchy it deserves.
   char line[48];
-  snprintf(line, sizeof(line), "IN %d SCORED ROUND%s", model.rounds, model.rounds == 1 ? "" : "S");
+  snprintf(line, sizeof(line), toybox::localize("IN %d SCORED ROUND%s"), model.rounds, model.rounds == 1 ? "" : "S");
   caps(screen, fui::makeRect(toybox::kMargin, 150, inner, toybox::kDisplayCut.lineHeight),
        model.total == 1 ? "POINT" : "POINTS", toybox::kBodyFont, fui::TextAlign::Left);
   caps(screen, fui::makeRect(toybox::kMargin, 214, inner, lineH), model.rounds > 0 ? line : "NO SCORED ROUNDS YET",
@@ -1098,7 +1103,7 @@ void renderSummary(toybox::Screen& screen, const SummaryModel& model) {
 
   if (model.abandoned > 0) {
     char ab[40];
-    snprintf(ab, sizeof(ab), "%d ABANDONED", model.abandoned);
+    snprintf(ab, sizeof(ab), toybox::localize("%d ABANDONED"), model.abandoned);
     caps(screen, fui::makeRect(toybox::kMargin, 214, inner, lineH), ab, toybox::kSmallFont, fui::TextAlign::Right);
   }
 

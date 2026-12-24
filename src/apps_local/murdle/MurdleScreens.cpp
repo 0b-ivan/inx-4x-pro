@@ -279,6 +279,8 @@ void drawGrid(toybox::Screen& screen, const Puzzle& puzzle, const Marks& marks, 
 // overflowing sentence simply stops with nothing to show for it.
 int16_t paragraph(toybox::Screen& screen, const fui::TextStyle& style, const char* text, const fui::Rect& box,
                   const bool draw) {
+  // Vor dem Umbrechen nachschlagen: zeilenweise findet die Tabelle nichts.
+  text = toybox::localize(text);
   auto& target = screen.target();
   const int16_t lh = target.lineHeight(style.font);
   char line[128] = {};

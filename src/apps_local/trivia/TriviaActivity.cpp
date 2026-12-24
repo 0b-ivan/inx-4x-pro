@@ -15,6 +15,7 @@
 #include "../../components/UITheme.h"
 #include "../../network/HttpDownloader.h"
 #include "../Shelf.h"
+#include "../ui/LocalI18n.h"
 #include "../ui/ToyboxFonts.h"
 #include "../ui/ToyboxTheme.h"
 
@@ -674,7 +675,7 @@ void TriviaActivity::runStudyPackFetch() {
 
   scanStudyDecks();
   char message[150];
-  std::snprintf(message, sizeof(message), "%s installed. Choose it under Study Packs.", entry->slug);
+  std::snprintf(message, sizeof(message), toybox::localize("%s installed. Choose it under Study Packs."), entry->slug);
   showNotice("PACK READY", message, "PACKS", triviaui::ActionStudyDecks);
 }
 
@@ -757,10 +758,12 @@ void TriviaActivity::runPackDownload() {
     if (got - lastPainted >= 1024u * 1024u || (total > 0 && got == total)) {
       lastPainted = got;
       if (total > 0) {
-        std::snprintf(noticeBody_, sizeof(noticeBody_), "Fetching the questions: %u of %u MB. Back stops it.",
+        std::snprintf(noticeBody_, sizeof(noticeBody_),
+                      toybox::localize("Fetching the questions: %u of %u MB. Back stops it."),
                       static_cast<unsigned>(got >> 20), static_cast<unsigned>(total >> 20));
       } else {
-        std::snprintf(noticeBody_, sizeof(noticeBody_), "Fetching the questions: %u MB so far. Back stops it.",
+        std::snprintf(noticeBody_, sizeof(noticeBody_),
+                      toybox::localize("Fetching the questions: %u MB so far. Back stops it."),
                       static_cast<unsigned>(got >> 20));
       }
       requestUpdateAndWait();
@@ -833,7 +836,7 @@ void TriviaActivity::runPackDownload() {
     return;
   }
   char body[96];
-  std::snprintf(body, sizeof(body), "%u questions on the card. Ready when you are.",
+  std::snprintf(body, sizeof(body), toybox::localize("%u questions on the card. Ready when you are."),
                 static_cast<unsigned>(pack_.count()));
   showNotice("READY", body, "PLAY", triviaui::ActionMenuRow);
   selected_ = -1;
@@ -1306,7 +1309,7 @@ void TriviaActivity::routeAction(const int action, const int value) {
         // had any effect at all and stopped pressing it.
         flagReturn_ = view_;
         char body[160];
-        std::snprintf(body, sizeof(body), "That question will not come back. %u hidden so far.",
+        std::snprintf(body, sizeof(body), toybox::localize("That question will not come back. %u hidden so far."),
                       static_cast<unsigned>(state_.flaggedCount()));
         showNotice("HIDDEN", body, "NEXT QUESTION", triviaui::ActionNext);
       }

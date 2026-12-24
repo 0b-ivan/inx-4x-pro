@@ -12,9 +12,10 @@
 #endif
 
 #include <cstdio>
-#include "LocalI18nFormats.h"
-#include "LocalI18nContext.h"
 #include <cstring>
+
+#include "LocalI18nContext.h"
+#include "LocalI18nFormats.h"
 
 namespace toybox {
 
@@ -32,6 +33,25 @@ inline bool isGermanLanguage() {
 #else
   return false;
 #endif
+}
+
+// Schiffsnamen haben eine eigene Tabelle: "BATTLESHIP" heißt als Schiff anders
+// als das Spiel.
+inline const char* localizeShip(const char* ship) {
+  if (!isGermanLanguage()) return ship;
+  struct Pair {
+    const char* english;
+    const char* german;
+  };
+  static constexpr Pair kShips[] = {{"CARRIER", "TRÄGER"},
+                                    {"BATTLESHIP", "SCHLACHTSCHIFF"},
+                                    {"CRUISER", "KREUZER"},
+                                    {"SUBMARINE", "U-BOOT"},
+                                    {"DESTROYER", "ZERSTÖRER"}};
+  for (const auto& entry : kShips) {
+    if (std::strcmp(ship, entry.english) == 0) return entry.german;
+  }
+  return ship;
 }
 
 inline const char* localize(const char* text) {
@@ -88,11 +108,13 @@ inline const char* localize(const char* text) {
   };
 
   if (scan("%d PLAYED   %d WON   STREAK %d%n", &first, &second, &third, &consumed) == 3 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_PLAYED_D_WON_STREAK_D), first, second, third);
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_PLAYED_D_WON_STREAK_D),
+                  first, second, third);
     return formatted;
   }
   if (scan("%d PLAYED   %d WON%n", &first, &second, &consumed) == 2 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_PLAYED_D_WON), first, second);
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_PLAYED_D_WON), first,
+                  second);
     return formatted;
   }
   if (scan("BEST %d%n", &first, &consumed) == 1 && text[consumed] == '\0') {
@@ -112,8 +134,8 @@ inline const char* localize(const char* text) {
     return formatted;
   }
   if (scan("TOTAL  %d %31s  %d %31s%n", &first, word, &second, other, &consumed) == 4 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_TOTAL_D_S_D_S), first, first == 1 ? kGermanRound : kGermanRounds, second,
-                  second == 1 ? kGermanWord : kGermanWords);
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_TOTAL_D_S_D_S), first,
+                  first == 1 ? kGermanRound : kGermanRounds, second, second == 1 ? kGermanWord : kGermanWords);
     return formatted;
   }
   if (scan("MEDALS %d - %d%n", &first, &second, &consumed) == 2 && text[consumed] == '\0') {
@@ -121,27 +143,33 @@ inline const char* localize(const char* text) {
     return formatted;
   }
   if (scan("%d-%d OF %d%n", &first, &second, &third, &consumed) == 3 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_D_OF_D), first, second, third);
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_D_OF_D), first, second,
+                  third);
     return formatted;
   }
   if (scan("%d MOVES. THE DECK NEVER STOOD A CHANCE.%n", &first, &consumed) == 1 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_MOVES_THE_DECK_NEVER_STOOD_A_CHANCE), first);
+    std::snprintf(formatted, sizeof(formatted),
+                  localizedFormat(LocalFormat::LOCAL_FORMAT_D_MOVES_THE_DECK_NEVER_STOOD_A_CHANCE), first);
     return formatted;
   }
   if (scan("%d MOVES, AND NOT ONE OF THEM WASTED.%n", &first, &consumed) == 1 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_MOVES_AND_NOT_ONE_OF_THEM_WASTED), first);
+    std::snprintf(formatted, sizeof(formatted),
+                  localizedFormat(LocalFormat::LOCAL_FORMAT_D_MOVES_AND_NOT_ONE_OF_THEM_WASTED), first);
     return formatted;
   }
   if (scan("%d MOVES. SOMEBODY HAS DONE THIS BEFORE.%n", &first, &consumed) == 1 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_MOVES_SOMEBODY_HAS_DONE_THIS_BEFORE), first);
+    std::snprintf(formatted, sizeof(formatted),
+                  localizedFormat(LocalFormat::LOCAL_FORMAT_D_MOVES_SOMEBODY_HAS_DONE_THIS_BEFORE), first);
     return formatted;
   }
   if (scan("%d MOVES. THE STOCK IS STILL RECOVERING.%n", &first, &consumed) == 1 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_MOVES_THE_STOCK_IS_STILL_RECOVERING), first);
+    std::snprintf(formatted, sizeof(formatted),
+                  localizedFormat(LocalFormat::LOCAL_FORMAT_D_MOVES_THE_STOCK_IS_STILL_RECOVERING), first);
     return formatted;
   }
   if (scan("%d CLEARED, %d IN A ROW%n", &first, &second, &consumed) == 2 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_CLEARED_D_IN_A_ROW), first, second);
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_CLEARED_D_IN_A_ROW), first,
+                  second);
     return formatted;
   }
   if (scan("%d MOVES DEEP%n", &first, &consumed) == 1 && text[consumed] == '\0') {
@@ -149,43 +177,53 @@ inline const char* localize(const char* text) {
     return formatted;
   }
   if (scan("%d DEALT, %d CLEARED, %d IN A ROW%n", &first, &second, &third, &consumed) == 3 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_DEALT_D_CLEARED_D_IN_A_ROW), first, second, third);
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_DEALT_D_CLEARED_D_IN_A_ROW),
+                  first, second, third);
     return formatted;
   }
   if (scan("%d PLAYED   %d CLEARED%n", &first, &second, &consumed) == 2 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_PLAYED_D_CLEARED), first, second);
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_PLAYED_D_CLEARED), first,
+                  second);
     return formatted;
   }
   if (scan("%d OF %d CELLS OPENED%n", &first, &second, &consumed) == 2 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_OF_D_CELLS_OPENED), first, second);
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_OF_D_CELLS_OPENED), first,
+                  second);
     return formatted;
   }
   if (scan("%d OF %d MINES FLAGGED%n", &first, &second, &consumed) == 2 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_OF_D_MINES_FLAGGED), first, second);
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_OF_D_MINES_FLAGGED), first,
+                  second);
     return formatted;
   }
   if (scan("%31s, STARTING FRESH%n", word, &consumed) == 1 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_S_STARTING_FRESH), germanSudokuTerm(word));
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_S_STARTING_FRESH),
+                  germanSudokuTerm(word));
     return formatted;
   }
   if (scan("%d SOLVED   BEST %31s%n", &first, word, &consumed) == 2 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_SOLVED_BEST_S), first, word);
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_SOLVED_BEST_S), first,
+                  word);
     return formatted;
   }
   if (scan("%d SOLVED   NO %31s TIME YET%n", &first, word, &consumed) == 2 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_SOLVED_NO_S_TIME_YET), first, germanSudokuTerm(word));
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_SOLVED_NO_S_TIME_YET),
+                  first, germanSudokuTerm(word));
     return formatted;
   }
   if (scan("%d HINT, SO NO TIME RECORDED%n", &first, &consumed) == 1 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_HINT_SO_NO_TIME_RECORDED), first);
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_HINT_SO_NO_TIME_RECORDED),
+                  first);
     return formatted;
   }
   if (scan("%d HINTS, SO NO TIME RECORDED%n", &first, &consumed) == 1 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_HINTS_SO_NO_TIME_RECORDED), first);
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_HINTS_SO_NO_TIME_RECORDED),
+                  first);
     return formatted;
   }
   if (scan("YOUR BEST %31s YET%n", word, &consumed) == 1 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_YOUR_BEST_S_YET), germanSudokuTerm(word));
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_YOUR_BEST_S_YET),
+                  germanSudokuTerm(word));
     return formatted;
   }
   if (scan("YOUR BEST IS %31s%n", word, &consumed) == 1 && text[consumed] == '\0') {
@@ -202,13 +240,15 @@ inline const char* localize(const char* text) {
         separator[3 + detailConsumed] == '\0') {
       std::memcpy(word, text + techniqueAt, techniqueLength);
       word[techniqueLength] = '\0';
-      std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_CLUES_HARDEST_S_D_S_SOLVED), first,
+      std::snprintf(formatted, sizeof(formatted),
+                    localizedFormat(LocalFormat::LOCAL_FORMAT_D_CLUES_HARDEST_S_D_S_SOLVED), first,
                     germanSudokuTerm(word), second, germanSudokuTerm(other));
       return formatted;
     }
   }
   if (scan("%d W   %d L   %d D%n", &first, &second, &third, &consumed) == 3 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_W_D_L_D_D), first, second, third);
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_W_D_L_D_D), first, second,
+                  third);
     return formatted;
   }
   if (scan("%d WHITE%n", &first, &consumed) == 1 && text[consumed] == '\0') {
@@ -228,7 +268,8 @@ inline const char* localize(const char* text) {
   constexpr size_t kMoveSuffixLength = sizeof(kMoveSuffix) - 1;
   if (textLength > kMoveSuffixLength && std::strcmp(text + textLength - kMoveSuffixLength, kMoveSuffix) == 0) {
     const size_t nameLength = textLength - kMoveSuffixLength;
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_S_S_MOVE), static_cast<int>(nameLength), text);
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_S_S_MOVE),
+                  static_cast<int>(nameLength), text);
     return formatted;
   }
   if (scan("%d OF %d%n", &first, &second, &consumed) == 2 && text[consumed] == '\0') {
@@ -236,7 +277,8 @@ inline const char* localize(const char* text) {
     return formatted;
   }
   if (scan("%d-%d OF %d%n", &first, &second, &third, &consumed) == 3 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_D_OF_D_2), first, second, third);
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_D_OF_D_2), first, second,
+                  third);
     return formatted;
   }
   if (scan("REACHED %d%n", &first, &consumed) == 1 && text[consumed] == '\0') {
@@ -248,11 +290,13 @@ inline const char* localize(const char* text) {
     return formatted;
   }
   if (scan("%d QUESTION ON THE CARD%n", &first, &consumed) == 1 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_QUESTION_ON_THE_CARD), first);
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_QUESTION_ON_THE_CARD),
+                  first);
     return formatted;
   }
   if (scan("%d QUESTIONS ON THE CARD%n", &first, &consumed) == 1 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_QUESTIONS_ON_THE_CARD), first);
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_QUESTIONS_ON_THE_CARD),
+                  first);
     return formatted;
   }
   if (scan("%d OF %d SEEN%n", &first, &second, &consumed) == 2 && text[consumed] == '\0') {
@@ -267,46 +311,57 @@ inline const char* localize(const char* text) {
            "again. Nothing was written.%n",
            &first, &second, &consumed) == 2 &&
       text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_THE_QUESTIONS_NEED_ABOUT_D_MB_FREE_AND_THE_CARD_HA), first, second);
+    std::snprintf(formatted, sizeof(formatted),
+                  localizedFormat(LocalFormat::LOCAL_FORMAT_THE_QUESTIONS_NEED_ABOUT_D_MB_FREE_AND_THE_CARD_HA), first,
+                  second);
     return formatted;
   }
   if (scan("Fetching the questions: %d of %d MB. Back stops it.%n", &first, &second, &consumed) == 2 &&
       text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_FETCHING_THE_QUESTIONS_D_OF_D_MB_BACK_STOPS_IT), first,
+    std::snprintf(formatted, sizeof(formatted),
+                  localizedFormat(LocalFormat::LOCAL_FORMAT_FETCHING_THE_QUESTIONS_D_OF_D_MB_BACK_STOPS_IT), first,
                   second);
     return formatted;
   }
   if (scan("Fetching the questions: %d MB so far. Back stops it.%n", &first, &consumed) == 1 &&
       text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_FETCHING_THE_QUESTIONS_D_MB_SO_FAR_BACK_STOPS_IT), first);
+    std::snprintf(formatted, sizeof(formatted),
+                  localizedFormat(LocalFormat::LOCAL_FORMAT_FETCHING_THE_QUESTIONS_D_MB_SO_FAR_BACK_STOPS_IT), first);
     return formatted;
   }
   if (scan("%d questions on the card. Ready when you are.%n", &first, &consumed) == 1 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_QUESTIONS_ON_THE_CARD_READY_WHEN_YOU_ARE), first);
+    std::snprintf(formatted, sizeof(formatted),
+                  localizedFormat(LocalFormat::LOCAL_FORMAT_D_QUESTIONS_ON_THE_CARD_READY_WHEN_YOU_ARE), first);
     return formatted;
   }
   if (scan("You got %d of %d.%n", &first, &second, &consumed) == 2 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_YOU_GOT_D_OF_D), first, second);
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_YOU_GOT_D_OF_D), first,
+                  second);
     return formatted;
   }
   if (scan("That question will not come back. %d hidden so far.%n", &first, &consumed) == 1 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_THAT_QUESTION_WILL_NOT_COME_BACK_D_HIDDEN_SO_FAR), first);
+    std::snprintf(formatted, sizeof(formatted),
+                  localizedFormat(LocalFormat::LOCAL_FORMAT_THAT_QUESTION_WILL_NOT_COME_BACK_D_HIDDEN_SO_FAR), first);
     return formatted;
   }
   if (scan("ROUND %d   %d POINT%n", &first, &second, &consumed) == 2 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_ROUND_D_D_POINT), first, second);
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_ROUND_D_D_POINT), first,
+                  second);
     return formatted;
   }
   if (scan("ROUND %d   %d POINTS%n", &first, &second, &consumed) == 2 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_ROUND_D_D_POINTS), first, second);
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_ROUND_D_D_POINTS), first,
+                  second);
     return formatted;
   }
   if (scan("%d ROUND ABANDONED SO FAR%n", &first, &consumed) == 1 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_ROUND_ABANDONED_SO_FAR), first);
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_ROUND_ABANDONED_SO_FAR),
+                  first);
     return formatted;
   }
   if (scan("%d ROUNDS ABANDONED SO FAR%n", &first, &consumed) == 1 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_ROUNDS_ABANDONED_SO_FAR), first);
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_ROUNDS_ABANDONED_SO_FAR),
+                  first);
     return formatted;
   }
   if (scan("YOU LOCKED %d%n", &first, &consumed) == 1 && text[consumed] == '\0') {
@@ -326,41 +381,49 @@ inline const char* localize(const char* text) {
     return formatted;
   }
   if (scan("%d POINT IN %d ROUND%n", &first, &second, &consumed) == 2 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_POINT_IN_D_ROUND), first, second);
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_POINT_IN_D_ROUND), first,
+                  second);
     return formatted;
   }
   if (scan("%d POINTS IN %d ROUNDS%n", &first, &second, &consumed) == 2 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_POINTS_IN_D_ROUNDS), first, second);
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_POINTS_IN_D_ROUNDS), first,
+                  second);
     return formatted;
   }
   {
     int fourth = 0;
     if (scan("%d / %d      %d OF %d DONE%n", &first, &second, &third, &fourth, &consumed) == 4 &&
         text[consumed] == '\0') {
-      std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_D_D_OF_D_DONE), first, second, third, fourth);
+      std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_D_D_OF_D_DONE), first,
+                    second, third, fourth);
       return formatted;
     }
   }
   if (scan("%d OF %d CLUES USED%n", &first, &second, &consumed) == 2 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_OF_D_CLUES_USED), first, second);
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_OF_D_CLUES_USED), first,
+                  second);
     return formatted;
   }
   if (scan("%d OF %d SQUARES SETTLED%n", &first, &second, &consumed) == 2 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_OF_D_SQUARES_SETTLED), first, second);
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_OF_D_SQUARES_SETTLED),
+                  first, second);
     return formatted;
   }
   if (scan("SOLVED, AFTER %d WRONG ACCUSATIONS.%n", &first, &consumed) == 1 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_SOLVED_AFTER_D_WRONG_ACCUSATIONS), first);
+    std::snprintf(formatted, sizeof(formatted),
+                  localizedFormat(LocalFormat::LOCAL_FORMAT_SOLVED_AFTER_D_WRONG_ACCUSATIONS), first);
     return formatted;
   }
   if (scan("%d PLAYED   %d PERFECT   STREAK %d%n", &first, &second, &third, &consumed) == 3 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_PLAYED_D_PERFECT_STREAK_D), first, second, third);
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_PLAYED_D_PERFECT_STREAK_D),
+                  first, second, third);
     return formatted;
   }
   if (scan("%d %31s %d%n", &first, word, &second, &consumed) == 3 && text[consumed] == '\0') {
     const char* month = germanMonth(word);
     if (month != nullptr) {
-      std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_S_D), first, month, second);
+      std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_D_S_D), first, month,
+                    second);
       return formatted;
     }
   }
@@ -389,7 +452,8 @@ inline const char* localize(const char* text) {
     return formatted;
   }
   if (scan("TOP HALF BONUS  %d - %d%n", &first, &second, &consumed) == 2 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_TOP_HALF_BONUS_D_D), first, second);
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_TOP_HALF_BONUS_D_D), first,
+                  second);
     return formatted;
   }
   if (scan("%d LEFT%n", &first, &consumed) == 1 && text[consumed] == '\0') {
@@ -433,11 +497,13 @@ inline const char* localize(const char* text) {
     return formatted;
   }
   if (scan("%31s SANK YOUR %31s%n", word, other, &consumed) == 2 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_S_SANK_YOUR_S), word, germanShip(other));
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_S_SANK_YOUR_S), word,
+                  germanShip(other));
     return formatted;
   }
   if (scan("YOU SANK THEIR %31s%n", word, &consumed) == 1 && text[consumed] == '\0') {
-    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_YOU_SANK_THEIR_S), germanShip(word));
+    std::snprintf(formatted, sizeof(formatted), localizedFormat(LocalFormat::LOCAL_FORMAT_YOU_SANK_THEIR_S),
+                  germanShip(word));
     return formatted;
   }
   if (scan("YOU WIN IN %d SHOTS%n", &first, &consumed) == 1 && text[consumed] == '\0') {

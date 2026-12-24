@@ -265,11 +265,12 @@ void questionCount(char* out, const size_t n, const uint32_t count, const uint32
     // "1 QUESTIONS ON THE CARD" was on the panel until now, and the
     // one-question seed pack used for screenshots is exactly the case that
     // exposes it.
-    std::snprintf(out, n, count == 1 ? "%u QUESTION ON THE CARD" : "%u QUESTIONS ON THE CARD",
-                  static_cast<unsigned>(count));
+    std::snprintf(
+        out, n, count == 1 ? toybox::localize("%u QUESTION ON THE CARD") : toybox::localize("%u QUESTIONS ON THE CARD"),
+        static_cast<unsigned>(count));
     return;
   }
-  std::snprintf(out, n, "%u OF %u SEEN", static_cast<unsigned>(seen), static_cast<unsigned>(count));
+  std::snprintf(out, n, toybox::localize("%u OF %u SEEN"), static_cast<unsigned>(seen), static_cast<unsigned>(count));
 }
 
 void difficultyLine(char* out, const size_t n, const int difficulty) {
