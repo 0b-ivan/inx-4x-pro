@@ -21,6 +21,10 @@ Not supported: dictionaries with 64-bit index offsets (`idxoffsetbits=64` in the
 
 Die Pakete baut `tools_local/woerterbuch/build.py` (FreeDict Deutsch ↔ Englisch, GPL; deutsches Wiktionary und die Einleitungen der 100.000 meistgelesenen Artikel der deutschen Wikipedia, beide CC BY-SA 4.0). Der Workflow „Wörterbücher“ wird von Hand gestartet und hängt sie an das Vorab-Release `woerterbuecher`. Ein eigener Katalog lässt sich beim Bauen der Firmware mit `-DDICT_MANIFEST_URL` setzen.
 
+## Bedienung des Nachschlage-Fensters
+
+Blättern mit Wischen oder Tippen; die Punkte unten zeigen die Seite, ab zehn Seiten steht dort die Zahl. Geschlossen wird mit dem Kreuz, mit einem Tipp auf die Buchseite oder, beim Fenster am unteren Rand, mit einem Wisch nach unten auf der ersten Seite.
+
 ## Reiter im Nachschlage-Fenster
 
 Sind mehrere Wörterbücher auf der Karte, zeigt das Fenster je eines als Reiter (höchstens fünf), das in den Einstellungen gewählte zuerst. Ein Tipp auf einen Reiter sucht dasselbe Wort dort. Findet das gewählte Wörterbuch nichts, öffnet sich gleich das erste mit einem Treffer. Das erste Nachschlagen in einem Wörterbuch dauert länger, weil sein Index gebaut wird.
