@@ -6,13 +6,15 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 
+#include <algorithm>
 #include <cctype>
 #include <climits>
 #include <cstdlib>
+#include <cstring>
 
 #include "CrossPointSettings.h"
-#include "DictionaryDefinitionActivity.h"
 #include "components/UITheme.h"
+#include "util/DictForms.h"
 
 namespace {
 
@@ -48,6 +50,15 @@ void DictionaryWordSelectActivity::onEnter() {
   // full-repaint path as the fallback.
   snapshot = makeUniqueNoThrow<uint8_t[]>(SNAPSHOT_CAPACITY);
   extractWords();
+  if (direct) {
+    const int hit = wordAt(pressX, pressY);
+    if (hit >= 0) {
+      selected = hit;
+      directPending = true;
+      requestUpdate();
+    }
+    return;
+  }
   // Start on the middle row's word nearest mid-screen instead of top-left:
   // any word on the page is then at most half a page of moves away.
   if (!words.empty()) {
@@ -91,6 +102,7 @@ void DictionaryWordSelectActivity::extractWords() {
       box.width = 0;  // measured below, once the advance table is ready
       box.row = rowCount;
       box.text = text;
+      box.endsLine = i + 1 == block->wordCount();
       words.push_back(box);
       rowHasWords = true;
 
@@ -106,6 +118,83 @@ void DictionaryWordSelectActivity::extractWords() {
   for (auto& word : words) {
     word.width = static_cast<int16_t>(renderer.getTextAdvanceX(fontId, word.text, word.style));
   }
+  linkSplitWords();
+}
+
+// A line ending in '-' continues in the first word of the next line.
+void DictionaryWordSelectActivity::linkSplitWords() {
+  for (size_t i = 0; i + 1 < words.size(); i++) {
+    WordBox& first = words[i];
+    WordBox& second = words[i + 1];
+    const size_t len = strlen(first.text);
+    if (!first.endsLine || len < 2 || first.text[len - 1] != '-' || second.row != first.row + 1) continue;
+    first.partner = static_cast<int16_t>(i + 1);
+    second.partner = static_cast<int16_t>(i);
+  }
+}
+
+// Tries the joined spelling of a split word first and the tapped half last, so
+// "Ein- und Ausgabe" still finds "und".
+bool DictionaryWordSelectActivity::lookUpSelected(std::string& definition, std::string& headword,
+                                                  Dictionary::LookupResult& result) {
+  const WordBox& word = words[selected];
+  if (word.partner >= 0) {
+    const bool isFirst = word.partner > selected;
+    const WordBox& head = isFirst ? word : words[word.partner];
+    const WordBox& tail = isFirst ? words[word.partner] : word;
+    std::string primary;
+    std::string fallback;
+    DictForms::joinSplitWord(head.text, tail.text, primary, fallback);
+    for (const std::string* joined : {&primary, &fallback}) {
+      if (dict.lookup(joined->c_str(), definition, headword, &result)) return true;
+      if (result != Dictionary::LookupResult::NotFound) return false;
+    }
+  }
+  return dict.lookup(word.text, definition, headword, &result);
+}
+
+// About half the screen, its edge between two text lines so none is cut in
+// half. At the bottom, or at the top when the word would be covered there.
+DictionaryDefinitionActivity::Sheet DictionaryWordSelectActivity::sheetFor(const WordBox& word) const {
+  const int screenHeight = renderer.getScreenHeight();
+  const int half = screenHeight / 2;
+  int bottomTop = screenHeight;
+  int topEnd = 0;
+  for (const WordBox& other : words) {
+    const int below = other.y + lineHeight;
+    if (below >= half) bottomTop = std::min(bottomTop, below);
+    if (other.y <= half) topEnd = std::max(topEnd, static_cast<int>(other.y));
+  }
+  // A page that ends above the middle, or starts below it, has no line to snap to.
+  if (bottomTop > half + 2 * lineHeight) bottomTop = half;
+  if (topEnd < half - 2 * lineHeight) topEnd = half;
+  if (word.y + lineHeight > bottomTop && word.y >= topEnd) return {0, topEnd};
+  return {bottomTop, screenHeight - bottomTop};
+}
+
+void DictionaryWordSelectActivity::drawWordInverted(const WordBox& word) const {
+  renderer.fillRect(word.x - 2, word.y - 2, word.width + 4, lineHeight + 4, true);
+  renderer.drawText(fontId, word.x, word.y, word.text, false, word.style);
+}
+
+void DictionaryWordSelectActivity::drawPage() const {
+  // Same prewarm-scan-then-render pass the reader uses, so SD-card fonts hit
+  // the in-RAM glyph cache during the real draw.
+  auto* fcm = renderer.getFontCacheManager();
+  auto scope = fcm->createPrewarmScope();
+  page->render(renderer, fontId, marginLeft, marginTop);
+  scope.endScanAndPrewarm();
+  page->render(renderer, fontId, marginLeft, marginTop);
+}
+
+// The page behind the definition sheet, with the looked-up word marked.
+void DictionaryWordSelectActivity::drawBackground(void* self) {
+  const auto* activity = static_cast<DictionaryWordSelectActivity*>(self);
+  activity->drawPage();
+  if (activity->words.empty()) return;
+  const WordBox& word = activity->words[activity->selected];
+  activity->drawWordInverted(word);
+  if (word.partner >= 0) activity->drawWordInverted(activity->words[word.partner]);
 }
 
 // Index of the word whose box (with finger-sized slop) contains the touch
@@ -155,6 +244,7 @@ void DictionaryWordSelectActivity::performLookup() {
   if (!dictOpenAttempted) {
     dictOpenAttempted = true;
     dictOpenOk = dict.open(SETTINGS.dictionaryName);
+    dict.setGerman(german);
     // needsIndex() opens and validates the .qidx sidecar, so ask it once per
     // open rather than once per word: the answer only changes when we build
     // the sidecar ourselves, which is handled below.
@@ -173,14 +263,21 @@ void DictionaryWordSelectActivity::performLookup() {
   std::string definition;
   std::string headword;
   Dictionary::LookupResult result = Dictionary::LookupResult::NotFound;
-  const bool found = ok && dict.lookup(words[selected].text, definition, headword, &result);
+  const bool found = ok && lookUpSelected(definition, headword, result);
 
   if (found) {
     popup = Popup::None;
     startActivityForResult(
-        std::make_unique<DictionaryDefinitionActivity>(renderer, mappedInput, std::move(headword),
-                                                       std::move(definition), dict.definitionsAreHtml()),
-        [this](const ActivityResult&) { requestUpdate(); });
+        std::make_unique<DictionaryDefinitionActivity>(
+            renderer, mappedInput, std::move(headword), std::move(definition), dict.definitionsAreHtml(),
+            &DictionaryWordSelectActivity::drawBackground, this, sheetFor(words[selected])),
+        [this](const ActivityResult&) {
+          if (direct) {
+            finish();
+            return;
+          }
+          requestUpdate();
+        });
     return;
   }
   // Name the failure: a genuine miss is "Not found"; a word that WAS found but
@@ -228,6 +325,17 @@ void DictionaryWordSelectActivity::performLookup() {
 }
 
 void DictionaryWordSelectActivity::loop() {
+  if (direct) {
+    if (directPending) {
+      directPending = false;
+      performLookup();
+      return;
+    }
+    // A press on no word, or the end of the "not found" popup.
+    if (popup == Popup::None || millis() - popupTime >= POPUP_DURATION_MS) finish();
+    return;
+  }
+
   if (popup == Popup::NotFound || popup == Popup::Error) {
     if (millis() - popupTime >= POPUP_DURATION_MS) {
       popup = Popup::None;
@@ -323,6 +431,7 @@ bool DictionaryWordSelectActivity::drawHighlightWithSnapshot() {
 // hint's screen area. No side-button hints: the full-bleed reader page has no
 // spare gutter for them, so a hint box there would hide text.
 void DictionaryWordSelectActivity::drawHints() const {
+  if (direct) return;
   // No selectable word on this page: Confirm and navigation are all no-ops
   // (guarded by words.empty() in loop()/performLookup), so only Back does
   // anything and only Back is hinted.
@@ -357,16 +466,11 @@ void DictionaryWordSelectActivity::render(RenderLock&&) {
 
   renderer.clearScreen();
 
-  // Same prewarm-scan-then-render pass the reader uses, so SD-card fonts hit
-  // the in-RAM glyph cache during the real draw.
-  auto* fcm = renderer.getFontCacheManager();
-  auto scope = fcm->createPrewarmScope();
-  page->render(renderer, fontId, marginLeft, marginTop);
-  scope.endScanAndPrewarm();
-  page->render(renderer, fontId, marginLeft, marginTop);
+  drawPage();
 
   if (!words.empty()) {
     drawHighlightWithSnapshot();
+    if (direct && words[selected].partner >= 0) drawWordInverted(words[words[selected].partner]);
   }
 
   drawHints();

@@ -17,7 +17,7 @@ struct DictLocation {
 };
 
 // Slim StarDict reader: exact-match lookup with a synonym and mini stemming
-// fallback.
+// fallback (English or German, see DictForms).
 //
 // Expects /dictionaries/<folder>/<stem>.idx (uncompressed) plus <stem>.dict or
 // <stem>.dict.dz, and an optional <stem>.syn synonym index. Lookups
@@ -76,13 +76,16 @@ class Dictionary {
   bool buildIndex(void (*yieldFn)(void*) = nullptr, void* ctx = nullptr, IndexResult* outResult = nullptr);
 
   // Clean the word, look it up, and on a miss retry dictionary-authored
-  // synonyms then mini stem variants (-'s/-s/-es/-ies/-ed/-ing). On a hit fills
+  // synonyms then the guessed word forms from DictForms. On a hit fills
   // the definition text (capped at MAX_DEFINITION_BYTES) and the headword as
   // stored in the index. Returns true on a hit. *outResult (if provided)
   // reports the precise outcome so the UI can distinguish a genuine miss from a
   // decompression / low-memory / read failure.
   bool lookup(const char* word, std::string& definitionOut, std::string& matchedHeadwordOut,
               LookupResult* outResult = nullptr);
+
+  // Wählt die Wortformen für Fehltreffer: deutsch statt englisch.
+  void setGerman(bool value) { german = value; }
 
   static std::string cleanWord(const char* word);
 
@@ -176,7 +179,6 @@ class Dictionary {
   // Read the definition at location. On failure returns false and, if outResult
   // is given, sets it to the specific reason (Decompress / LowMemory / ReadError).
   bool readDefinition(const DictLocation& location, std::string& out, LookupResult* outResult = nullptr);
-  static void stemVariants(const std::string& word, std::vector<std::string>& out);
 
   // Read a null-terminated word from an open file into buf (max bufSize-1
   // chars). Returns the number of characters read (excluding null), or -1 on
@@ -187,6 +189,7 @@ class Dictionary {
   bool hasPlainDict = false;
   bool hasSyn = false;  // a <stem>.syn synonym index exists next to the .idx
   bool htmlDefinitions = false;
+  bool german = false;
 
   // Shared scan buffer: lookups are single-threaded and this avoids a
   // 256-byte array on the stack of every locate() call.
