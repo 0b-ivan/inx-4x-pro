@@ -25,8 +25,15 @@ from xml.etree import ElementTree
 MODELL = "intfloat/multilingual-e5-small"
 MIN_ZEICHEN = 300
 MAX_ZEICHEN = 1200
+# Fachbegriffe fallen in einer Passage oft mehrmals, Allerweltswörter meist nur einmal.
+MIN_HAEUFUNG = 1.3
 MAX_DATEI = 20 * 1024 * 1024
 UEBERSPRINGEN = re.compile(r"(^|[/_.-])(toc|nav|cover|copyright|impressum|index|titlepage|bibliograph)", re.I)
+VORSPANN = re.compile(
+    r"inhaltsverzeichnis|^inhalt$|konventionen|vorwort|danksagung|impressum|wer (dieses|das) buch|warum wir dieses buch"
+    r"|table of contents|^contents$|preface|foreword|acknowledg|conventions used",
+    re.I,
+)
 WORT = re.compile(r"[^\W\d_][\w+-]*[\w+]")
 STOPP = set(
     """aber alle allem allen aller alles als also am an ander andere anderen auch auf aus bei beim bereits bis bzw da damit
@@ -38,7 +45,10 @@ STOPP = set(
     about after all also an and any are as at be because been but by can could do does each for from had has have how if in
     into is it its may more most not of on one only or other our out over should so some such than that the their them then
     there these they this those to up use used using was we were what when where which while who why will with would you
-    your chapter figure table page example""".split()
+    your chapter figure table page example
+    anzahl art weise ihrer ihren ihrem ihres teil fall fälle möglichkeit möglichkeiten problem probleme lösung frage fragen
+    ende anfang zeit punkt sinn form reihe menge grund ziel folge bedarf regel seite seiten dinge ding hilfe
+    verwendung verfügung abschnitt""".split()
 )
 
 
@@ -128,7 +138,7 @@ def epub_lesen(pfad):
             parser = Absaetze()
             parser.feed(lesen(z, name).decode("utf-8", "replace"))
             parser.close()
-            passagen.extend(buendeln(parser.bloecke, kapitel))
+            passagen.extend(p for p in buendeln(parser.bloecke, kapitel) if not VORSPANN.search(p["kopf"]))
     return titel, passagen
 
 
@@ -170,6 +180,25 @@ def tfidf(passagen):
     return vektoren
 
 
+def beste_je_buch(passagen, rangfolge):
+    """Der beste Treffer in jedem anderen Buch, aus einer absteigend sortierten Liste."""
+    gesehen = set()
+    for j, wert in rangfolge:
+        if passagen[j]["buch"] not in gesehen:
+            gesehen.add(passagen[j]["buch"])
+            yield j, wert
+
+
+def beste_je_paar(passagen, treffer, je_paar):
+    """Höchstens je_paar Verweise je Buchpaar, damit zwei ähnliche Bücher nicht alles belegen."""
+    belegt = collections.Counter()
+    for i, j, wert in treffer:
+        schluessel = tuple(sorted((passagen[i]["buch"], passagen[j]["buch"])))
+        if belegt[schluessel] < je_paar:
+            belegt[schluessel] += 1
+            yield i, j, wert
+
+
 def verweise_woerter(passagen, mindestwert):
     vektoren = tfidf(passagen)
     index = collections.defaultdict(list)
@@ -182,7 +211,7 @@ def verweise_woerter(passagen, mindestwert):
             for j, y in index[w]:
                 if passagen[j]["buch"] != passagen[i]["buch"]:
                     punkte[j] += x * y
-        for j, wert in sorted(punkte.items(), key=lambda kv: -kv[1])[:3]:
+        for j, wert in beste_je_buch(passagen, sorted(punkte.items(), key=lambda kv: -kv[1])):
             if wert >= mindestwert:
                 yield i, j, wert
 
@@ -198,13 +227,14 @@ def verweise_modell(passagen, mindestwert):
         ["passage: " + p["text"] for p in passagen], normalize_embeddings=True, show_progress_bar=True, batch_size=32
     ).astype(np.float32)
     buch = np.array([p["buch"] for p in passagen])
-    for start in range(0, len(passagen), 512):
-        werte = v[start : start + 512] @ v.T
-        werte[buch[start : start + 512, None] == buch[None, :]] = -1.0
-        for zeile, reihe in enumerate(werte):
-            for j in np.argsort(-reihe)[:3]:
-                if reihe[j] >= mindestwert:
-                    yield start + zeile, int(j), float(reihe[j])
+    for ziel in range(int(buch.max()) + 1):
+        spalten = np.flatnonzero(buch == ziel)
+        for start in range(0, len(passagen), 512):
+            werte = v[start : start + 512] @ v[spalten].T
+            for zeile, reihe in enumerate(werte):
+                k = int(reihe.argmax())
+                if buch[start + zeile] != ziel and reihe[k] >= mindestwert:
+                    yield start + zeile, int(spalten[k]), float(reihe[k])
 
 
 def begriffe(passagen, buecher, anzahl=60):
@@ -231,7 +261,8 @@ def begriffe(passagen, buecher, anzahl=60):
     ergebnis = []
     for w, zahlen in je_buch.items():
         stark = [b for b, c in zahlen.items() if c >= 3]
-        if len(stark) < 2 or in_passagen[w] > max(10, n * 0.05):
+        haeufung = sum(zahlen.values()) / in_passagen[w]
+        if len(stark) < 2 or in_passagen[w] > max(10, n * 0.05) or haeufung < MIN_HAEUFUNG:
             continue
         wert = sum(zahlen.values()) * math.log(n / in_passagen[w])
         ergebnis.append((wert, schreibung[w].most_common(1)[0][0], {buecher[b]: c for b, c in zahlen.most_common()}))
@@ -294,7 +325,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("ordner", type=Path)
     ap.add_argument("--verfahren", choices=("modell", "woerter"), default="modell")
-    ap.add_argument("--mindestwert", type=float, help="Standard: 0.86 (modell), 0.15 (woerter)")
+    ap.add_argument("--mindestwert", type=float, help="Untergrenze, Standard: 0.90 (modell), 0.15 (woerter)")
+    ap.add_argument("--je-paar", type=int, default=25, help="Verweise je Buchpaar")
     ap.add_argument("--anzahl", type=int, default=20)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--ausgabe", type=Path, default=Path("verweise.html"))
@@ -320,9 +352,9 @@ def main(argv=None):
 
     mindestwert = args.mindestwert
     if mindestwert is None:
-        mindestwert = 0.86 if args.verfahren == "modell" else 0.15
+        mindestwert = 0.90 if args.verfahren == "modell" else 0.15
     rechnen = verweise_modell if args.verfahren == "modell" else verweise_woerter
-    alle = paare(rechnen(passagen, mindestwert))
+    alle = list(beste_je_paar(passagen, paare(rechnen(passagen, mindestwert)), args.je_paar))
     auswahl = random.Random(args.seed).sample(alle, min(args.anzahl, len(alle)))
     liste = begriffe(passagen, buecher)
     args.ausgabe.write_text(seite(passagen, buecher, auswahl, len(alle), liste, args.verfahren), encoding="utf-8")

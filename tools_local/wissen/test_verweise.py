@@ -61,6 +61,16 @@ class Test(unittest.TestCase):
         self.assertGreater(len(teile), 1)
         self.assertTrue(all(len(t["text"]) <= verweise.MAX_ZEICHEN for t in teile))
 
+    def test_quote_je_buchpaar(self):
+        passagen = [{"buch": b} for b in (0, 1, 0, 1, 2)]
+        treffer = [(0, 1, 0.99), (2, 3, 0.98), (0, 4, 0.91)]
+        self.assertEqual(list(verweise.beste_je_paar(passagen, treffer, 1)), [treffer[0], treffer[2]])
+
+    def test_vorspann_wird_uebersprungen(self):
+        epub(self.ordner / "v.epub", "V", [("Vorwort", [INGRESS]), ("Netz", [INGRESS])])
+        _, passagen = verweise.epub_lesen(self.ordner / "v.epub")
+        self.assertEqual([p["kopf"] for p in passagen], ["Netz"])
+
     def test_seite(self):
         ziel = self.ordner / "aus.html"
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):

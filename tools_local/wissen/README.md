@@ -21,7 +21,7 @@ python3 verweise.py ~/Documents/wissen-test --verfahren woerter
 Die Seite zeigt 20 zufällige Verweise zum Bewerten und die Begriffe, die in
 mehreren Büchern vorkommen. Ziel sind mindestens 14 nützliche Verweise.
 
-Liefert „modell“ zu viele oder zu wenige Verweise, die Schwelle mit
-`--mindestwert` verschieben (Standard 0.86).
+Je Buchpaar bleiben die besten 25 Verweise (`--je-paar`). `--mindestwert` ist
+nur die Untergrenze (Standard 0.90).
 
 Test: `python3 test_verweise.py`
