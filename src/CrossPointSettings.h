@@ -172,7 +172,7 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // UI Theme
   // Gespeichert als "design"; neue Designs hinten anhängen. Der ältere Schlüssel
   // "uiTheme" wird nicht mehr gelesen, so fallen entfernte Designs auf TUSCHE.
-  enum UI_THEME { TUSCHE = 0, UI_THEME_COUNT };
+  enum UI_THEME { TUSCHE = 0, SKIZZE = 1, UI_THEME_COUNT };
 
   // Image rendering in EPUB reader
   enum IMAGE_RENDERING { IMAGES_DISPLAY = 0, IMAGES_PLACEHOLDER = 1, IMAGES_SUPPRESS = 2, IMAGE_RENDERING_COUNT };
