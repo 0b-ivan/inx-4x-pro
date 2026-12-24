@@ -8,13 +8,15 @@ Ausgabeordner, so wie es als Anhänge eines Releases gebraucht wird.
   build.py --out dist \\
     --dictd de-en /usr/share/dictd/freedict-deu-eng \\
     --dictd en-de /usr/share/dictd/freedict-eng-deu \\
-    --wiktextract de-wiktionary raw-wiktextract-data.jsonl.gz
+    --wiktextract de-wiktionary raw-wiktextract-data.jsonl.gz \\
+    --cirrus de-wikipedia -          # CirrusSearch-Abzug, hier von stdin
 
 Nur Standardbibliothek.
 """
 
 import argparse
 import gzip
+import heapq
 import json
 import re
 import struct
@@ -26,6 +28,9 @@ CHUNK = 58315  # übliche dictzip-Blockgröße
 MAX_CHUNKS = 8192  # Grenze des Lesers in der Firmware
 MAX_HEADWORD_BYTES = 255
 MAX_NAME = 31
+WIKI_ARTICLES = 100_000
+WIKI_INTRO_CHARS = 2000
+WIKI_REDIRECTS = 10
 B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
 SOURCES = {
@@ -36,6 +41,12 @@ SOURCES = {
         "CC BY-SA 4.0",
         "Deutschsprachiges Wiktionary, https://de.wiktionary.org/, CC BY-SA 4.0;\n"
         "aufbereitet mit wiktextract, https://kaikki.org/",
+    ),
+    "de-wikipedia": (
+        "Wikipedia (Deutsch, meistgelesen)",
+        "CC BY-SA 4.0",
+        "Einleitungen aus der deutschsprachigen Wikipedia, https://de.wikipedia.org/, CC BY-SA 4.0;\n"
+        "Autoren je Artikel in dessen Versionsgeschichte. Aus dem CirrusSearch-Abzug von Wikimedia.",
     ),
 }
 
@@ -118,6 +129,59 @@ def read_wiktextract(path: str):
     return {word: "\n\n".join(parts) for word, parts in texts.items()}, forms
 
 
+def shorten(text: str, limit: int) -> str:
+    """Kürzt am letzten Satzende vor der Grenze."""
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    end = cut.rfind(". ")
+    return cut[: end + 1] if end > limit // 2 else cut.rstrip() + " …"
+
+
+def read_cirrus(path: str, limit: int = WIKI_ARTICLES):
+    """Die meistgelesenen Artikel aus dem CirrusSearch-Abzug (abwechselnd Kopf- und Dokumentzeile).
+
+    Die Wortauswahl im Gerät sucht einzelne Wörter. Deshalb zählen nur Artikel,
+    deren Titel oder eine Weiterleitung aus einem Wort besteht.
+    """
+    best = []  # Min-Heap: (Beliebtheit, laufende Nummer, Titel, Text, Weiterleitungen)
+    handle = sys.stdin if path == "-" else open(path, encoding="utf-8")
+    try:
+        for number, line in enumerate(handle):
+            item = json.loads(line)
+            title = item.get("title", "")
+            intro = (item.get("opening_text") or "").strip()
+            if item.get("namespace") != 0 or not intro or not usable_headword(title):
+                continue
+            score = item.get("popularity_score") or 0.0
+            if len(best) >= limit and score <= best[0][0]:
+                continue
+            redirects = [
+                r.get("title", "")
+                for r in item.get("redirect") or []
+                if r.get("namespace") == 0 and " " not in r.get("title", " ")
+            ][:WIKI_REDIRECTS]
+            if " " in title and not redirects:
+                continue
+            record = (score, number, title, shorten(intro, WIKI_INTRO_CHARS), redirects)
+            if len(best) < limit:
+                heapq.heappush(best, record)
+            else:
+                heapq.heapreplace(best, record)
+    finally:
+        if path != "-":
+            handle.close()
+
+    entries = {}
+    forms = {}
+    # Beliebteste zuerst: teilen sich zwei Artikel eine Weiterleitung, gewinnt der erste.
+    for _, _, title, intro, redirects in sorted(best, reverse=True):
+        entries[title] = intro
+        for redirect in redirects:
+            forms.setdefault(redirect, {title})
+    return entries, forms
+
+
 def dictzip(data: bytes) -> bytes:
     """gzip mit RA-Feld: jeder Block lässt sich für sich entpacken."""
     count = max(1, (len(data) + CHUNK - 1) // CHUNK)
@@ -189,6 +253,8 @@ def main() -> int:
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--dictd", nargs=2, action="append", default=[], metavar=("NAME", "PRÄFIX"))
     parser.add_argument("--wiktextract", nargs=2, action="append", default=[], metavar=("NAME", "JSONL"))
+    parser.add_argument("--cirrus", nargs=2, action="append", default=[], metavar=("NAME", "JSON"))
+    parser.add_argument("--min-entries", type=int, default=1, help="darunter gilt eine Quelle als kaputt")
     parser.add_argument(
         "--base-url", default="https://github.com/0b-ivan/inx-4x-pro/releases/download/woerterbuecher/"
     )
@@ -198,13 +264,14 @@ def main() -> int:
     catalog = []
     jobs = [(name, path, read_dictd) for name, path in args.dictd]
     jobs += [(name, path, read_wiktextract) for name, path in args.wiktextract]
+    jobs += [(name, path, read_cirrus) for name, path in args.cirrus]
     for name, path, reader in jobs:
         if name not in SOURCES or len(name) > MAX_NAME:
             parser.error(f"Unbekannte Quelle {name}; bekannt: {', '.join(SOURCES)}")
         title, license_name, source = SOURCES[name]
         entries, forms = reader(path)
-        if not entries:
-            parser.error(f"{name}: keine Einträge in {path}")
+        if len(entries) < args.min_entries:
+            parser.error(f"{name}: nur {len(entries)} Einträge aus {path}")
         files = write_stardict(args.out, name, title, source, entries, forms)
         catalog.append({"name": name, "title": title, "license": license_name, "files": files})
         total = sum(item["size"] for item in files)

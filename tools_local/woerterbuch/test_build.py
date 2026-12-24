@@ -30,6 +30,34 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(build.strip_pronunciation("Haus /haʊs/\nhouse"), "Haus\nhouse")
         self.assertEqual(build.strip_pronunciation("km\n/h/ bleibt"), "km\n/h/ bleibt")
 
+    def test_cirrus_nimmt_die_meistgelesenen_erreichbaren(self):
+        def doc(title, score, redirects=()):
+            return {
+                "title": title,
+                "namespace": 0,
+                "opening_text": f"Über {title}.",
+                "popularity_score": score,
+                "redirect": [{"namespace": 0, "title": r} for r in redirects],
+            }
+
+        docs = [
+            doc("Selten", 0.1),
+            doc("Angela Merkel", 0.9, ["Merkel", "Angela D. Merkel"]),
+            doc("Ohne Zugang", 1.0),
+            doc("Haus", 0.5),
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "dump.json"
+            source.write_text(
+                "".join('{"index":{}}\n' + json.dumps(d) + "\n" for d in docs), encoding="utf-8"
+            )
+            entries, forms = build.read_cirrus(str(source), limit=2)
+        self.assertEqual(sorted(entries), ["Angela Merkel", "Haus"])
+        self.assertEqual(forms, {"Merkel": {"Angela Merkel"}})
+
+    def test_kuerzen_am_satzende(self):
+        self.assertEqual(build.shorten("Erster Satz. Zweiter Satz.", 20), "Erster Satz.")
+
     def test_wiktextract_mit_gebeugten_formen(self):
         lines = [
             {
