@@ -49,7 +49,7 @@ CARD = """
   </div>
   <h1>E-Ink kann<br>warten.</h1>
   <p>Spiele, Lernkarten und Comics für den Xteink X4 Pro.</p>
-  <div class="meta"><span>a fork of CrossPoint</span><span>MIT</span></div>
+  <div class="meta"><span>auf Basis von CrossPoint</span><span>MIT</span></div>
 </div>
 <div class="panel"><img src="assets/shots/games.png" alt=""></div>
 """
