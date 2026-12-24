@@ -23,11 +23,6 @@ constexpr size_t MAX_LINE_BYTES = 191;
 // Body text left/right inset, matching the reader's default feel.
 // Sheet layout, top to bottom: grabber, headword and close cross, segmented
 // tab control, body, page dots.
-#ifdef OMIT_FONTS
-#define SHEET_TITLE_FONT_ID UI_12_FONT_ID
-#else
-#define SHEET_TITLE_FONT_ID NOTOSERIF_18_FONT_ID
-#endif
 constexpr int SIDE_PADDING = 24;
 constexpr int SHEET_PADDING = 8;
 constexpr int SHEET_BORDER = 3;
@@ -42,13 +37,20 @@ constexpr int DOT_SIZE = 10;
 constexpr int DOT_STEP = 18;
 constexpr int MAX_DOTS = 9;  // longer definitions show "n/m" instead
 
-// Smaller than the reading text, so more of an entry fits the sheet.
-int plainBodyFontId() {
-#ifdef OMIT_FONTS
-  return SETTINGS.getReaderFontId();
-#else
-  return NOTOSERIF_12_FONT_ID;
-#endif
+// Which reading fonts are built in differs between builds (others live on the
+// SD card), so take the preferred cut only when it is registered.
+int builtinOr(const GfxRenderer& renderer, const int preferred, const int fallback) {
+  return renderer.getFontMap().count(preferred) ? preferred : fallback;
+}
+
+// Smaller than the reading text where possible, so more of an entry fits.
+int plainBodyFontId(const GfxRenderer& renderer) {
+  return builtinOr(renderer, NOTOSERIF_12_FONT_ID,
+                   builtinOr(renderer, NOTOSERIF_14_FONT_ID, SETTINGS.getReaderFontId()));
+}
+
+int sheetTitleFontId(const GfxRenderer& renderer) {
+  return builtinOr(renderer, NOTOSERIF_18_FONT_ID, builtinOr(renderer, NOTOSERIF_14_FONT_ID, UI_12_FONT_ID));
 }
 
 // Styled-path ceiling: the laid-out Pages keep the whole definition resident
@@ -190,7 +192,7 @@ void DictionaryDefinitionActivity::wrapText() {
   lines.clear();
   lines.reserve(definition.size() / 32 + 8);
 
-  const int fontId = plainBodyFontId();
+  const int fontId = plainBodyFontId(renderer);
   // SD-card fonts: merge every definition codepoint into the persistent
   // advance table up front. Otherwise each unseen codepoint measured below
   // falls back to an on-demand glyph load from SD (8-slot overflow ring).
@@ -379,9 +381,10 @@ void DictionaryDefinitionActivity::render(RenderLock&&) {
   const int closeY = sheet.top + 34;
   renderer.drawLine(closeX, closeY, closeX + CLOSE_SIZE, closeY + CLOSE_SIZE, 3, true);
   renderer.drawLine(closeX + CLOSE_SIZE, closeY, closeX, closeY + CLOSE_SIZE, 3, true);
+  const int titleFontId = sheetTitleFontId(renderer);
   const std::string title =
-      renderer.truncatedText(SHEET_TITLE_FONT_ID, headword.c_str(), closeX - SIDE_PADDING - 16, EpdFontFamily::BOLD);
-  renderer.drawText(SHEET_TITLE_FONT_ID, SIDE_PADDING, sheet.top + 22, title.c_str(), true, EpdFontFamily::BOLD);
+      renderer.truncatedText(titleFontId, headword.c_str(), closeX - SIDE_PADDING - 16, EpdFontFamily::BOLD);
+  renderer.drawText(titleFontId, SIDE_PADDING, sheet.top + 22, title.c_str(), true, EpdFontFamily::BOLD);
 
   if (hasTabs()) drawTabs(sheet.top + SHEET_PADDING + HEADER_HEIGHT);
   drawPageDots();
@@ -390,7 +393,7 @@ void DictionaryDefinitionActivity::render(RenderLock&&) {
   // renderContents) so SD-card font glyphs load from SD in one batch instead
   // of one on-demand overflow read per character on every page turn.
   // Styled pages were laid out with the reader font, so they are drawn with it.
-  const int fontId = pages.empty() ? plainBodyFontId() : SETTINGS.getReaderFontId();
+  const int fontId = pages.empty() ? plainBodyFontId(renderer) : SETTINGS.getReaderFontId();
   const int bodyStartY = sheet.top + SHEET_PADDING + headerHeight();
   auto* fcm = renderer.getFontCacheManager();
   auto scope = fcm->createPrewarmScope();
