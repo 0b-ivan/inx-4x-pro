@@ -15,20 +15,43 @@ concurrency:
 jobs:
   bauen:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v4
 
       - name: Quellen holen
         run: |
           sudo apt-get update
-          sudo apt-get install -y dict-freedict-deu-eng dict-freedict-eng-deu
+          sudo apt-get install -y dict-freedict-deu-eng dict-freedict-eng-deu lbzip2
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/de.jsonl.gz" \
             https://kaikki.org/dewiktionary/raw-wiktextract-data.jsonl.gz
 
+      # Der Wikipedia-Abzug (gut 11 GB) wird durchgereicht und nie gespeichert.
       - name: Pakete bauen
+        shell: bash
         run: |
-          python3 tools_local/woerterbuch/build.py --out dist \
+          set -euo pipefail
+          agent="inx-4x-pro-dictionary-build/1.0"
+          base=https://dumps.wikimedia.org/other/cirrus_search_index
+          dir=""
+          for day in $(curl -fsSL -A "$agent" "$base/" | grep -oE '>[0-9]{8}/' | tr -d '>/' | sort -ru); do
+            list=$(curl -fsSL -A "$agent" "$base/$day/index_name=dewiki_content/") || continue
+            if grep -q _SUCCESS <<<"$list"; then
+              dir="$base/$day/index_name=dewiki_content"
+              break
+            fi
+          done
+          [ -n "$dir" ] || { echo "Kein vollständiger Wikipedia-Abzug gefunden"; exit 1; }
+          files=$(grep -oE 'dewiki_content-[0-9]+-[0-9]+\.json\.bz2' <<<"$list" | sort -u)
+          echo "Abzug: $dir"
+
+          for file in $files; do
+            curl -fsSL -A "$agent" --retry 3 "$dir/$file" -o "$RUNNER_TEMP/part.bz2"
+            lbzip2 -dc "$RUNNER_TEMP/part.bz2"
+          done | python3 tools_local/woerterbuch/build.py --out dist --min-entries 50000 \
+            --cirrus de-wikipedia - \
+            --expect Docker,Python,Ansible,Git,DNS,SSH,API,Kubernetes,Proxy,Kernel,TLS,Cloud \
+            --report Terraform,Java,Rust,Swift,Kafka,Jenkins,Vagrant,Chef,Helm,Pod,REST,Container \
             --wiktextract de-wiktionary "$RUNNER_TEMP/de.jsonl.gz" \
             --dictd de-en /usr/share/dictd/freedict-deu-eng \
             --dictd en-de /usr/share/dictd/freedict-eng-deu

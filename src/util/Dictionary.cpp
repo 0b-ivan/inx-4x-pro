@@ -292,6 +292,44 @@ int Dictionary::readWordInto(HalFile& file, char* buf, size_t bufSize) {
   return static_cast<int>(bufSize - 1);
 }
 
+bool Dictionary::scanFrom(HalFile& file, const uint32_t offset) {
+  scanFile = &file;
+  scanOffset = offset;
+  scanPos = scanEnd = 0;
+  return file.seekSet(offset);
+}
+
+int Dictionary::scanByte() {
+  if (scanPos == scanEnd) {
+    const int n = scanFile->read(scanBuf, SCAN_BYTES);
+    if (n <= 0) return -1;  // EOF or I/O error
+    scanOffset += static_cast<uint32_t>(n);
+    scanPos = 0;
+    scanEnd = static_cast<size_t>(n);
+  }
+  return scanBuf[scanPos++];
+}
+
+int Dictionary::scanWord() {
+  size_t i = 0;
+  int ch;
+  while ((ch = scanByte()) > 0) {
+    // Over-long words are truncated but the stream stays in sync.
+    if (i < sizeof(wordBuf) - 1) wordBuf[i++] = static_cast<char>(ch);
+  }
+  wordBuf[i] = '\0';
+  return ch < 0 ? -1 : static_cast<int>(i);
+}
+
+bool Dictionary::scanBytes(uint8_t* out, const size_t count) {
+  for (size_t i = 0; i < count; i++) {
+    const int ch = scanByte();
+    if (ch < 0) return false;
+    out[i] = static_cast<uint8_t>(ch);
+  }
+  return true;
+}
+
 bool Dictionary::openSession(LookupSession& session) {
   if (!isOpen()) return false;
 
@@ -387,19 +425,19 @@ DictLocation Dictionary::locate(LookupSession& session, const char* target, std:
 
   // Linear scan of at most SAMPLE_INTERVAL entries: headword NUL, BE32 offset,
   // BE32 size. The index is sorted, so stop at the first headword > target.
-  if (!session.idx.seekSet(startByte)) {
+  if (!scanFrom(session.idx, startByte)) {
     LOG_ERR("DICT", "Index seek to %lu failed", static_cast<unsigned long>(startByte));
     result.readError = true;
     return result;
   }
-  while (static_cast<uint32_t>(session.idx.position()) < session.idxSize) {
-    // Not flagged as readError: readWordInto returns -1 for EOF and IO error
+  while (scanPosition() < session.idxSize) {
+    // Not flagged as readError: scanWord returns -1 for EOF and IO error
     // alike, so a short tail can't be told from a truncated .idx. Treat it as
     // the end of the index rather than risk reporting a read failure for what
     // is really a miss.
-    if (readWordInto(session.idx, wordBuf, sizeof(wordBuf)) < 0) break;
+    if (scanWord() < 0) break;
     uint8_t suffix[8];
-    if (session.idx.read(suffix, 8) != 8) break;
+    if (!scanBytes(suffix, 8)) break;
 
     const int cmp = StringUtils::asciiCaseCmp(wordBuf, target);
     if (cmp == 0) {
@@ -436,18 +474,18 @@ DictLocation Dictionary::locateByOrdinal(LookupSession& session, uint32_t ordina
 
   // Each entry is headword NUL + BE32 offset + BE32 size. Skip to the target,
   // guarding against EOF for a malformed .syn ordinal past the last entry.
-  if (!session.idx.seekSet(startByte)) {
+  if (!scanFrom(session.idx, startByte)) {
     LOG_ERR("DICT", "Index seek to %lu failed", static_cast<unsigned long>(startByte));
     result.readError = true;
     return result;
   }
   uint8_t suffix[8];
   for (uint32_t e = startOrdinal; e < ordinal; e++) {
-    if (readWordInto(session.idx, wordBuf, sizeof(wordBuf)) < 0 || session.idx.read(suffix, 8) != 8) return result;
-    if (static_cast<uint32_t>(session.idx.position()) >= session.idxSize) return result;  // ordinal past last entry
+    if (scanWord() < 0 || !scanBytes(suffix, 8)) return result;
+    if (scanPosition() >= session.idxSize) return result;  // ordinal past last entry
   }
-  if (static_cast<uint32_t>(session.idx.position()) >= session.idxSize) return result;
-  if (readWordInto(session.idx, wordBuf, sizeof(wordBuf)) < 0 || session.idx.read(suffix, 8) != 8) return result;
+  if (scanPosition() >= session.idxSize) return result;
+  if (scanWord() < 0 || !scanBytes(suffix, 8)) return result;
   result.offset = readBe32(suffix);
   result.size = readBe32(suffix + 4);
   result.found = true;
@@ -469,15 +507,15 @@ DictLocation Dictionary::locateSynonym(LookupSession& session, const char* targe
   // Linear scan of at most SAMPLE_INTERVAL entries: synonym NUL, BE32 ordinal.
   // Sorted, so stop at the first synonym > target. Reading the ordinal before
   // calling locateByOrdinal() (which reuses wordBuf) avoids any aliasing.
-  if (!session.syn.seekSet(startByte)) {
+  if (!scanFrom(session.syn, startByte)) {
     LOG_ERR("DICT", "Synonym seek to %lu failed", static_cast<unsigned long>(startByte));
     result.readError = true;
     return result;
   }
-  while (static_cast<uint32_t>(session.syn.position()) < session.synSize) {
-    if (readWordInto(session.syn, wordBuf, sizeof(wordBuf)) < 0) break;
+  while (scanPosition() < session.synSize) {
+    if (scanWord() < 0) break;
     uint8_t ordBytes[4];
-    if (session.syn.read(ordBytes, 4) != 4) break;
+    if (!scanBytes(ordBytes, 4)) break;
 
     const int cmp = StringUtils::asciiCaseCmp(wordBuf, target);
     if (cmp == 0) return locateByOrdinal(session, readBe32(ordBytes), matchedHeadwordOut);

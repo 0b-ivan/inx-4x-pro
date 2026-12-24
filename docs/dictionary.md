@@ -19,11 +19,16 @@ Not supported: dictionaries with 64-bit index offsets (`idxoffsetbits=64` in the
 
 **Einstellungen → Lesen → Wörterbücher laden** holt den Katalog, zeigt jedes Paket mit Größe und Lizenz und lädt es nach `/dictionaries/<name>/`. Ein Tipp auf ein installiertes Paket löscht es, bei neuem Stand lädt er es neu. Das erste geladene Wörterbuch ist gleich ausgewählt. Ein abgebrochener oder fehlerhafter Download lässt den alten Stand stehen.
 
-Die Pakete baut `tools_local/woerterbuch/build.py` (FreeDict Deutsch ↔ Englisch, GPL; deutsches Wiktionary, CC BY-SA 4.0). Der Workflow „Wörterbücher“ wird von Hand gestartet und hängt sie an das Vorab-Release `woerterbuecher`. Ein eigener Katalog lässt sich beim Bauen der Firmware mit `-DDICT_MANIFEST_URL` setzen.
+Die Pakete baut `tools_local/woerterbuch/build.py` (FreeDict Deutsch ↔ Englisch, GPL; deutsches Wiktionary und die Einleitungen der 100.000 meistgelesenen und bis zu 30.000 weiteren Technikartikel der deutschen Wikipedia, beide CC BY-SA 4.0). Der Workflow „Wörterbücher“ wird von Hand gestartet und hängt sie an das Vorab-Release `woerterbuecher`. Ein eigener Katalog lässt sich beim Bauen der Firmware mit `-DDICT_MANIFEST_URL` setzen.
+
+## Bedienung des Nachschlage-Fensters
+
+Blättern mit Wischen oder Tippen; die Punkte unten zeigen die Seite, ab zehn Seiten steht dort die Zahl. Geschlossen wird mit dem Kreuz, mit einem Tipp auf die Buchseite oder, beim Fenster am unteren Rand, mit einem Wisch nach unten auf der ersten Seite.
 
 ## Reiter im Nachschlage-Fenster
 
-Sind mehrere Wörterbücher auf der Karte, zeigt das Fenster je eines als Reiter (höchstens fünf), das in den Einstellungen gewählte zuerst. Ein Tipp auf einen Reiter sucht dasselbe Wort dort. Findet das gewählte Wörterbuch nichts, öffnet sich gleich das erste mit einem Treffer. Das erste Nachschlagen in einem Wörterbuch dauert länger, weil sein Index gebaut wird.
+Sind mehrere Wörterbücher auf der Karte, zeigt das Fenster je eines als Reiter (höchstens fünf), das in den Einstellungen gewählte zuerst. Ein Tipp auf einen Reiter sucht dasselbe Wort dort. Findet das gewählte Wörterbuch nichts, öffnet sich gleich das erste mit einem Treffer. Die heruntergeladenen Pakete bringen ihren Index fertig mit. Bei selbst kopierten Wörterbüchern dauert das erste Nachschlagen länger, weil das Gerät ihn erst baut.
+
 
 ## Setting Up a Dictionary
 
@@ -43,7 +48,7 @@ Auf Geräten mit Touchscreen: **lange auf ein Wort drücken**. Die Erklärung er
 
 Ohne Touch bleibt der Weg über das Lesemenü (**Look Up**) oder den langen Menüdruck (**Einstellungen → Controls → Long-press Menu** auf „Dictionary“): Wort mit den Tasten wählen und bestätigen.
 
-Beim ersten Nachschlagen (und wenn sich `.idx` oder `.syn` ändern) baut das Gerät kleine Hilfsdateien (`.qidx`, `.sidx`). Das dauert bei großen Wörterbüchern einige Sekunden.
+Die Pakete aus dem Download bringen die Hilfsdateien (`.qidx`, `.sidx`) mit. Bei selbst kopierten Wörterbüchern baut das Gerät sie beim ersten Nachschlagen (und wenn sich `.idx` oder `.syn` ändern). Das dauert bei großen Wörterbüchern einige Sekunden.
 
 ### Wie gesucht wird
 

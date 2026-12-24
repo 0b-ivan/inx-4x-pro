@@ -191,6 +191,20 @@ class Dictionary {
   bool htmlDefinitions = false;
   bool german = false;
 
+  // Read-ahead for the linear scans: one SD read per block instead of one
+  // locked call per byte. Valid only between scanFrom() and the scan's end.
+  static constexpr size_t SCAN_BYTES = 512;
+  bool scanFrom(HalFile& file, uint32_t offset);
+  int scanByte();
+  int scanWord();                              // into wordBuf, like readWordInto()
+  bool scanBytes(uint8_t* out, size_t count);  // false on a short tail
+  uint32_t scanPosition() const { return scanOffset - static_cast<uint32_t>(scanEnd - scanPos); }
+  HalFile* scanFile = nullptr;
+  uint32_t scanOffset = 0;  // file offset behind the buffered block
+  size_t scanPos = 0;
+  size_t scanEnd = 0;
+  uint8_t scanBuf[SCAN_BYTES] = {};
+
   // Shared scan buffer: lookups are single-threaded and this avoids a
   // 256-byte array on the stack of every locate() call.
   char wordBuf[256] = {};

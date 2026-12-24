@@ -21,11 +21,37 @@ namespace {
 constexpr size_t MAX_LINE_BYTES = 191;
 
 // Body text left/right inset, matching the reader's default feel.
-constexpr int SIDE_PADDING = 20;
+// Sheet layout, top to bottom: grabber, headword and close cross, segmented
+// tab control, body, page dots.
+constexpr int SIDE_PADDING = 24;
 constexpr int SHEET_PADDING = 8;
-constexpr int SHEET_RULE = 3;
-constexpr int HEADER_HEIGHT = 48;
-constexpr int TAB_HEIGHT = 44;
+constexpr int SHEET_BORDER = 3;
+constexpr int SHEET_RADIUS = 18;
+constexpr int HEADER_HEIGHT = 72;
+constexpr int TAB_HEIGHT = 54;
+constexpr int SEGMENT_HEIGHT = 42;
+constexpr int FOOTER_HEIGHT = 22;
+constexpr int CLOSE_SIZE = 18;
+constexpr int CLOSE_HIT_WIDTH = 80;
+constexpr int DOT_SIZE = 10;
+constexpr int DOT_STEP = 18;
+constexpr int MAX_DOTS = 9;  // longer definitions show "n/m" instead
+
+// Which reading fonts are built in differs between builds (others live on the
+// SD card), so take the preferred cut only when it is registered.
+int builtinOr(const GfxRenderer& renderer, const int preferred, const int fallback) {
+  return renderer.getFontMap().count(preferred) ? preferred : fallback;
+}
+
+// Smaller than the reading text where possible, so more of an entry fits.
+int plainBodyFontId(const GfxRenderer& renderer) {
+  return builtinOr(renderer, NOTOSERIF_12_FONT_ID,
+                   builtinOr(renderer, NOTOSERIF_14_FONT_ID, SETTINGS.getReaderFontId()));
+}
+
+int sheetTitleFontId(const GfxRenderer& renderer) {
+  return builtinOr(renderer, NOTOSERIF_18_FONT_ID, builtinOr(renderer, NOTOSERIF_14_FONT_ID, UI_12_FONT_ID));
+}
 
 // Styled-path ceiling: the laid-out Pages keep the whole definition resident
 // (TextBlock arenas ≈ text + ~7 bytes/word plus per-line objects), roughly
@@ -78,24 +104,59 @@ void DictionaryDefinitionActivity::showTab(const int index) {
   requestUpdate();
 }
 
+// Segmented control: one outlined pill, the active dictionary filled.
 void DictionaryDefinitionActivity::drawTabs(const int top) const {
   const int width = renderer.getScreenWidth() - 2 * SIDE_PADDING;
   const int count = static_cast<int>(tabs.labels.size());
   const int lineHeight = renderer.getLineHeight(UI_10_FONT_ID);
+  renderer.drawRoundedRect(SIDE_PADDING, top, width, SEGMENT_HEIGHT, 2, 12, true);
   for (int i = 0; i < count; i++) {
     const int x = SIDE_PADDING + i * width / count;
     const int w = SIDE_PADDING + (i + 1) * width / count - x;
     const bool active = i == tabs.active;
-    if (active) renderer.fillRect(x, top, w, TAB_HEIGHT - 8, true);
+    if (active) renderer.fillRoundedRect(x + 4, top + 4, w - 8, SEGMENT_HEIGHT - 8, 9, Color::Black);
     const char* label = tabs.labels[i].c_str();
     const int textWidth = renderer.getTextWidth(UI_10_FONT_ID, label);
-    renderer.drawText(UI_10_FONT_ID, x + (w - textWidth) / 2, top + (TAB_HEIGHT - 8 - lineHeight) / 2, label, !active);
+    renderer.drawText(UI_10_FONT_ID, x + (w - textWidth) / 2, top + (SEGMENT_HEIGHT - lineHeight) / 2, label, !active);
   }
-  renderer.fillRect(SIDE_PADDING, top + TAB_HEIGHT - 8, width, 1, true);
+}
+
+// The sheet with rounded corners on the edge that faces the page.
+void DictionaryDefinitionActivity::drawFrame() const {
+  const int width = renderer.getScreenWidth();
+  const bool fromBottom = sheet.top > 0;
+  renderer.fillRect(0, sheet.top, width, sheet.height, false);
+  // Overshooting the screen edge hides the other two corners and that side of the border.
+  const int overshoot = SHEET_RADIUS + SHEET_BORDER;
+  renderer.drawRoundedRect(0, fromBottom ? sheet.top : -overshoot, width, sheet.height + overshoot, SHEET_BORDER,
+                           SHEET_RADIUS, fromBottom, fromBottom, !fromBottom, !fromBottom, true);
+  if (fromBottom) renderer.fillRoundedRect(width / 2 - 30, sheet.top + 10, 60, 5, 2, Color::Black);
+}
+
+void DictionaryDefinitionActivity::drawPageDots() const {
+  if (totalPages <= 1) return;
+  const int width = renderer.getScreenWidth();
+  const int y = sheet.top + sheet.height - 18;
+  if (totalPages > MAX_DOTS) {
+    char counter[16];
+    snprintf(counter, sizeof(counter), "%d/%d", currentPage + 1, totalPages);
+    const int counterWidth = renderer.getTextWidth(UI_10_FONT_ID, counter);
+    renderer.drawText(UI_10_FONT_ID, (width - counterWidth) / 2, y - 8, counter);
+    return;
+  }
+  int x = (width - (totalPages - 1) * DOT_STEP - DOT_SIZE) / 2;
+  for (int i = 0; i < totalPages; i++, x += DOT_STEP) {
+    if (i == currentPage) {
+      renderer.fillRoundedRect(x, y, DOT_SIZE, DOT_SIZE, DOT_SIZE / 2, Color::Black);
+    } else {
+      renderer.drawRoundedRect(x, y, DOT_SIZE, DOT_SIZE, 2, DOT_SIZE / 2, true);
+    }
+  }
 }
 
 DictionaryDefinitionActivity::BodyArea DictionaryDefinitionActivity::bodyArea() const {
-  return {renderer.getScreenWidth() - 2 * SIDE_PADDING, sheet.height - headerHeight() - 2 * SHEET_PADDING};
+  return {renderer.getScreenWidth() - 2 * SIDE_PADDING,
+          sheet.height - headerHeight() - 2 * SHEET_PADDING - FOOTER_HEIGHT};
 }
 
 // Styled path: lay the HTML definition out through the EPUB chapter parser
@@ -131,7 +192,7 @@ void DictionaryDefinitionActivity::wrapText() {
   lines.clear();
   lines.reserve(definition.size() / 32 + 8);
 
-  const int fontId = SETTINGS.getReaderFontId();
+  const int fontId = plainBodyFontId(renderer);
   // SD-card fonts: merge every definition codepoint into the persistent
   // advance table up front. Otherwise each unseen codepoint measured below
   // falls back to an on-demand glyph load from SD (8-slot overflow ring).
@@ -245,6 +306,11 @@ void DictionaryDefinitionActivity::loop() {
   }
 
   const auto swipe = mappedInput.wasSwipe();
+  // Pulling the bottom sheet down from its first page puts it away.
+  if (swipe == MappedInputManager::SwipeDir::Down && sheet.top > 0 && currentPage == 0) {
+    finish();
+    return;
+  }
   if (swipe == MappedInputManager::SwipeDir::Left || swipe == MappedInputManager::SwipeDir::Up) {
     turnPage(1);
     return;
@@ -262,7 +328,12 @@ void DictionaryDefinitionActivity::loop() {
       finish();
       return;
     }
+    // The close cross sits at the right of the headword.
     const int tabTop = sheet.top + SHEET_PADDING + HEADER_HEIGHT;
+    if (ty < tabTop - 8 && tx >= renderer.getScreenWidth() - CLOSE_HIT_WIDTH) {
+      finish();
+      return;
+    }
     if (hasTabs() && ty >= tabTop - 8 && ty < tabTop + TAB_HEIGHT) {
       const int count = static_cast<int>(tabs.labels.size());
       const int width = renderer.getScreenWidth() - 2 * SIDE_PADDING;
@@ -304,26 +375,25 @@ void DictionaryDefinitionActivity::render(RenderLock&&) {
   background(backgroundContext);
 
   const int width = renderer.getScreenWidth();
-  renderer.fillRect(0, sheet.top, width, sheet.height, false);
-  // The rule on the edge that faces the page.
-  renderer.fillRect(0, sheet.top == 0 ? sheet.height - SHEET_RULE : sheet.top, width, SHEET_RULE, true);
+  drawFrame();
 
-  // Header: matched headword left, page counter right.
-  const int headerY = sheet.top + SHEET_PADDING + 8;
-  renderer.drawText(UI_12_FONT_ID, SIDE_PADDING, headerY, headword.c_str(), true, EpdFontFamily::BOLD);
-  if (totalPages > 1) {
-    char counter[16];
-    snprintf(counter, sizeof(counter), "%d/%d", currentPage + 1, totalPages);
-    const int counterWidth = renderer.getTextWidth(UI_10_FONT_ID, counter);
-    renderer.drawText(UI_10_FONT_ID, width - SIDE_PADDING - counterWidth, headerY, counter);
-  }
+  const int closeX = width - SIDE_PADDING - CLOSE_SIZE;
+  const int closeY = sheet.top + 34;
+  renderer.drawLine(closeX, closeY, closeX + CLOSE_SIZE, closeY + CLOSE_SIZE, 3, true);
+  renderer.drawLine(closeX + CLOSE_SIZE, closeY, closeX, closeY + CLOSE_SIZE, 3, true);
+  const int titleFontId = sheetTitleFontId(renderer);
+  const std::string title =
+      renderer.truncatedText(titleFontId, headword.c_str(), closeX - SIDE_PADDING - 16, EpdFontFamily::BOLD);
+  renderer.drawText(titleFontId, SIDE_PADDING, sheet.top + 22, title.c_str(), true, EpdFontFamily::BOLD);
 
   if (hasTabs()) drawTabs(sheet.top + SHEET_PADDING + HEADER_HEIGHT);
+  drawPageDots();
 
   // Body: two-pass draw inside a prewarm scope (same pattern as the reader's
   // renderContents) so SD-card font glyphs load from SD in one batch instead
   // of one on-demand overflow read per character on every page turn.
-  const int fontId = SETTINGS.getReaderFontId();
+  // Styled pages were laid out with the reader font, so they are drawn with it.
+  const int fontId = pages.empty() ? plainBodyFontId(renderer) : SETTINGS.getReaderFontId();
   const int bodyStartY = sheet.top + SHEET_PADDING + headerHeight();
   auto* fcm = renderer.getFontCacheManager();
   auto scope = fcm->createPrewarmScope();
