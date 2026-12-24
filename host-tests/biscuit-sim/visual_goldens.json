@@ -17,13 +17,13 @@
       ]
     },
     "DEVICE_INFO.bmp": {
-      "sha256": "1b590268e0ab0064bc9651046077af650a479ce69ea599f4261eeb1e4721cadc",
-      "black_pixels": 16255,
+      "sha256": "b770c255bae742ac1de69fd5bcc5a480e5ef01a578901351871d48b1b81f856a",
+      "black_pixels": 17285,
       "quadrants": [
-        14429,
-        1291,
-        535,
-        0
+        14167,
+        1196,
+        1827,
+        95
       ]
     },
     "BLE_SCANNER_value.bmp": {
