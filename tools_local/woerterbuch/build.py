@@ -150,6 +150,8 @@ IT_CATEGORY = re.compile(
 TITLE_WITH_HINT = re.compile(r"\A(\S+) \([^()]*\)\Z")
 # „Apache Kafka“ steht im Text als „Kafka“.
 VENDOR_PREFIXES = ("Apache ", "HashiCorp ")
+# „Cloud Computing“ steht im Text oft nur als „Cloud“.
+TECH_SUFFIXES = (" Computing",)
 
 
 # „DNS“, „SSH“, „API“ sind in der Wikipedia Begriffsklärungen statt Weiterleitungen.
@@ -224,6 +226,9 @@ def title_key(title: str) -> str:
     for prefix in VENDOR_PREFIXES:
         if title.startswith(prefix) and " " not in title[len(prefix) :]:
             return title[len(prefix) :]
+    for suffix in TECH_SUFFIXES:
+        if title.endswith(suffix) and " " not in title[: -len(suffix)]:
+            return title[: -len(suffix)]
     return ""
 
 

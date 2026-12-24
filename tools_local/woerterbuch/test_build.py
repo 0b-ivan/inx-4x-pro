@@ -138,6 +138,9 @@ class BuildTest(unittest.TestCase):
             entries, _ = build.read_cirrus(str(source))
         self.assertTrue(entries["TLS"].startswith("Transport Layer Security\n"))
 
+    def test_computing_ist_ueber_das_erste_wort_erreichbar(self):
+        self.assertEqual(build.title_key("Cloud Computing"), "Cloud")
+
     def test_kuerzen_am_satzende(self):
         self.assertEqual(build.shorten("Erster Satz. Zweiter Satz.", 20), "Erster Satz.")
 
