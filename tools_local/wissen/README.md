@@ -53,7 +53,8 @@ einmal und merkt sich das Ergebnis in `.vektoren/`.
 ./start.sh lexikon ~/Documents/wissen-test
 ```
 
-Erzeugt den Ordner `buecherwissen/` im StarDict-Format. Auf die SD-Karte nach
+Erzeugt den Ordner `buecherwissen/` im StarDict-Format, je Begriff bis zu acht
+Stellen (`--stellen`) und eine Liste der Fundorte. Auf die SD-Karte nach
 `/dictionaries/` kopieren und unter Einstellungen → Reader → Dictionary
 auswählen. Er enthält Buchtext, also nicht weitergeben.
 

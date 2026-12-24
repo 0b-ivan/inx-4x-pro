@@ -113,6 +113,14 @@ class Test(unittest.TestCase):
         self.assertEqual(verweise.begriffe(passagen, ["A", "B"]), [])
         self.assertIn("Pod", [w for _, w, _ in verweise.begriffe(passagen + [{"buch": 0, "text": "x"}], ["A", "B"], zentrale=True)])
 
+    def test_lexikonartikel_hat_fortsetzung_und_fundorte(self):
+        gleich = {"buch": 0, "kopf": "K", "kapitel": 0}
+        passagen = [{**gleich, "text": "Ein Pod ist eine Einheit."}, {**gleich, "text": "Und noch mehr dazu."}]
+        ((_, text),) = lexikon.eintraege(passagen, ["A"], ["Pod"], lambda f, k: k)
+        self.assertIn("Und noch mehr dazu.", text)
+        self.assertIn("Kommt auch hier vor:\nA · K", text)
+        self.assertLessEqual(len(text.encode()), lexikon.MAX_BYTES)
+
     def test_seite(self):
         ziel = self.ordner / "aus.html"
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):

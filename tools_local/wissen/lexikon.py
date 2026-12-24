@@ -16,29 +16,55 @@ import register
 import suche
 import verweise
 
-STELLEN = 3
+STELLEN = 8
+STELLEN_JE_BUCH = 3
+MAX_BYTES = 60_000  # Der Reader liest höchstens 64 KB je Eintrag.
 NAME = "buecherwissen"
 
 
-def eintraege(passagen, buecher, begriffe, suchen):
-    """Je Begriff ein Text aus den besten Stellen, die ihn enthalten, höchstens eine je Buch."""
+def ort(p, buecher):
+    return f"{buecher[p['buch']]} · {p['kopf'] or 'Kapitel %d' % p['kapitel']}"
+
+
+def fortsetzung(passagen, i):
+    """Die folgende Passage desselben Abschnitts, sonst nichts."""
+    p, n = passagen[i], passagen[i + 1] if i + 1 < len(passagen) else None
+    if n and all(n[k] == p[k] for k in ("buch", "kapitel", "kopf")):
+        return n["text"]
+    return ""
+
+
+def artikeltext(begriff, passagen, buecher, rang, fundstellen, stellen):
+    """Erklärung mit Fortsetzung, weitere Stellen und am Ende alle Fundorte."""
+    je_buch, teile = collections.Counter(), []
+    for i in rang:
+        p = passagen[i]
+        if je_buch[p["buch"]] >= STELLEN_JE_BUCH:
+            continue
+        je_buch[p["buch"]] += 1
+        text = p["text"]
+        if not teile and fortsetzung(passagen, i):
+            text += "\n\n" + fortsetzung(passagen, i)
+        teile.append(f"[{ort(p, buecher)}]\n{text}")
+        if len(teile) == stellen:
+            break
+    orte = dict.fromkeys(ort(passagen[i], buecher) for i in sorted(fundstellen))
+    teile.append(f"Kommt auch hier vor:\n" + "\n".join(orte))
+    ganz = "\n\n".join(teile)
+    return ganz.encode()[:MAX_BYTES].decode(errors="ignore")
+
+
+def eintraege(passagen, buecher, begriffe, suchen, stellen=STELLEN):
+    """Je Begriff ein Artikel aus den am besten erklärenden Stellen, die ihn enthalten."""
     fundstellen = collections.defaultdict(list)
     for i, p in enumerate(passagen):
         for wort in {m.group(0).lower() for m in verweise.WORT.finditer(p["text"])}:
             fundstellen[wort].append(i)
     for begriff in begriffe:
-        passend = fundstellen.get(begriff.lower(), [])
-        gesehen, teile = set(), []
-        for i in suchen(f"was ist {begriff}?", passend):
-            p = passagen[i]
-            if p["buch"] in gesehen:
-                continue
-            gesehen.add(p["buch"])
-            teile.append(f"[{buecher[p['buch']]} · {p['kopf'] or 'Kapitel %d' % p['kapitel']}]\n{p['text']}")
-            if len(teile) == STELLEN:
-                break
-        if teile:
-            yield begriff, "\n\n".join(teile)
+        passend = fundstellen.get(begriff.lower())
+        if passend:
+            rang = suchen(f"was ist {begriff}?", passend)
+            yield begriff, artikeltext(begriff, passagen, buecher, rang, passend, stellen)
 
 
 def schreiben(ziel, artikel):
@@ -70,6 +96,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("ordner", type=Path)
     ap.add_argument("--begriffe", type=int, default=20000)
+    ap.add_argument("--stellen", type=int, default=STELLEN, help="ausführliche Stellen je Begriff")
     ap.add_argument("--ausgabe", type=Path, default=Path(NAME))
     ap.add_argument("--zwischenspeicher", type=Path, default=Path(__file__).parent / ".vektoren")
     args = ap.parse_args(argv)
@@ -78,7 +105,7 @@ def main(argv=None):
         raise SystemExit("Kein lesbares EPUB gefunden.")
     begriffe = [b for _, b, _ in verweise.begriffe(passagen, buecher, args.begriffe, zentrale=True)]
     suchen = modell_suche(passagen, args.zwischenspeicher)
-    anzahl = schreiben(args.ausgabe, eintraege(passagen, buecher, begriffe, suchen))
+    anzahl = schreiben(args.ausgabe, eintraege(passagen, buecher, begriffe, suchen, args.stellen))
     print(f"Fertig: {anzahl} Einträge in {args.ausgabe.resolve()}")
 
 
