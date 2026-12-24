@@ -50,6 +50,15 @@ Ohne Touch bleibt der Weg über das Lesemenü (**Look Up**) oder den langen Men�
 
 Die Pakete aus dem Download bringen die Hilfsdateien (`.qidx`, `.sidx`) mit. Bei selbst kopierten Wörterbüchern baut das Gerät sie beim ersten Nachschlagen (und wenn sich `.idx` oder `.syn` ändern). Das dauert bei großen Wörterbüchern einige Sekunden.
 
+### Angestrichene Fachbegriffe
+
+Bekannte IT-Begriffe sind im Text gepunktet unterstrichen. **Ein Tipp** darauf öffnet das Nachschlage-Fenster, sonst blättert ein Tipp wie gewohnt. Abschalten: **Einstellungen → Lesen → Fachbegriffe anstreichen** (ab Werk an). Angestrichen wird nur, wenn ein Wörterbuch gewählt ist und die Touch-Bedienelemente des Lesers an sind.
+
+- Die Liste steckt in der Firmware (`src/util/TermList.h`), dazu die Kurznamen aus dem AWS-Glossar. Bei AWS-Begriffen steht dessen Erklärung als erster Reiter vorn.
+- Eigene Begriffe: `/dictionaries/begriffe.txt`, einer pro Zeile. Kürzel aus Großbuchstaben zählen nur in Großschreibung.
+- Bei Bindestrich-Wörtern („DNS-Server“) ist nur das bekannte Glied angestrichen und wird nachgeschlagen. Begriffe aus mehreren Wörtern und Zusammenschreibungen („Containerplattform“) werden nicht erkannt.
+- Was das Fenster erklärt, hängt vom Wörterbuch-Paket ab. Wo das Wikipedia-Paket unter einem Begriff den falschen Artikel führt, schlägt das Gerät den richtigen nach (`src/util/TermAliases.h`).
+
 ### Wie gesucht wird
 
 1. **Direkter Treffer**, Groß- und Kleinschreibung von ASCII-Buchstaben ist egal, Satzzeichen am Rand werden ignoriert.
