@@ -28,6 +28,7 @@
 #include "fontIds.h"
 #include "images/Logo120.h"
 #include "images/MoonIcon.h"
+#include "images/SketchHouse.h"
 
 namespace {
 
@@ -238,14 +239,37 @@ void SleepActivity::renderCustomSleepScreen() const {
 // firmware's only clean refresh in normal operation is the single-pass 0xD7
 // sequence, used once for the sleep image. It never runs the multi-flash GC
 // waveform (0xF7) that FULL_REFRESH selects (#2471's blinking complaint).
+namespace {
+// Pixelweise, damit die Zeichnung in jeder Ausrichtung richtig liegt.
+void drawSketchHouse(const GfxRenderer& renderer, const int left, const int top) {
+  constexpr int STRIDE = SKETCH_HOUSE_WIDTH / 8;
+  for (int y = 0; y < SKETCH_HOUSE_HEIGHT; y++) {
+    for (int x = 0; x < SKETCH_HOUSE_WIDTH; x++) {
+      const int screenX = left + x;
+      if ((SketchHouse[y * STRIDE + x / 8] & (0x80 >> (x % 8))) && screenX >= 0 &&
+          screenX < renderer.getScreenWidth()) {
+        renderer.drawPixel(screenX, top + y, true);
+      }
+    }
+  }
+}
+}  // namespace
+
 void SleepActivity::renderDefaultSleepScreen() const {
   const auto pageWidth = renderer.getScreenWidth();
   const auto pageHeight = renderer.getScreenHeight();
 
   renderer.clearScreen();
-  renderer.drawImage(Logo120, (pageWidth - 120) / 2, (pageHeight - 120) / 2, 120, 120);
-  renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 + 70, tr(STR_CROSSPLAY), true, EpdFontFamily::BOLD);
-  renderer.drawCenteredText(SMALL_FONT_ID, pageHeight / 2 + 95, tr(STR_SLEEPING));
+  if (GfxRenderer::isSketchStyle() && pageHeight >= pageWidth) {
+    drawSketchHouse(renderer, (pageWidth - SKETCH_HOUSE_WIDTH) / 2, pageHeight / 8);
+    const int textTop = pageHeight / 8 + SKETCH_HOUSE_HEIGHT + 30;
+    renderer.drawCenteredText(UI_LARGE_FONT_ID, textTop, tr(STR_CROSSPLAY), true, EpdFontFamily::BOLD);
+    renderer.drawCenteredText(SMALL_FONT_ID, textTop + renderer.getLineHeight(UI_LARGE_FONT_ID) + 8, tr(STR_SLEEPING));
+  } else {
+    renderer.drawImage(Logo120, (pageWidth - 120) / 2, (pageHeight - 120) / 2, 120, 120);
+    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 + 70, tr(STR_CROSSPLAY), true, EpdFontFamily::BOLD);
+    renderer.drawCenteredText(SMALL_FONT_ID, pageHeight / 2 + 95, tr(STR_SLEEPING));
+  }
 
   // Make sleep screen dark unless light is selected in settings
   if (SETTINGS.sleepScreen != CrossPointSettings::SLEEP_SCREEN_MODE::LIGHT) {

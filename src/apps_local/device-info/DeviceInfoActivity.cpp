@@ -6,6 +6,7 @@
 #include <WiFi.h>
 
 #include "../Shelf.h"
+#include "CrossPointSettings.h"
 #ifndef SIMULATOR
 #include <BootTrace.h>
 #include <Esp.h>
@@ -80,7 +81,9 @@ void DeviceInfoActivity::render(RenderLock&&) {
   int n = 0;
 
   snprintf(lines[n++], 80, "Firmware:  %s", CROSSPOINT_VERSION);
-  snprintf(lines[n++], 80, "Design:    %s", I18N.get(StrId::STR_THEME_TUSCHE));
+  snprintf(
+      lines[n++], 80, "Design:    %s",
+      I18N.get(SETTINGS.uiTheme == CrossPointSettings::SKIZZE ? StrId::STR_THEME_SKIZZE : StrId::STR_THEME_TUSCHE));
 #ifndef SIMULATOR
   // Die letzten Starts, neuester zuerst.
   for (int age = 0; age < boottrace::RECORDS; age++) {
