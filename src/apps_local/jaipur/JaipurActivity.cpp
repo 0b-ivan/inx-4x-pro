@@ -72,9 +72,9 @@ void blitIconCentered(const GfxRenderer& renderer, const freeink::Icon& icon, co
 }
 
 const char* cardName(const uint8_t card) {
-  if (card == kCamel) return "CAMEL";
+  if (card == kCamel) return toybox::localize("CAMEL");
   if (card == kEmpty) return "";
-  return kGoodNames[card];
+  return toybox::localize(kGoodNames[card]);
 }
 
 int popcount8(uint8_t v) {
@@ -100,6 +100,7 @@ int fittedFont(const GfxRenderer& renderer, const char* text, const int maxWidth
 // capital ink vertically centred in [y, y + h).
 void drawCentered(const GfxRenderer& renderer, const Rect& box, const int y, const int h, const char* text,
                   const bool black) {
+  text = toybox::localize(text);
   const int font = fittedFont(renderer, text, box.width);
   const int w = renderer.getTextWidth(font, text);
   toybox::drawCapsCentered(renderer, font, box.x + (box.width - w) / 2, y, h, text, black);
@@ -156,20 +157,22 @@ void describeLastMove(const jaipur::Game& game, const int viewer, char* out, con
     out[0] = '\0';
     return;
   }
-  const char* who = game.lastMover() == viewer ? "YOU" : "THEY";
+  const char* who = toybox::localize(game.lastMover() == viewer ? "YOU" : "THEY");
   const int n = game.lastCount;
   switch (game.lastMoveKind()) {
     case jaipur::Move::Kind::TakeOne:
-      std::snprintf(out, size, "%s TOOK A %s", who, cardName(game.lastCard));
+      std::snprintf(out, size, toybox::localize("%s TOOK A %s"), who, cardName(game.lastCard));
       break;
     case jaipur::Move::Kind::TakeCamels:
-      std::snprintf(out, size, n == 1 ? "%s TOOK %d CAMEL" : "%s TOOK %d CAMELS", who, n);
+      std::snprintf(out, size, n == 1 ? toybox::localize("%s TOOK %d CAMEL") : toybox::localize("%s TOOK %d CAMELS"),
+                    who, n);
       break;
     case jaipur::Move::Kind::Exchange:
-      std::snprintf(out, size, "%s TRADED %d CARDS", who, n);
+      std::snprintf(out, size, toybox::localize("%s TRADED %d CARDS"), who, n);
       break;
     case jaipur::Move::Kind::Sell:
-      std::snprintf(out, size, "%s SOLD %d %s FOR %d", who, n, kGoodNames[game.lastCard], game.lastSaleValue());
+      std::snprintf(out, size, toybox::localize("%s SOLD %d %s FOR %d"), who, n,
+                    toybox::localize(kGoodNames[game.lastCard]), game.lastSaleValue());
       break;
   }
   // A bonus token is the one thing a sale produces that no other readout can
@@ -237,11 +240,14 @@ const char* JaipurActivity::linkHeadline() const {
   char rival[24];
   player::shortName(inMatch() ? opponentName() : nullptr, rival, sizeof(rival));
   if (game.roundWinner() == seat) {
-    std::snprintf(headline, sizeof(headline), "YOU WIN %d-%d", game.seals[seat], game.seals[1 - seat]);
+    std::snprintf(headline, sizeof(headline), toybox::localize("YOU WIN %d-%d"), game.seals[seat],
+                  game.seals[1 - seat]);
   } else if (rival[0] != '\0') {
-    std::snprintf(headline, sizeof(headline), "%s WINS %d-%d", rival, game.seals[1 - seat], game.seals[seat]);
+    std::snprintf(headline, sizeof(headline), toybox::localize("%s WINS %d-%d"), rival, game.seals[1 - seat],
+                  game.seals[seat]);
   } else {
-    std::snprintf(headline, sizeof(headline), "THEY WIN %d-%d", game.seals[1 - seat], game.seals[seat]);
+    std::snprintf(headline, sizeof(headline), toybox::localize("THEY WIN %d-%d"), game.seals[1 - seat],
+                  game.seals[seat]);
   }
   return headline;
 }
@@ -420,7 +426,7 @@ void JaipurActivity::capsuleLabel(char* buffer, const size_t size) const {
     char them[24];
     player::shortName(inMatch() ? opponentName() : nullptr, them, sizeof(them));
     if (them[0] != '\0') {
-      std::snprintf(buffer, size, "%s IS TRADING", them);
+      std::snprintf(buffer, size, toybox::localize("%s IS TRADING"), them);
     } else {
       std::snprintf(buffer, size, "THEY ARE TRADING");
     }
@@ -429,7 +435,7 @@ void JaipurActivity::capsuleLabel(char* buffer, const size_t size) const {
 
   if (selCamelTake) {
     const int n = game.marketCamels();
-    std::snprintf(buffer, size, n == 1 ? "TAKE %d CAMEL" : "TAKE %d CAMELS", n);
+    std::snprintf(buffer, size, n == 1 ? toybox::localize("TAKE %d CAMEL") : toybox::localize("TAKE %d CAMELS"), n);
     return;
   }
 
@@ -445,14 +451,14 @@ void JaipurActivity::capsuleLabel(char* buffer, const size_t size) const {
   if (marketPicked == 1 && handPicked == 0 && selCamels == 0) {
     int slot = 0;
     while (((selMarket >> slot) & 1) == 0) ++slot;
-    std::snprintf(buffer, size, "TAKE %s", cardName(game.market[slot]));
+    std::snprintf(buffer, size, toybox::localize("TAKE %s"), cardName(game.market[slot]));
     return;
   }
 
   if (marketPicked >= 1) {
     // Says what it would be, even while it is short, so the capsule teaches the
     // rule rather than going blank: an exchange is at least 2 for 2.
-    std::snprintf(buffer, size, "EXCHANGE %d FOR %d", handPicked + selCamels, marketPicked);
+    std::snprintf(buffer, size, toybox::localize("EXCHANGE %d FOR %d"), handPicked + selCamels, marketPicked);
     return;
   }
 
@@ -462,11 +468,12 @@ void JaipurActivity::capsuleLabel(char* buffer, const size_t size) const {
     // way, but a dimmed control that still quotes a price reads as an offer
     // being refused rather than as a rule.
     if (jaipur::sellsInPairs(good) && selHand[onlyGood] < 2) {
-      std::snprintf(buffer, size, "%s SELLS IN PAIRS", kGoodNames[onlyGood]);
+      std::snprintf(buffer, size, toybox::localize("%s SELLS IN PAIRS"), toybox::localize(kGoodNames[onlyGood]));
       return;
     }
     const int value = game.saleValue(good, selHand[onlyGood]);
-    std::snprintf(buffer, size, "SELL %d %s -> %d", selHand[onlyGood], kGoodNames[onlyGood], value);
+    std::snprintf(buffer, size, toybox::localize("SELL %d %s -> %d"), selHand[onlyGood],
+                  toybox::localize(kGoodNames[onlyGood]), value);
     return;
   }
 
@@ -680,9 +687,10 @@ void JaipurActivity::drawHerdBox(const Rect& box, const int camels, const int pi
 
   char label[32];
   if (picked > 0) {
-    std::snprintf(label, sizeof(label), "YOUR CAMELS %d/%d", picked, camels);
+    std::snprintf(label, sizeof(label), toybox::localize("YOUR CAMELS %d/%d"), picked, camels);
   } else {
-    std::snprintf(label, sizeof(label), "YOUR %d %s", camels, camels == 1 ? "CAMEL" : "CAMELS");
+    std::snprintf(label, sizeof(label), toybox::localize("YOUR %d %s"), camels,
+                  toybox::localize(camels == 1 ? "CAMEL" : "CAMELS"));
   }
   Rect inner = box;
   inner.x += 6;
@@ -698,8 +706,8 @@ void JaipurActivity::drawTheirSide(const Rect& box) const {
   // camel count; the box only leaves it optional because the cards are
   // physically there to count.
   const int theirCamels = game.herd[them];
-  std::snprintf(label, sizeof(label), "THEM %d CARDS  %d %s", game.handSize(them), theirCamels,
-                theirCamels == 1 ? "CAMEL" : "CAMELS");
+  std::snprintf(label, sizeof(label), toybox::localize("THEM %d CARDS  %d %s"), game.handSize(them), theirCamels,
+                toybox::localize(theirCamels == 1 ? "CAMEL" : "CAMELS"));
   Rect inner = box;
   inner.x += 6;
   inner.width -= 12;
@@ -719,11 +727,11 @@ void JaipurActivity::drawScoreStrip(const Rect& box) const {
   const int theirs = game.visibleScore(seat, them);
   const int theirBonusCount = game.bonusTokenCount(them);
   if (theirBonusCount > 0) {
-    std::snprintf(line, sizeof(line), "SEALS %d-%d   YOU %d   THEM %d+%d?   DECK %d", game.seals[seat],
-                  game.seals[them], yours, theirs, theirBonusCount, game.deckRemaining());
+    std::snprintf(line, sizeof(line), toybox::localize("SEALS %d-%d   YOU %d   THEM %d+%d?   DECK %d"),
+                  game.seals[seat], game.seals[them], yours, theirs, theirBonusCount, game.deckRemaining());
   } else {
-    std::snprintf(line, sizeof(line), "SEALS %d-%d   YOU %d   THEM %d   DECK %d", game.seals[seat], game.seals[them],
-                  yours, theirs, game.deckRemaining());
+    std::snprintf(line, sizeof(line), toybox::localize("SEALS %d-%d   YOU %d   THEM %d   DECK %d"), game.seals[seat],
+                  game.seals[them], yours, theirs, game.deckRemaining());
   }
   const int font = fittedFont(renderer, line, box.width);
   toybox::drawCapsCentered(renderer, font, box.x, box.y, box.height, line, true);
@@ -773,7 +781,7 @@ void JaipurActivity::drawRoundSurface(const Rect& body) const {
     if (youWon) {
       std::snprintf(verdict, sizeof(verdict), "YOU WIN THE GAME");
     } else if (named) {
-      std::snprintf(verdict, sizeof(verdict), "%s WINS THE GAME", rival);
+      std::snprintf(verdict, sizeof(verdict), toybox::localize("%s WINS THE GAME"), rival);
     } else {
       std::snprintf(verdict, sizeof(verdict), "THEY WIN THE GAME");
     }
@@ -782,7 +790,7 @@ void JaipurActivity::drawRoundSurface(const Rect& body) const {
   } else if (youWon) {
     std::snprintf(verdict, sizeof(verdict), "YOU TAKE THE SEAL");
   } else if (named) {
-    std::snprintf(verdict, sizeof(verdict), "%s TAKES THE SEAL", rival);
+    std::snprintf(verdict, sizeof(verdict), toybox::localize("%s TAKES THE SEAL"), rival);
   } else {
     std::snprintf(verdict, sizeof(verdict), "THEY TAKE THE SEAL");
   }
@@ -856,7 +864,7 @@ void JaipurActivity::drawRoundSurface(const Rect& body) const {
     std::snprintf(rest, sizeof(rest), "%d", game.score(them));
     const int mw = renderer.getTextWidth(toybox::kDisplayFontId, mine);
     const int tw = renderer.getTextWidth(toybox::kDisplayFontId, rest);
-    toybox::drawCapsCentered(renderer, toybox::kTileFontId, body.x, y, 60, "RUPEES", true);
+    toybox::drawCapsCentered(renderer, toybox::kTileFontId, body.x, y, 60, toybox::localize("RUPEES"), true);
     toybox::drawCapsCentered(renderer, toybox::kDisplayFontId, colCx[0] - mw / 2, y, 60, mine, true);
     toybox::drawCapsCentered(renderer, toybox::kDisplayFontId, colCx[1] - tw / 2, y, 60, rest, true);
     y += 70;
@@ -866,9 +874,10 @@ void JaipurActivity::drawRoundSurface(const Rect& body) const {
   // the one thing on the screen that can afford the black a play surface cannot.
   const int bannerH = 56;
   renderer.fillRoundedRect(body.x, y, body.width, bannerH, toybox::kPillRadius, Black);
-  const int font = fittedFont(renderer, verdict, body.width - 24);
-  const int vw = renderer.getTextWidth(font, verdict);
-  toybox::drawCapsCentered(renderer, font, body.x + (body.width - vw) / 2, y, bannerH, verdict, false);
+  const char* shown = toybox::localize(verdict);
+  const int font = fittedFont(renderer, shown, body.width - 24);
+  const int vw = renderer.getTextWidth(font, shown);
+  toybox::drawCapsCentered(renderer, font, body.x + (body.width - vw) / 2, y, bannerH, shown, false);
   y += bannerH + 14;
 
   // Seals: two slots a side, filled as they are won, under their own column.
@@ -973,7 +982,7 @@ void JaipurActivity::drawResultArt(const Rect& slot) const {
   char rival[24];
   player::shortName(inMatch() ? opponentName() : nullptr, rival, sizeof(rival));
   if (rival[0] == '\0') std::snprintf(rival, sizeof(rival), "THEM");
-  const char* heads[2] = {"YOU", rival};
+  const char* heads[2] = {toybox::localize("YOU"), toybox::localize(rival)};
 
   int y = slot.y + 4;
   for (int c = 0; c < 2; ++c) {
@@ -1000,8 +1009,9 @@ void JaipurActivity::drawResultArt(const Rect& slot) const {
   y += pip + 16;
 
   if (y + 40 > slot.y + slot.height) return;
-  const int w = renderer.getTextWidth(toybox::kTileFontId, "LAST ROUND");
-  toybox::drawCapsCentered(renderer, toybox::kTileFontId, slot.x + (slot.width - w) / 2, y, 22, "LAST ROUND", true);
+  const int w = renderer.getTextWidth(toybox::kTileFontId, toybox::localize("LAST ROUND"));
+  toybox::drawCapsCentered(renderer, toybox::kTileFontId, slot.x + (slot.width - w) / 2, y, 22,
+                           toybox::localize("LAST ROUND"), true);
   y += 26;
   for (int c = 0; c < 2; ++c) {
     char total[12];

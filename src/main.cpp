@@ -1,4 +1,7 @@
 #include <Arduino.h>
+#ifndef SIMULATOR
+#include <BootTrace.h>
+#endif
 #include <BoardConfig.h>
 #include <Epub.h>
 #include <FontCacheManager.h>
@@ -350,6 +353,9 @@ void setupDisplayAndFonts(bool seamless = false) {
 }
 
 void setup() {
+#ifndef SIMULATOR
+  boottrace::begin();
+#endif
   BoardConfig::holdPowerRails();
 
   t1 = millis();
@@ -646,6 +652,9 @@ void setup() {
   }
 
   LOG_INF("BOOT", "setup() fertig nach %lu ms", millis());
+#ifndef SIMULATOR
+  boottrace::setupDone();
+#endif
 
   // Last, and non-blocking: storage is mounted by now (the setting and the
   // credentials are both files on the card) and boot must not wait on an AP.
@@ -700,6 +709,9 @@ void loop() {
   static unsigned long maxLoopDuration = 0;
   const unsigned long loopStartTime = millis();
   static unsigned long lastMemPrint = 0;
+#ifndef SIMULATOR
+  boottrace::poll();
+#endif
 
   gpio.setSharedConfirmPowerShortPressEmitsPower(SETTINGS.shortPwrBtn == CrossPointSettings::SHORT_PWRBTN::SLEEP);
   // Updates the underlying GPIO and the mapped-input release-duration

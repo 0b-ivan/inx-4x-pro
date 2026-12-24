@@ -166,9 +166,9 @@ class StudyActivity final : public Activity {
   };
   Undo undo_;
 
-  // Undo takes the leftmost quarter of the footer: the same width as one rating
-  // cell on the answer side, so the two faces divide the same bar the same way.
-  static constexpr int kUndoSlots = 4;
+  // Undo belegt das linke Drittel der Fußleiste; in einem Viertel hat die
+  // deutsche Beschriftung keinen Platz.
+  static constexpr int kUndoSlots = 3;
 
   // Every deck on the card, discovered at onEnter. Sixteen, not eight: nothing
   // removes a deck folder, so a card accumulates every deck ever chosen, and

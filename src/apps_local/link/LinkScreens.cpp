@@ -1,6 +1,7 @@
 #include "LinkScreens.h"
 
 #include "../player/PlayerAvatar.h"
+#include "../ui/LocalI18n.h"
 #include "../ui/ToyboxIcons.h"
 
 namespace linkui {
@@ -180,6 +181,11 @@ fui::Rect buildLink(toybox::Screen& screen, const LinkModel& model) {
   // A seat nobody is in yet shows the shape of the absence, not a blank.
   them.label = model.theirName != nullptr && model.theirName[0] != '\0' ? model.theirName : "- - - -";
   them.value = seatValue(model.them, model.linked);
+  // "LEFT" und "LOST" heißen am Platz etwas anderes als anderswo (links, verloren).
+  if (toybox::isGermanLanguage()) {
+    if (model.them == SeatState::Left) them.value = "WEG";
+    if (model.them == SeatState::Lost) them.value = "GETRENNT";
+  }
   them.action = fui::NO_ACTION;
   them.styles = fui::plainStyles(fui::Paint{});
   drawSeatFace(screen, fui::makeRect(faceX, theirY, faceSize, rowHeight), model.theirName);

@@ -15,6 +15,7 @@
 
 #include <cstdio>
 
+#include "../ui/LocalI18n.h"
 #include "SeaSaltCore.h"
 
 namespace seasalt {
@@ -56,7 +57,7 @@ inline void describeTheirTurn(const Game& before, const Game& after, const int s
   // A new seed is a new deal: the packet is a fresh round, not a turn, and
   // "they took a card" would be a lie under a THEIR TURN pill.
   if (after.seed != before.seed) {
-    std::snprintf(out, size, "ROUND %d. %s", after.round,
+    std::snprintf(out, size, toybox::localize("ROUND %d. %s"), after.round,
                   after.turn == static_cast<uint8_t>(seat) ? "YOU START." : "THEY START.");
     return;
   }
@@ -89,7 +90,8 @@ inline void describeTheirTurn(const Game& before, const Game& after, const int s
     } else if (kind == Kind::Swimmer) {
       std::snprintf(out, size, "THEY PLAYED SWIMMER AND SHARK.");
     } else {
-      std::snprintf(out, size, "THEY PLAYED TWO %sS.", names[static_cast<int>(kind)]);
+      std::snprintf(out, size, toybox::localize("THEY PLAYED TWO %sS."),
+                    toybox::localize(names[static_cast<int>(kind)]));
     }
     return;
   }

@@ -69,6 +69,8 @@ fui::FontId fitted(toybox::Screen& screen, const char* text, const int16_t width
 // Pass draw = false to measure without drawing.
 int16_t layoutParagraph(toybox::Screen& screen, const fui::TextStyle& style, const char* text, const fui::Rect& box,
                         const bool draw) {
+  // Vor dem Umbrechen nachschlagen: zeilenweise findet die Tabelle nichts.
+  text = toybox::localize(text);
   const int16_t lineHeight = screen.target().lineHeight(style.font);
 
   char line[96] = {};

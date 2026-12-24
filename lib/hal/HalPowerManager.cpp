@@ -9,6 +9,7 @@
 
 #include <cassert>
 
+#include "BootTrace.h"
 #include "HalGPIO.h"
 
 #if FREEINK_DEVICE_PAPERMONO
@@ -127,6 +128,7 @@ void HalPowerManager::startDeepSleep(HalGPIO& gpio) const {
   if (wakeMask != 0) {
     freeink::PowerManager::armWakeOnPins(wakeMask, /*wakeLow=*/true);
   }
+  boottrace::markSleep();
   freeink::PowerManager::deepSleep();
 #else
   // Cut the gated peripheral rails (touch/SD/EPD on boards like the Sticky) and

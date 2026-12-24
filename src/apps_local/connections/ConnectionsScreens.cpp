@@ -3,6 +3,8 @@
 #include <cstdio>
 #include <cstring>
 
+#include "../ui/LocalI18n.h"
+
 namespace connectionsui {
 
 namespace {
@@ -483,7 +485,7 @@ void buildImport(toybox::Screen& screen, const ImportModel& model) {
   } else if (model.done) {
     std::snprintf(caption, sizeof(caption), "PUZZLES ON THE CARD");
   } else if (model.reachedDate > 0) {
-    std::snprintf(caption, sizeof(caption), "REACHED %u", model.reachedDate / 10000);
+    std::snprintf(caption, sizeof(caption), toybox::localize("REACHED %u"), model.reachedDate / 10000);
   } else if (model.wifiDone) {
     // The fetch blocks, so this screen will sit perfectly still for about half a
     // minute. Saying so costs one line and turns "is it broken" into "it is
