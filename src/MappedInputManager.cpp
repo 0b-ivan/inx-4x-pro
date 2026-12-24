@@ -218,7 +218,9 @@ bool MappedInputManager::mapButton(const Button button, bool (HalGPIO::*fn)(uint
 }
 
 namespace {
-constexpr unsigned long TOUCH_DOWN_SELECT_DELAY_MS = 90;
+// Länger als ein normaler Tipp: Die Markierung beim Auflegen kostet einen eigenen
+// E-Ink-Refresh, auf den der eigentliche Bildschirmwechsel sonst warten muss.
+constexpr unsigned long TOUCH_DOWN_SELECT_DELAY_MS = 200;
 constexpr unsigned long TOUCH_HELD_OVERRIDE_WINDOW_MS = 250;
 }  // namespace
 
