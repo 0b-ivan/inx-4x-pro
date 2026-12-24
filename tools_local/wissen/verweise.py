@@ -334,7 +334,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("ordner", type=Path)
     ap.add_argument("--verfahren", choices=("modell", "woerter"), default="modell")
-    ap.add_argument("--mindestwert", type=float, help="Untergrenze, Standard: 0.91 (modell), 0.15 (woerter)")
+    ap.add_argument("--mindestwert", type=float, help="Untergrenze, Standard: 0.925 (modell), 0.15 (woerter)")
     ap.add_argument("--je-paar", type=int, default=25, help="Verweise je Buchpaar")
     ap.add_argument("--anzahl", type=int, default=20)
     ap.add_argument("--seed", type=int, default=1)
@@ -361,7 +361,7 @@ def main(argv=None):
 
     mindestwert = args.mindestwert
     if mindestwert is None:
-        mindestwert = 0.91 if args.verfahren == "modell" else 0.15
+        mindestwert = 0.925 if args.verfahren == "modell" else 0.15
     rechnen = verweise_modell if args.verfahren == "modell" else verweise_woerter
     alle = list(beste_je_paar(passagen, paare(rechnen(passagen, mindestwert)), args.je_paar))
     auswahl = random.Random(args.seed).sample(alle, min(args.anzahl, len(alle)))

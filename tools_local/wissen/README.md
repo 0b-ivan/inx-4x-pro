@@ -24,6 +24,6 @@ Die Seite zeigt 20 zufällige Verweise zum Bewerten und die Begriffe, die in
 mehreren Büchern vorkommen. Ziel sind mindestens 14 nützliche Verweise.
 
 Je Buchpaar bleiben die besten 25 Verweise (`--je-paar`). `--mindestwert` ist
-nur die Untergrenze (Standard 0.91).
+nur die Untergrenze (Standard 0.925).
 
 Test: `python3 test_verweise.py`
