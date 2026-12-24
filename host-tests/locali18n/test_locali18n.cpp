@@ -45,7 +45,7 @@ int main() {
   expect("BEST 7", "BESTE 7");
   expect("MEDALS 3 - 2", "MEDAILLEN 3 - 2");
   expect("2 / 5      1 OF 3 DONE", "2 / 5      1 VON 3 FERTIG");
-  expect("12 CLUES   HARDEST CELL PAIR   3 EASY SOLVED", "12 VORGABEN   SCHWERSTE FELDPAAR   3 LEICHT GELÖST");
+  expect("12 CLUES   HARDEST CELL PAIR   3 EASY SOLVED", "12 VORGABEN   FELDPAAR   3 GELÖST");
 
   expect("STUDY", "ARBEITSZIMMER");
   expect("CHECK", "PRÜFEN");

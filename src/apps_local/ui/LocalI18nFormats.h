@@ -114,7 +114,7 @@ inline constexpr const char* kLocalGermanFormats[] = {
     "%d HINWEISE, DAHER KEINE ZEIT",
     "DEINE BESTE %s-ZEIT",
     "DEINE BESTZEIT IST %s",
-    "%d VORGABEN   SCHWERSTE %s   %d %s GEL\xC3""\x96""ST",
+    "%d VORGABEN   %s   %d GEL\xC3""\x96""ST%.0s",
     "%d S   %d N   %d U",
     "%d WEISS",
     "%d SCHWARZ",

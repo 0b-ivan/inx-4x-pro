@@ -572,8 +572,8 @@ fui::Rect buildRoundOver(toybox::Screen& screen, const RoundModel& model) {
     const fui::Rect theirs = screen.takeTop(30, toybox::kGutter / 2);
     auto row = [&](const fui::Rect& where, const char* who, const int cards, const int bonus, const int banked) {
       char text[64];
-      std::snprintf(text, sizeof(text), toybox::localize("%s  CARDS %d  BONUS %d  BANKED %d"), who, cards, bonus,
-                    banked);
+      std::snprintf(text, sizeof(text), toybox::localize("%s  CARDS %d  BONUS %d  BANKED %d"), toybox::localize(who),
+                    cards, bonus, banked);
       target.text(where, text, styled(toybox::kSmallFont, fui::TextAlign::Left));
     };
     row(yours, "YOU ", model.yourCards, model.yourBonus, model.yourBanked);
