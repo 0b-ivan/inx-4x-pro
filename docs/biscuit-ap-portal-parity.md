@@ -72,7 +72,7 @@ dokumentierte Differenzliste und Funktions-E2E-Tests sind weiterhin erforderlich
 
 ## Nightly-Freigabe und Hardware-Regression
 
-Die CI führt den Firmware-Build inklusive Stackbudget, Host-Tests, echten SDL-Activity-Smokes und pixelgenauen Referenzbildvergleich aus. Ein mit \`release(nightly):\` beginnender Commit löst nach **allen drei erfolgreich abgeschlossenen CI-Jobs** den bereits bestehenden geschützten GitHub-Prerelease-Job aus. Das Release ist ausschließlich ein **OTA-Testimage**, kein Stable-Release.
+Die CI führt den Firmware-Build inklusive Stackbudget, Host-Tests, echten SDL-Activity-Smokes und pixelgenauen Referenzbildvergleich aus. Sind **alle Jobs grün**, veröffentlicht sie für einen Pull Request, der die Firmware ändert, ein Nightly-Prerelease (`v<Version>-nightly.<Lauf>.pr<Nummer>`). Am Gerät erscheint es unter Update im Kanal „Nightly / Pre-release“. Es ist ausschließlich ein **OTA-Testimage**, kein Stable-Release. Die fünf neuesten Nightlies bleiben, ältere löscht die CI samt Tag.
 
 Die auf echter Hardware noch nachzuweisenden Szenarien umfassen: Start und Stop des lokalen AP, Scanliste und Touch-Footer, SoftAP-Client-Verbindung sowie DHCP/IP, Captive-DNS auf Port 53, HTTP GET/POST inklusive negativer Formularfälle, AP/Portal-Wechsel ohne Resource-Leak, Bulletin Board mit zwei Clients, Dead Drop über SD-I/O und Wardriving CSV mit mehrfachen Scans. Dazu gehören jeweils Timeout, Speicherfehler, mehrfache Navigation und Reboot-Rückkehr.
 
