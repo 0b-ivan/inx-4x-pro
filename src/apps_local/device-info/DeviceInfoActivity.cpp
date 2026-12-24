@@ -5,6 +5,7 @@
 #include <HalStorage.h>
 #include <WiFi.h>
 #ifndef SIMULATOR
+#include <BootTrace.h>
 #include <esp_system.h>
 #include <esp_timer.h>
 #include <Esp.h>
@@ -70,10 +71,18 @@ void DeviceInfoActivity::render(RenderLock&&) {
   const int contentBottom = pageHeight - metrics.buttonHintsHeight - metrics.verticalSpacing;
   const int visibleLines = (contentBottom - contentTop) / lineH;
 
-  char lines[LINE_COUNT][80];
+  char lines[MAX_LINES][80];
   int n = 0;
 
   snprintf(lines[n++], 80, "Firmware:  %s", CROSSPOINT_VERSION);
+#ifndef SIMULATOR
+  // Die letzten Starts, neuester zuerst.
+  for (int age = 0; age < boottrace::RECORDS; age++) {
+    for (int line = 0; line < boottrace::LINES_PER_RECORD; line++) {
+      if (boottrace::format(age, line, lines[n], 80)) n++;
+    }
+  }
+#endif
 #ifdef SIMULATOR
   // Explicitly virtual values: never pretend that host telemetry is ESP32 telemetry.
   snprintf(lines[n++], 80, "Chip:      simulated X4 Pro");
@@ -113,12 +122,12 @@ void DeviceInfoActivity::render(RenderLock&&) {
   snprintf(lines[n++], 80, "Screen:    800x480 e-ink");
   snprintf(lines[n++], 80, "Display:   SSD1677");
 
-  int maxScroll = LINE_COUNT - visibleLines;
+  int maxScroll = n - visibleLines;
   if (maxScroll < 0) maxScroll = 0;
   if (scrollOffset > maxScroll) scrollOffset = maxScroll;
 
   int y = contentTop;
-  for (int i = scrollOffset; i < LINE_COUNT && i < scrollOffset + visibleLines; i++) {
+  for (int i = scrollOffset; i < n && i < scrollOffset + visibleLines; i++) {
     renderer.drawText(UI_10_FONT_ID, x, y, lines[i]);
     y += lineH;
   }

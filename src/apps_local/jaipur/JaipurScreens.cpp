@@ -3,6 +3,7 @@
 #include <cstdio>
 
 #include "../link/LinkScreens.h"
+#include "../ui/LocalI18n.h"
 #include "JaipurArt.h"
 #include "JaipurCore.h"
 #include "JaipurGoods.h"
@@ -69,6 +70,8 @@ fui::TextStyle styled(const fui::FontId font, const fui::TextAlign align) {
 // left to run into the page dots.
 int16_t paragraph(toybox::Screen& screen, const fui::Rect& box, const char* text, const fui::TextStyle& style,
                   const bool draw = true) {
+  // Vor dem Umbrechen nachschlagen: zeilenweise findet die Tabelle nichts.
+  text = toybox::localize(text);
   const int16_t lineHeight = screen.target().lineHeight(style.font);
   char line[96] = {};
   int fill = 0;
@@ -356,7 +359,7 @@ fui::Rect buildRoundOver(toybox::Screen& screen, const RoundModel& model) {
     // Named, because "WAITING" alone reads as the app being busy rather than as
     // a person being asked for something.
     if (model.theirShortName != nullptr && model.theirShortName[0] != '\0') {
-      std::snprintf(waiting, sizeof(waiting), "%s DEALS", model.theirShortName);
+      std::snprintf(waiting, sizeof(waiting), toybox::localize("%s DEALS"), model.theirShortName);
     } else {
       std::snprintf(waiting, sizeof(waiting), "THEY DEAL");
     }

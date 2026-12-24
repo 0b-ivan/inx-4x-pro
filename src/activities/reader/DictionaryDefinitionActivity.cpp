@@ -22,6 +22,10 @@ constexpr size_t MAX_LINE_BYTES = 191;
 
 // Body text left/right inset, matching the reader's default feel.
 constexpr int SIDE_PADDING = 20;
+constexpr int SHEET_PADDING = 8;
+constexpr int SHEET_RULE = 3;
+constexpr int HEADER_HEIGHT = 48;
+constexpr int TAB_HEIGHT = 44;
 
 // Styled-path ceiling: the laid-out Pages keep the whole definition resident
 // (TextBlock arenas ≈ text + ~7 bytes/word plus per-line objects), roughly
@@ -34,6 +38,17 @@ constexpr size_t MAX_STYLED_HTML_BYTES = 16 * 1024;
 
 void DictionaryDefinitionActivity::onEnter() {
   Activity::onEnter();
+  layout();
+  requestUpdate();
+}
+
+int DictionaryDefinitionActivity::headerHeight() const { return HEADER_HEIGHT + (hasTabs() ? TAB_HEIGHT : 0); }
+
+void DictionaryDefinitionActivity::layout() {
+  pages.clear();
+  lines.clear();
+  currentPage = 0;
+  totalPages = 1;
   // Normalize StarDict multi-type separators so the wrap loop and the
   // C-string font APIs below both see the whole definition.
   std::replace(definition.begin(), definition.end(), '\0', '\n');
@@ -41,20 +56,46 @@ void DictionaryDefinitionActivity::onEnter() {
     definition = htmlToPlainText(definition);
     wrapText();
   }
+}
+
+void DictionaryDefinitionActivity::showTab(const int index) {
+  if (index == tabs.active || !tabs.load) return;
+  {
+    // Das erste Nachschlagen in einem Wörterbuch baut erst den Index.
+    RenderLock lock(*this);
+    GUI.drawPopup(renderer, tr(STR_DICT_LOOKING_UP));
+  }
+  Content content;
+  const bool found = tabs.load(tabs.context, index, content);
+  {
+    RenderLock lock(*this);
+    tabs.active = index;
+    headword = std::move(content.headword);
+    definition = std::move(content.definition);
+    htmlDefinition = found && content.html;
+    layout();
+  }
   requestUpdate();
 }
 
+void DictionaryDefinitionActivity::drawTabs(const int top) const {
+  const int width = renderer.getScreenWidth() - 2 * SIDE_PADDING;
+  const int count = static_cast<int>(tabs.labels.size());
+  const int lineHeight = renderer.getLineHeight(UI_10_FONT_ID);
+  for (int i = 0; i < count; i++) {
+    const int x = SIDE_PADDING + i * width / count;
+    const int w = SIDE_PADDING + (i + 1) * width / count - x;
+    const bool active = i == tabs.active;
+    if (active) renderer.fillRect(x, top, w, TAB_HEIGHT - 8, true);
+    const char* label = tabs.labels[i].c_str();
+    const int textWidth = renderer.getTextWidth(UI_10_FONT_ID, label);
+    renderer.drawText(UI_10_FONT_ID, x + (w - textWidth) / 2, top + (TAB_HEIGHT - 8 - lineHeight) / 2, label, !active);
+  }
+  renderer.fillRect(SIDE_PADDING, top + TAB_HEIGHT - 8, width, 1, true);
+}
+
 DictionaryDefinitionActivity::BodyArea DictionaryDefinitionActivity::bodyArea() const {
-  const auto& metrics = UITheme::getInstance().getMetrics();
-  const auto orientation = renderer.getOrientation();
-  const bool isLandscape = orientation == GfxRenderer::Orientation::LandscapeClockwise ||
-                           orientation == GfxRenderer::Orientation::LandscapeCounterClockwise;
-  const bool isInverted = orientation == GfxRenderer::Orientation::PortraitInverted;
-  const int hintGutterWidth = isLandscape ? metrics.sideButtonHintsWidth : 0;
-  const int topArea = (isInverted ? metrics.buttonHintsHeight : 0) + metrics.topPadding + metrics.headerHeight;
-  const int bottomArea = metrics.buttonHintsHeight + metrics.verticalSpacing;
-  return {renderer.getScreenWidth() - hintGutterWidth - 2 * SIDE_PADDING,
-          renderer.getScreenHeight() - topArea - bottomArea};
+  return {renderer.getScreenWidth() - 2 * SIDE_PADDING, sheet.height - headerHeight() - 2 * SHEET_PADDING};
 }
 
 // Styled path: lay the HTML definition out through the EPUB chapter parser
@@ -190,42 +231,50 @@ void DictionaryDefinitionActivity::wrapText() {
   currentPage = 0;
 }
 
+void DictionaryDefinitionActivity::turnPage(const int delta) {
+  const int target = currentPage + delta;
+  if (target < 0 || target >= totalPages) return;
+  currentPage = target;
+  requestUpdate();
+}
+
 void DictionaryDefinitionActivity::loop() {
   if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
     finish();
     return;
   }
 
-  // Same tap zones as the reader page turns: left third = previous page,
-  // the rest = next. Back is the usual left-edge swipe.
-  int tx = 0;
-  int ty = 0;
-  if (mappedInput.wasScreenTapped(tx, ty)) {
-    if (tx < renderer.getScreenWidth() / 3) {
-      if (currentPage > 0) {
-        currentPage--;
-        requestUpdate();
-      }
-    } else if (currentPage + 1 < totalPages) {
-      currentPage++;
-      requestUpdate();
-    }
+  const auto swipe = mappedInput.wasSwipe();
+  if (swipe == MappedInputManager::SwipeDir::Left || swipe == MappedInputManager::SwipeDir::Up) {
+    turnPage(1);
+    return;
+  }
+  if (swipe == MappedInputManager::SwipeDir::Right || swipe == MappedInputManager::SwipeDir::Down) {
+    turnPage(-1);
     return;
   }
 
-  buttonNavigator.onNext([this] {
-    if (currentPage + 1 < totalPages) {
-      currentPage++;
-      requestUpdate();
+  // A tap on the page closes the sheet; inside it the left third pages back.
+  int tx = 0;
+  int ty = 0;
+  if (mappedInput.wasScreenTapped(tx, ty)) {
+    if (ty < sheet.top || ty >= sheet.top + sheet.height) {
+      finish();
+      return;
     }
-  });
+    const int tabTop = sheet.top + SHEET_PADDING + HEADER_HEIGHT;
+    if (hasTabs() && ty >= tabTop - 8 && ty < tabTop + TAB_HEIGHT) {
+      const int count = static_cast<int>(tabs.labels.size());
+      const int width = renderer.getScreenWidth() - 2 * SIDE_PADDING;
+      showTab(std::clamp((tx - SIDE_PADDING) * count / width, 0, count - 1));
+      return;
+    }
+    turnPage(tx < renderer.getScreenWidth() / 3 ? -1 : 1);
+    return;
+  }
 
-  buttonNavigator.onPrevious([this] {
-    if (currentPage > 0) {
-      currentPage--;
-      requestUpdate();
-    }
-  });
+  buttonNavigator.onNext([this] { turnPage(1); });
+  buttonNavigator.onPrevious([this] { turnPage(-1); });
 }
 
 // Draws the current page: a styled Page when the HTML layout succeeded,
@@ -252,40 +301,35 @@ void DictionaryDefinitionActivity::drawBody(const int fontId, const int x, const
 
 void DictionaryDefinitionActivity::render(RenderLock&&) {
   renderer.clearScreen();
+  background(backgroundContext);
 
-  const auto& metrics = UITheme::getInstance().getMetrics();
-  const auto orientation = renderer.getOrientation();
-  const bool isLandscapeCw = orientation == GfxRenderer::Orientation::LandscapeClockwise;
-  const bool isLandscapeCcw = orientation == GfxRenderer::Orientation::LandscapeCounterClockwise;
-  const bool isInverted = orientation == GfxRenderer::Orientation::PortraitInverted;
-  const int hintGutterWidth = (isLandscapeCw || isLandscapeCcw) ? metrics.sideButtonHintsWidth : 0;
-  const int contentX = isLandscapeCw ? hintGutterWidth : 0;
-  const int contentWidth = renderer.getScreenWidth() - hintGutterWidth;
-  const int contentY = isInverted ? metrics.buttonHintsHeight : 0;
+  const int width = renderer.getScreenWidth();
+  renderer.fillRect(0, sheet.top, width, sheet.height, false);
+  // The rule on the edge that faces the page.
+  renderer.fillRect(0, sheet.top == 0 ? sheet.height - SHEET_RULE : sheet.top, width, SHEET_RULE, true);
 
   // Header: matched headword left, page counter right.
-  const int headerY = contentY + metrics.topPadding + 10;
-  renderer.drawText(UI_12_FONT_ID, contentX + SIDE_PADDING, headerY, headword.c_str(), true, EpdFontFamily::BOLD);
+  const int headerY = sheet.top + SHEET_PADDING + 8;
+  renderer.drawText(UI_12_FONT_ID, SIDE_PADDING, headerY, headword.c_str(), true, EpdFontFamily::BOLD);
   if (totalPages > 1) {
     char counter[16];
     snprintf(counter, sizeof(counter), "%d/%d", currentPage + 1, totalPages);
     const int counterWidth = renderer.getTextWidth(UI_10_FONT_ID, counter);
-    renderer.drawText(UI_10_FONT_ID, contentX + contentWidth - SIDE_PADDING - counterWidth, headerY, counter);
+    renderer.drawText(UI_10_FONT_ID, width - SIDE_PADDING - counterWidth, headerY, counter);
   }
+
+  if (hasTabs()) drawTabs(sheet.top + SHEET_PADDING + HEADER_HEIGHT);
 
   // Body: two-pass draw inside a prewarm scope (same pattern as the reader's
   // renderContents) so SD-card font glyphs load from SD in one batch instead
   // of one on-demand overflow read per character on every page turn.
   const int fontId = SETTINGS.getReaderFontId();
-  const int bodyStartY = contentY + metrics.topPadding + metrics.headerHeight;
+  const int bodyStartY = sheet.top + SHEET_PADDING + headerHeight();
   auto* fcm = renderer.getFontCacheManager();
   auto scope = fcm->createPrewarmScope();
-  drawBody(fontId, contentX + SIDE_PADDING, bodyStartY);  // scan pass: records codepoints only
+  drawBody(fontId, SIDE_PADDING, bodyStartY);  // scan pass: records codepoints only
   scope.endScanAndPrewarm();
-  drawBody(fontId, contentX + SIDE_PADDING, bodyStartY);
+  drawBody(fontId, SIDE_PADDING, bodyStartY);
 
-  const auto labels =
-      mappedInput.mapLabels(tr(STR_BACK), "", (currentPage > 0 ? "<" : ""), (currentPage + 1 < totalPages ? ">" : ""));
-  GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
   renderer.displayBuffer();
 }

@@ -47,6 +47,7 @@ constexpr const char* kBackLabel = "BACK";
 
 constexpr int kPillHeight = 34;
 constexpr int kPillPadding = 18;
+constexpr int kCellPadding = 6;
 // The battery indicator owns the right-hand end of the header and the card
 // count owns the left, so the label sits between them. Both of those are drawn
 // by the theme, not by this app, which is why the collision only showed up on
@@ -1196,18 +1197,21 @@ void StudyActivity::drawCard(const Rect& body) {
     const study::Memory memory = card_.memory();
     if (memory.learned) {
       char interval[16];
-      study::formatDelay(0, fsrs_.intervalDays(memory), interval, sizeof(interval));
+      study::formatDelay(0, fsrs_.intervalDays(memory), interval, sizeof(interval), toybox::isGermanLanguage());
       std::snprintf(record, sizeof(record), toybox::localize("SEEN %u   LAPSED %u   NOW %s"), card_.reps, card_.lapses,
                     interval);
     } else {
       std::snprintf(record, sizeof(record), "%s", toybox::localize("NEW CARD"));
     }
-    const int recordWidth = renderer.getTextWidth(smallFontId, record);
-    const int recordY = body.y + body.height - renderer.getTextHeight(smallFontId) - toybox::kMargin;
+    int recordFont = smallFontId;
+    if (renderer.getTextWidth(recordFont, record) > maxWidth) recordFont = toybox::kReadingSmallFontId;
+    if (renderer.getTextWidth(recordFont, record) > maxWidth) recordFont = toybox::kTileFontId;
+    const int recordWidth = renderer.getTextWidth(recordFont, record);
+    const int recordY = body.y + body.height - renderer.getTextHeight(recordFont) - toybox::kMargin;
     // Only if it clears the sentence: a short card must not have its record
     // land on top of its own translation.
     if (recordY > y + 12) {
-      renderer.drawText(smallFontId, (renderer.getScreenWidth() - recordWidth) / 2, recordY, record, true);
+      renderer.drawText(recordFont, (renderer.getScreenWidth() - recordWidth) / 2, recordY, record, true);
     }
   }
 }
@@ -1244,6 +1248,17 @@ void StudyActivity::drawImage(const Rect& body) {
   }
 }
 
+namespace {
+// Größter Schnitt, in dem das Wort in seine Zelle passt; deutsche Beschriftungen
+// sind für die UI-Schrift teils zu breit.
+int fittingFont(const GfxRenderer& renderer, const char* text, int maxWidth) {
+  for (const int font : {toybox::kUiFontId, toybox::kButtonFontId}) {
+    if (renderer.getTextWidth(font, text) <= maxWidth) return font;
+  }
+  return toybox::kTileFontId;
+}
+}  // namespace
+
 void StudyActivity::drawFooter(const Rect& footer) {
   const int width = footer.width;
   renderer.fillRect(0, footer.y, width, toybox::kRule, true);
@@ -1265,8 +1280,10 @@ void StudyActivity::drawFooter(const Rect& footer) {
       // rather than near it.
       const int split = width / kUndoSlots;
       renderer.fillRect(split, inner, toybox::kHairline, innerHeight, true);
-      const int undoWidth = renderer.getTextWidth(toybox::kUiFontId, "UNDO");
-      toybox::drawCapsCentered(renderer, toybox::kUiFontId, (split - undoWidth) / 2, inner, innerHeight, "UNDO", true);
+      const char* undo = toybox::localize("UNDO");
+      const int undoFont = fittingFont(renderer, undo, split - 2 * kCellPadding);
+      const int undoWidth = renderer.getTextWidth(undoFont, undo);
+      toybox::drawCapsCentered(renderer, undoFont, (split - undoWidth) / 2, inner, innerHeight, undo, true);
       const int showWidth = renderer.getTextWidth(toybox::kUiFontId, toybox::localize("SHOW ANSWER"));
       toybox::drawCapsCentered(renderer, toybox::kUiFontId, split + (width - split - showWidth) / 2, inner, innerHeight,
                                toybox::localize("SHOW ANSWER"), true);
@@ -1280,18 +1297,31 @@ void StudyActivity::drawFooter(const Rect& footer) {
 
   static constexpr const char* kLabels[4] = {"AGAIN", "HARD", "GOOD", "EASY"};
   const int slot = width / 4;
+  // Alle vier im selben Schnitt, bestimmt vom breitesten Wort.
+  int ratingFont = toybox::kUiFontId;
+  int widest = 0;
+  for (const char* label : kLabels) {
+    const char* rating = toybox::localize(label);
+    const int width = renderer.getTextWidth(toybox::kUiFontId, rating);
+    if (width > widest) {
+      widest = width;
+      ratingFont = fittingFont(renderer, rating, slot - 2 * kCellPadding);
+    }
+  }
   for (int i = 0; i < 4; ++i) {
     const int x = i * slot;
     if (i > 0) renderer.fillRect(x, inner, toybox::kHairline, innerHeight, true);
 
     char delay[16];
-    study::formatDelay(preview_[i].delayMinutes, preview_[i].intervalDays, delay, sizeof(delay));
+    study::formatDelay(preview_[i].delayMinutes, preview_[i].intervalDays, delay, sizeof(delay),
+                       toybox::isGermanLanguage());
     const int delayWidth = renderer.getTextWidth(smallFontId, delay);
     renderer.drawText(smallFontId, x + (slot - delayWidth) / 2, inner + 14, delay, true);
 
-    const int labelWidth = renderer.getTextWidth(toybox::kUiFontId, kLabels[i]);
-    toybox::drawCapsCentered(renderer, toybox::kUiFontId, x + (slot - labelWidth) / 2, inner + 48, innerHeight - 56,
-                             kLabels[i], true);
+    const char* rating = toybox::localize(kLabels[i]);
+    const int labelWidth = renderer.getTextWidth(ratingFont, rating);
+    toybox::drawCapsCentered(renderer, ratingFont, x + (slot - labelWidth) / 2, inner + 48, innerHeight - 56, rating,
+                             true);
   }
 }
 
@@ -1649,8 +1679,8 @@ void StudyActivity::render(RenderLock&&) {
   GUI.drawHeader(renderer, headerBand, "");
 
   if (title[0] != '\0') {
-    toybox::drawCapsCentered(renderer, toybox::kUiFontId, toybox::kMargin, headerBand.y, headerBand.height, title,
-                             true);
+    toybox::drawCapsCentered(renderer, toybox::kUiFontId, toybox::kMargin, headerBand.y, headerBand.height,
+                             toybox::localize(title), true);
   }
 
   // One control, one place. It says PHOTO on the answer and BACK on the
@@ -1662,7 +1692,7 @@ void StudyActivity::render(RenderLock&&) {
   // docs/design-language.md.
   const bool offeringPhoto = view_ == View::Card && face_ == Face::Answer && cardHasImage();
   if (offeringPhoto || view_ == View::Image) {
-    const char* label = (view_ == View::Image) ? kBackLabel : kPhotoLabel;
+    const char* label = toybox::localize((view_ == View::Image) ? kBackLabel : kPhotoLabel);
     const int labelWidth = renderer.getTextWidth(toybox::kUiFontId, label);
     const int pillWidth = labelWidth + 2 * kPillPadding;
     const int pillX = (width - pillWidth) / 2;

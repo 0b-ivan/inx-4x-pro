@@ -21,5 +21,6 @@ class DeviceInfoActivity final : public Activity {
  private:
   ButtonNavigator buttonNavigator;
   int scrollOffset = 0;
-  static constexpr int LINE_COUNT = 9;
+  // 9 Gerätezeilen und je zwei für die letzten vier Starts.
+  static constexpr int MAX_LINES = 17;
 };

@@ -2,6 +2,8 @@
 
 #include <cstdio>
 
+#include "../ui/LocalI18n.h"
+
 namespace sudokuui {
 
 namespace {
@@ -673,7 +675,7 @@ void buildResult(toybox::Screen& screen, const ResultModel& model) {
 
   char under[48];
   if (model.hintsUsed > 0) {
-    std::snprintf(under, sizeof(under), "%d HINT%s, SO NO TIME RECORDED", model.hintsUsed,
+    std::snprintf(under, sizeof(under), toybox::localize("%d HINT%s, SO NO TIME RECORDED"), model.hintsUsed,
                   model.hintsUsed == 1 ? "" : "S");
   } else if (model.newBest) {
     std::snprintf(under, sizeof(under), "YOUR BEST %s YET", sk::levelName(model.level));

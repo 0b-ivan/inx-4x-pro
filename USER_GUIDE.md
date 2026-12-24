@@ -313,6 +313,7 @@ The Settings screen allows you to configure the device's behavior. There are a f
 - **Language**: Set the UI language. CrossPlay supports 24 languages: English, Spanish, French, German, Czech, Brazilian Portuguese, Russian, Swedish, Romanian, Catalan, Ukrainian, Belarusian, Italian, Polish, Finnish, Danish, Dutch, Turkish, Kazakh, Hungarian, Lithuanian, Slovenian, Valencian, and Hebrew.
 
 - **Manage Fonts**: Browse, download, and manage custom font families installed from the SD card. See [Custom Fonts (SD Card)](#38-custom-fonts-sd-card) for more information.
+- **Wörterbücher laden**: Wörterbücher per WLAN auf die SD-Karte laden, aktualisieren und löschen (siehe [docs/dictionary.md](docs/dictionary.md)).
 
 #### 3.6.5 Get Books (OPDS Catalogs)
 
@@ -656,6 +657,7 @@ If the device goes to sleep or you close the book while viewing a footnote, the 
 * **Return to Home:** Press the **Back** button to close the book and return to the **[Home](#31-home-screen)** screen.
 * **Return to Browse Files:** Press and hold the **Back** button to close the book and return to the **[Browse Files](#33-browse-files-screen)** screen.
 * **Reader Menu:** Press **Confirm** to open the **[Reader Menu](#5-reader-menu)**, which includes chapter navigation, reading options, and more.
+* **Langer Druck auf ein Wort (Touch):** schlägt das Wort im gewählten Wörterbuch nach und zeigt die Erklärung als Fenster über der Seite (siehe [docs/dictionary.md](docs/dictionary.md)).
 * **Long-press Confirm (configurable):** Holding **Confirm** runs the function chosen by the **Long-press Menu** setting in **[Controls Settings](#363-controls)** — "Bookmark" (default) drops a bookmark, "KOSync" launches KOReader Sync, "Dictionary" starts a word lookup, "Disabled" does nothing. A short press always opens the Reader Menu.
 
 ### Supported Languages

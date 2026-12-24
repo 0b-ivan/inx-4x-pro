@@ -2,6 +2,7 @@
 
 #include <cstdio>
 
+#include "../ui/LocalI18n.h"
 #include "SolitaireSuits.h"
 
 namespace solitaireui {
@@ -687,7 +688,8 @@ void buildMenu(toybox::Screen& screen, const MenuModel& model) {
   // pointing rather than naming a verb. It changes in place and bites on the
   // next deal, which is what makes it safe to sit beside PICK IT BACK UP.
   char mode[40];
-  std::snprintf(mode, sizeof(mode), "TURNING %s", model.drawThree ? "THREE" : "ONE");
+  std::snprintf(mode, sizeof(mode), toybox::localize("TURNING %s"),
+                toybox::localize(model.drawThree ? "THREE" : "ONE"));
   fui::ButtonProps draw;
   draw.label = mode;
   draw.action = ActionButton;
