@@ -151,8 +151,14 @@ void LyraTheme::drawHeader(const GfxRenderer& renderer, Rect rect, const char* t
     fontId = UI_12_FONT_ID;
   }
   const auto shown = renderer.truncatedText(fontId, title, maxWidth, EpdFontFamily::BOLD);
-  renderer.drawText(fontId, titleX, titleBandTop + (titleBandHeight - renderer.getLineHeight(fontId)) / 2,
-                    shown.c_str(), true, EpdFontFamily::BOLD);
+  const int titleY = titleBandTop + (titleBandHeight - renderer.getLineHeight(fontId)) / 2;
+  renderer.drawText(fontId, titleX, titleY, shown.c_str(), true, EpdFontFamily::BOLD);
+  if (GfxRenderer::isSketchStyle()) {
+    // Unterstreichung mit leicht ansteigendem Federstrich.
+    const int lineY = std::min(titleY + renderer.getLineHeight(fontId), rect.y + rect.height - 3);
+    const int endX = titleX + renderer.getTextWidth(fontId, shown.c_str(), EpdFontFamily::BOLD) + 14;
+    renderer.drawLine(titleX - 6, lineY + 1, std::min(endX, rect.x + rect.width - 1), lineY - 2, 2, true);
+  }
 }
 
 void LyraTheme::fillBatteryIcon(const GfxRenderer& renderer, Rect rect, uint16_t percentage) const {
@@ -569,7 +575,11 @@ void LyraTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, const std:
     int tileX = LyraMetrics::values.contentSidePadding;
     int textWidth = tileWidth - 2 * hPaddingInSelection - LyraMetrics::values.verticalSpacing - coverWidth;
 
-    if (bookSelected) {
+    if (bookSelected && GfxRenderer::isSketchStyle()) {
+      // Skizze: gezeichneter Rahmen statt Grauraster.
+      renderer.drawRect(tileX, tileY, tileWidth, LyraMetrics::values.homeCoverHeight + 2 * hPaddingInSelection, 2,
+                        true);
+    } else if (bookSelected) {
       // Draw selection box
       renderer.fillRoundedRect(tileX, tileY, tileWidth, hPaddingInSelection, cornerRadius, true, true, false, false,
                                Color::LightGray);

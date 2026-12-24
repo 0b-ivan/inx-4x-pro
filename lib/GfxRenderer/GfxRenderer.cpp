@@ -181,6 +181,17 @@ void GfxRenderer::insertFont(const int fontId, EpdFontFamily font) {
 }
 
 int GfxRenderer::resolveTextFontId(const int fontId, const char* text, const EpdFontFamily::Style style) const {
+  if (sketchStyle && sketchTitleFontId != 0 && fontId == sketchTitleBaseId && text != nullptr) {
+    const auto sketchIt = fontMap.find(sketchTitleFontId);
+    if (sketchIt != fontMap.end()) {
+      const char* cursor = text;
+      uint32_t cp;
+      while ((cp = utf8NextCodepoint(reinterpret_cast<const uint8_t**>(&cursor)))) {
+        if (!sketchIt->second.hasCodepoint(cp, style)) return fontId;
+      }
+      return sketchTitleFontId;
+    }
+  }
   if (fallbackFontMap_.empty() || text == nullptr || *text == '\0') {
     return fontId;
   }
@@ -824,7 +835,75 @@ void GfxRenderer::drawLine(int x1, int y1, int x2, int y2, const int lineWidth, 
   }
 }
 
+namespace {
+// Kleinste Fläche, die skizziert wird; darunter (Punkte, Symbole) bleibt alles exakt.
+constexpr int SKETCH_MIN_WIDTH = 28;
+constexpr int SKETCH_MIN_HEIGHT = 20;
+// Ab dieser Größe gilt ein Rahmen als Karte und bekommt eine Schraffurkante.
+constexpr int SKETCH_CARD_WIDTH = 160;
+constexpr int SKETCH_CARD_HEIGHT = 44;
+constexpr int SKETCH_SHADOW = 5;
+constexpr int SKETCH_HATCH_GAP = 5;
+constexpr int SKETCH_CELL_MAX = 120;
+
+bool sketchable(const int width, const int height) { return width >= SKETCH_MIN_WIDTH && height >= SKETCH_MIN_HEIGHT; }
+
+// Überstand einer Ecke, 2 bis 5 px. Hängt nur von den Koordinaten ab, damit ein Neuzeichnen gleich aussieht.
+int sketchJitter(const int a, const int b) {
+  const uint32_t h = static_cast<uint32_t>(a) * 2654435761u ^ static_cast<uint32_t>(b) * 40503u;
+  return 2 + static_cast<int>((h >> 13) & 3u);
+}
+}  // namespace
+
+// Gerade Kante (waagrecht oder senkrecht), an beiden Enden verlängert und auf den Schirm beschnitten.
+void GfxRenderer::sketchEdge(int x1, int y1, int x2, int y2, const bool state) const {
+  const int maxX = getScreenWidth() - 1;
+  const int maxY = getScreenHeight() - 1;
+  const bool horizontal = y1 == y2;
+  if (horizontal) {
+    if (y1 < 0 || y1 > maxY) return;
+    x1 -= sketchJitter(x1, y1);
+    x2 += sketchJitter(x2, y1);
+  } else {
+    if (x1 < 0 || x1 > maxX) return;
+    y1 -= sketchJitter(x1, y1);
+    y2 += sketchJitter(x1, y2);
+  }
+  drawLine(std::clamp(x1, 0, maxX), std::clamp(y1, 0, maxY), std::clamp(x2, 0, maxX), std::clamp(y2, 0, maxY), state);
+}
+
+void GfxRenderer::sketchFrame(const int x, const int y, const int width, const int height, const int lineWidth,
+                              const bool state) const {
+  const int right = x + width - 1;
+  const int bottom = y + height - 1;
+  for (int i = 0; i < std::max(lineWidth, 2); i++) {
+    sketchEdge(x, y + i, right, y + i, state);
+    sketchEdge(x, bottom - i, right, bottom - i, state);
+    sketchEdge(x + i, y, x + i, bottom, state);
+    sketchEdge(right - i, y, right - i, bottom, state);
+  }
+  if (width >= SKETCH_CARD_WIDTH && height >= SKETCH_CARD_HEIGHT) {
+    sketchHatch(right + 2, y + SKETCH_SHADOW, SKETCH_SHADOW, height - 1, state);
+    sketchHatch(x + SKETCH_SHADOW, bottom + 2, width - SKETCH_SHADOW, SKETCH_SHADOW, state);
+  }
+}
+
+// Schräge Schraffur (45 Grad) innerhalb des Rechtecks.
+void GfxRenderer::sketchHatch(const int x, const int y, const int width, const int height, const bool state) const {
+  const int x0 = std::max(x, 0);
+  const int x1 = std::min(x + width, getScreenWidth());
+  const int y1 = std::min(y + height, getScreenHeight());
+  for (int py = std::max(y, 0); py < y1; py++) {
+    int px = x0 + (SKETCH_HATCH_GAP - (x0 + py) % SKETCH_HATCH_GAP) % SKETCH_HATCH_GAP;
+    for (; px < x1; px += SKETCH_HATCH_GAP) drawPixel(px, py, state);
+  }
+}
+
 void GfxRenderer::drawRect(const int x, const int y, const int width, const int height, const bool state) const {
+  if (sketchStyle && sketchable(width, height)) {
+    sketchFrame(x, y, width, height, 1, state);
+    return;
+  }
   drawLine(x, y, x + width - 1, y, state);
   drawLine(x + width - 1, y, x + width - 1, y + height - 1, state);
   drawLine(x + width - 1, y + height - 1, x, y + height - 1, state);
@@ -834,6 +913,10 @@ void GfxRenderer::drawRect(const int x, const int y, const int width, const int 
 // Border is inside the rectangle
 void GfxRenderer::drawRect(const int x, const int y, const int width, const int height, const int lineWidth,
                            const bool state) const {
+  if (sketchStyle && sketchable(width, height)) {
+    sketchFrame(x, y, width, height, lineWidth, state);
+    return;
+  }
   // Keep the border inside [x, x+width) like the thin overload: the previous
   // right/bottom edges at x+width / y+height sat one pixel outside the rect,
   // so stroked boxes looked shifted against fills computed from the rect.
@@ -898,6 +981,13 @@ void GfxRenderer::drawRoundedRect(const int x, const int y, const int width, con
                                   const int cornerRadius, bool roundTopLeft, bool roundTopRight, bool roundBottomLeft,
                                   bool roundBottomRight, bool state) const {
   if (lineWidth <= 0 || width <= 0 || height <= 0) {
+    return;
+  }
+
+  // Kreise (Regler, Punkte) bleiben rund.
+  const bool circle = width == height && cornerRadius * 2 >= width;
+  if (sketchStyle && !circle && sketchable(width, height)) {
+    sketchFrame(x, y, width, height, lineWidth, state);
     return;
   }
 
@@ -981,6 +1071,13 @@ void GfxRenderer::drawPixelDither<Color::DarkGray>(const int x, const int y) con
 }
 
 void GfxRenderer::fillRectDither(const int x, const int y, const int width, const int height, Color color) const {
+  // Skizze: graue Spielfelder werden schraffiert. Größere Flächen bleiben Raster.
+  if (sketchStyle && color == Color::LightGray && sketchable(width, height) && width <= SKETCH_CELL_MAX &&
+      height <= SKETCH_CELL_MAX) {
+    fillRect(x, y, width, height, false);
+    sketchHatch(x, y, width, height, true);
+    return;
+  }
   switch (color) {
     case Color::Clear:
       break;
@@ -1255,6 +1352,13 @@ void GfxRenderer::fillRoundedRect(const int x, const int y, const int width, con
     return;
   }
 
+  if (sketchStyle && color == Color::Black && !(width == height && cornerRadius * 2 >= width) &&
+      sketchable(width, height)) {
+    fillRect(x, y, width, height, true);
+    sketchFrame(x, y, width, height, 2, true);
+    return;
+  }
+
   // Assume if we're not rounding all corners then we are only rounding one side
   const int roundedSides = (!roundTopLeft || !roundTopRight || !roundBottomLeft || !roundBottomRight) ? 1 : 2;
   const int maxRadius = std::min({cornerRadius, width / roundedSides, height / roundedSides});
@@ -1456,11 +1560,11 @@ void GfxRenderer::drawBitmap(const Bitmap& bitmap, const int x, const int y, con
       const uint8_t val = outputRow[bmpX / 4] >> (6 - ((bmpX * 2) % 8)) & 0x3;
 
       const int pixelWidth = isScaled ? std::max(1, static_cast<int>(std::floor((bmpX - cropPixX + 1) * scale)) -
-                                                       static_cast<int>(std::floor((bmpX - cropPixX) * scale)))
+                                                        static_cast<int>(std::floor((bmpX - cropPixX) * scale)))
                                       : 1;
       const int sourceY = topDown ? bmpY - cropPixY : bitmap.getHeight() - 1 - bmpY - cropPixY;
       const int pixelHeight = isScaled ? std::max(1, static_cast<int>(std::floor((sourceY + 1) * scale)) -
-                                                        static_cast<int>(std::floor(sourceY * scale)))
+                                                         static_cast<int>(std::floor(sourceY * scale)))
                                        : 1;
       if (renderMode == BW && val < 3) {
         if (pixelWidth == 1 && pixelHeight == 1)
@@ -1559,10 +1663,10 @@ void GfxRenderer::drawBitmap1Bit(const Bitmap& bitmap, const int x, const int y,
       // val < 3 means black pixel (draw it)
       if (val < 3) {
         const int pixelWidth = isScaled ? std::max(1, static_cast<int>(std::floor((bmpX + 1) * scale)) -
-                                                         static_cast<int>(std::floor(bmpX * scale)))
+                                                          static_cast<int>(std::floor(bmpX * scale)))
                                         : 1;
         const int pixelHeight = isScaled ? std::max(1, static_cast<int>(std::floor((bmpYOffset + 1) * scale)) -
-                                                          static_cast<int>(std::floor(bmpYOffset * scale)))
+                                                           static_cast<int>(std::floor(bmpYOffset * scale)))
                                          : 1;
         if (pixelWidth == 1 && pixelHeight == 1)
           drawPixel(screenX, screenY, true);

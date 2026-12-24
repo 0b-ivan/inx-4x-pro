@@ -52,6 +52,12 @@ class GfxRenderer {
   uint32_t frameBufferSize = HalDisplay::BUFFER_SIZE;
   std::vector<uint8_t*> bwBufferChunks;
   std::map<int, EpdFontFamily> fontMap;
+  static inline bool sketchStyle = false;
+  int sketchTitleBaseId = 0;
+  int sketchTitleFontId = 0;
+  void sketchEdge(int x1, int y1, int x2, int y2, bool state) const;
+  void sketchFrame(int x, int y, int width, int height, int lineWidth, bool state) const;
+  void sketchHatch(int x, int y, int width, int height, bool state) const;
   // Mutable because ensureSdCardFontReady() is const (called from layout code
   // that holds a const GfxRenderer&) but triggers SD card reads and heap
   // allocation inside the SdCardFont objects. Same pragmatic compromise as
@@ -229,6 +235,16 @@ class GfxRenderer {
   int getWriteOriginY() const { return _stripActive ? _stripY0 : 0; }
   int getWriteRows() const { return _stripActive ? _stripRows : panelHeight; }
 
+  // Design „Skizze“: Rahmen mit überstehenden Ecken und Schraffur, Titel in Handschrift.
+  // Gilt für alles, was Rahmen über den Renderer zeichnet; Buchseiten nutzen keine.
+  static void setSketchStyle(const bool enabled) { sketchStyle = enabled; }
+  static bool isSketchStyle() { return sketchStyle; }
+  // Überschriften in `fontId` erscheinen im Skizzenstil in `sketchFontId`, sofern diese alle Zeichen kennt.
+  void setSketchTitleFont(const int fontId, const int sketchFontId) {
+    sketchTitleBaseId = fontId;
+    sketchTitleFontId = sketchFontId;
+  }
+
   // Drawing
   void drawPixel(int x, int y, bool state = true) const;
   void drawLine(int x1, int y1, int x2, int y2, bool state = true) const;
@@ -247,10 +263,10 @@ class GfxRenderer {
                        bool roundBottomLeft, bool roundBottomRight, Color color) const;
   void drawImage(const uint8_t bitmap[], int x, int y, int width, int height) const;
   void drawIcon(const uint8_t bitmap[], int x, int y, int size) const;
-  void drawBitmap(const Bitmap& bitmap, int x, int y, int maxWidth, int maxHeight, float cropX = 0,
-                  float cropY = 0, bool flipVertical = false, bool allowUpscale = false) const;
-  void drawBitmap1Bit(const Bitmap& bitmap, int x, int y, int maxWidth, int maxHeight,
-                      bool flipVertical = false, bool allowUpscale = false) const;
+  void drawBitmap(const Bitmap& bitmap, int x, int y, int maxWidth, int maxHeight, float cropX = 0, float cropY = 0,
+                  bool flipVertical = false, bool allowUpscale = false) const;
+  void drawBitmap1Bit(const Bitmap& bitmap, int x, int y, int maxWidth, int maxHeight, bool flipVertical = false,
+                      bool allowUpscale = false) const;
   // Counter-invert content images in the logical framebuffer so output-level
   // dark mode leaves their original polarity unchanged.
   void preserveImagePolarity(int x, int y, int width, int height) const;

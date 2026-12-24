@@ -224,7 +224,8 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
             "refreshFrequency", StrId::STR_CAT_DISPLAY),
         // Ohne Kategorie erscheint der Eintrag nicht auf dem Gerät: eine Auswahl
         // braucht mindestens zwei Designs.
-        SettingInfo::Enum(StrId::STR_UI_THEME, &CrossPointSettings::uiTheme, {StrId::STR_THEME_TUSCHE}, "design",
+        SettingInfo::Enum(StrId::STR_UI_THEME, &CrossPointSettings::uiTheme,
+                          {StrId::STR_THEME_TUSCHE, StrId::STR_THEME_SKIZZE}, "design",
                           CrossPointSettings::UI_THEME_COUNT > 1 ? StrId::STR_CAT_DISPLAY : StrId::STR_NONE_OPT),
         SettingInfo::Toggle(StrId::STR_SUNLIGHT_FADING_FIX, &CrossPointSettings::fadingFix, "fadingFix",
                             StrId::STR_CAT_DISPLAY),
