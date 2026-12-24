@@ -15,9 +15,16 @@ A dictionary folder must contain:
 
 Not supported: dictionaries with 64-bit index offsets (`idxoffsetbits=64` in the `.ifo` — rare, and rejected with an error).
 
+## Wörterbücher per WLAN laden
+
+**Einstellungen → Lesen → Wörterbücher laden** holt den Katalog, zeigt jedes Paket mit Größe und Lizenz und lädt es nach `/dictionaries/<name>/`. Ein Tipp auf ein installiertes Paket löscht es, bei neuem Stand lädt er es neu. Das erste geladene Wörterbuch ist gleich ausgewählt. Ein abgebrochener oder fehlerhafter Download lässt den alten Stand stehen.
+
+Die Pakete baut `tools_local/woerterbuch/build.py` (FreeDict Deutsch ↔ Englisch, GPL; deutsches Wiktionary und die Einleitungen der 100.000 meistgelesenen Artikel der deutschen Wikipedia, beide CC BY-SA 4.0). Der Workflow „Wörterbücher“ wird von Hand gestartet und hängt sie an das Vorab-Release `woerterbuecher`. Ein eigener Katalog lässt sich beim Bauen der Firmware mit `-DDICT_MANIFEST_URL` setzen.
+
 ## Reiter im Nachschlage-Fenster
 
 Sind mehrere Wörterbücher auf der Karte, zeigt das Fenster je eines als Reiter (höchstens fünf), das in den Einstellungen gewählte zuerst. Ein Tipp auf einen Reiter sucht dasselbe Wort dort. Findet das gewählte Wörterbuch nichts, öffnet sich gleich das erste mit einem Treffer. Das erste Nachschlagen in einem Wörterbuch dauert länger, weil sein Index gebaut wird.
+
 
 ## Setting Up a Dictionary
 

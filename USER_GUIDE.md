@@ -313,6 +313,7 @@ The Settings screen allows you to configure the device's behavior. There are a f
 - **Language**: Set the UI language. CrossPlay supports 24 languages: English, Spanish, French, German, Czech, Brazilian Portuguese, Russian, Swedish, Romanian, Catalan, Ukrainian, Belarusian, Italian, Polish, Finnish, Danish, Dutch, Turkish, Kazakh, Hungarian, Lithuanian, Slovenian, Valencian, and Hebrew.
 
 - **Manage Fonts**: Browse, download, and manage custom font families installed from the SD card. See [Custom Fonts (SD Card)](#38-custom-fonts-sd-card) for more information.
+- **Wörterbücher laden**: Wörterbücher per WLAN auf die SD-Karte laden, aktualisieren und löschen (siehe [docs/dictionary.md](docs/dictionary.md)).
 
 #### 3.6.5 Get Books (OPDS Catalogs)
 
