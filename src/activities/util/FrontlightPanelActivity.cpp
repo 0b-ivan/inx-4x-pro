@@ -34,6 +34,7 @@ enum Action : fui::ActionId {
   ACTION_FONT_SIZE,
   ACTION_ORIENTATION,
   ACTION_DICTIONARY,
+  ACTION_MARK_TERMS,
   ACTION_TEXT_SETTINGS,
   ACTION_REFRESH,
   ACTION_SLEEP_TIMEOUT,
@@ -181,6 +182,10 @@ void FrontlightPanelActivity::onAction(const fui::ActionEvent& event) {
       break;
     case ACTION_DICTIONARY:
       cycleDictionary();
+      break;
+    case ACTION_MARK_TERMS:
+      SETTINGS.markTerms = !SETTINGS.markTerms;
+      settingsChanged = true;
       break;
     case ACTION_TEXT_SETTINGS:
       startActivityForResult(std::make_unique<TextSettingsActivity>(renderer, mappedInput, &sdFontSystem.registry(),
@@ -369,7 +374,7 @@ void FrontlightPanelActivity::buildPanelScreen(UiScreen& screen) {
       buildLightTab(screen, x, width, compact);
       break;
     case Tab::Read:
-      buildReadTab(screen, x, width);
+      buildReadTab(screen, x, width, compact);
       break;
     case Tab::Device:
       buildDeviceTab(screen, x, width);
@@ -407,32 +412,37 @@ void FrontlightPanelActivity::buildLightTab(UiScreen& screen, const int x, const
   }
 }
 
-void FrontlightPanelActivity::buildReadTab(UiScreen& screen, const int x, const int width) {
+void FrontlightPanelActivity::buildReadTab(UiScreen& screen, const int x, const int width, const bool compact) {
+  // Fünf Zeilen passen im Querformat nur mit flacheren Zeilen.
+  const int rowHeight = compact ? ROW_HEIGHT - 8 : ROW_HEIGHT;
   int y = CONTENT_TOP;
   char size[8];
   snprintf(size, sizeof(size), "%u pt",
            static_cast<unsigned>(snapToNearestPointSize(fontSizes, SETTINGS.fontPointSize)));
-  const fui::Rect sizeRow = makeRect(x, y, width, ROW_HEIGHT);
+  const fui::Rect sizeRow = makeRect(x, y, width, rowHeight);
   if (fontSizes.size() > 1) {
     drawStepRow(screen, sizeRow, tr(STR_FONT_SIZE), size, ACTION_FONT_SIZE, true);
   } else {
     // Ohne Schriften auf der SD-Karte gibt es nur eine Größe.
     drawRowLabel(sizeRow, tr(STR_FONT_SIZE), 80);
     renderer.drawText(UI_10_FONT_ID, sizeRow.x + width - 4 - renderer.getTextWidth(UI_10_FONT_ID, size),
-                      sizeRow.y + (ROW_HEIGHT - renderer.getLineHeight(UI_10_FONT_ID)) / 2, size);
-    renderer.fillRect(x, y + ROW_HEIGHT - 1, width, 1, true);
+                      sizeRow.y + (rowHeight - renderer.getLineHeight(UI_10_FONT_ID)) / 2, size);
+    renderer.fillRect(x, y + rowHeight - 1, width, 1, true);
   }
-  y += ROW_HEIGHT;
+  y += rowHeight;
   const uint8_t orientation = SETTINGS.orientation < CrossPointSettings::ORIENTATION_COUNT ? SETTINGS.orientation : 0;
-  drawValueRow(screen, makeRect(x, y, width, ROW_HEIGHT), tr(STR_ORIENTATION), I18N.get(ORIENTATIONS[orientation]),
+  drawValueRow(screen, makeRect(x, y, width, rowHeight), tr(STR_ORIENTATION), I18N.get(ORIENTATIONS[orientation]),
                ACTION_ORIENTATION, true);
-  y += ROW_HEIGHT;
-  drawValueRow(screen, makeRect(x, y, width, ROW_HEIGHT), tr(STR_DICTIONARY), dictionaryLabel(), ACTION_DICTIONARY,
+  y += rowHeight;
+  drawValueRow(screen, makeRect(x, y, width, rowHeight), tr(STR_DICTIONARY), dictionaryLabel(), ACTION_DICTIONARY,
                true);
-  y += ROW_HEIGHT;
-  drawValueRow(screen, makeRect(x, y, width, ROW_HEIGHT), tr(STR_ALL_TEXT_SETTINGS), nullptr, ACTION_TEXT_SETTINGS,
+  y += rowHeight;
+  drawToggleRow(screen, makeRect(x, y, width, rowHeight), tr(STR_MARK_TERMS), SETTINGS.markTerms != 0,
+                ACTION_MARK_TERMS, true);
+  y += rowHeight;
+  drawValueRow(screen, makeRect(x, y, width, rowHeight), tr(STR_ALL_TEXT_SETTINGS), nullptr, ACTION_TEXT_SETTINGS,
                false);
-  y += ROW_HEIGHT + 12;
+  y += rowHeight + 8;
   drawButton(screen, makeRect(x, y, width, BUTTON_HEIGHT), tr(STR_FORCE_REFRESH), false, ACTION_REFRESH, 0);
 }
 
@@ -527,7 +537,7 @@ void FrontlightPanelActivity::drawValueRow(UiScreen& screen, const fui::Rect& ro
 
 void FrontlightPanelActivity::drawStepRow(UiScreen& screen, const fui::Rect& row, const char* label, const char* value,
                                           const fui::ActionId action, const bool separator) {
-  const int buttonY = row.y + 6;
+  const int buttonY = row.y + (row.height - 44) / 2;
   const int plusX = row.x + row.width - STEPPER_BUTTON;
   const int minusX = plusX - STEPPER_VALUE - STEPPER_BUTTON;
   drawButton(screen, makeRect(minusX, buttonY, STEPPER_BUTTON, 44), "-", false, action, -1);

@@ -46,7 +46,7 @@ class FrontlightPanelActivity final : public Activity, private UiAppHost {
   void onAction(const freeink::ui::ActionEvent& event);
   void buildPanelScreen(UiScreen& screen);
   void buildLightTab(UiScreen& screen, int x, int width, bool compact);
-  void buildReadTab(UiScreen& screen, int x, int width);
+  void buildReadTab(UiScreen& screen, int x, int width, bool compact);
   void buildDeviceTab(UiScreen& screen, int x, int width);
 
   void drawStatus(int x, int width) const;
