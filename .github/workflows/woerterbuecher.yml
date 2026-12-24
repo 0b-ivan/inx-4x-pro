@@ -52,6 +52,8 @@ jobs:
             lbzip2 -dc "$RUNNER_TEMP/part.bz2"
           done | python3 tools_local/woerterbuch/build.py --out dist --min-entries 50000 \
             --cirrus de-wikipedia - \
+            --expect Docker,Python,Ansible,Git,DNS,SSH,API,Kubernetes,Proxy,Kernel \
+            --report Terraform,Java,Rust,Swift,Kafka,Jenkins,Vagrant,Chef,Helm,Pod,Cloud,TLS,REST,Container \
             --wiktextract de-wiktionary "$RUNNER_TEMP/de.jsonl.gz" \
             --dictd de-en /usr/share/dictd/freedict-deu-eng \
             --dictd en-de /usr/share/dictd/freedict-eng-deu

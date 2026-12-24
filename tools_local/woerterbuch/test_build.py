@@ -55,6 +55,46 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(sorted(entries), ["Angela Merkel", "Haus"])
         self.assertEqual(forms, {"Merkel": {"Angela Merkel"}})
 
+    def test_cirrus_klammertitel_und_mehrdeutiges(self):
+        def doc(title, score, categories=(), redirects=(), text=None):
+            return {
+                "title": title,
+                "namespace": 0,
+                "opening_text": text or f"Über {title}.",
+                "popularity_score": score,
+                "category": list(categories),
+                "redirect": [{"namespace": 0, "title": r} for r in redirects],
+            }
+
+        docs = [
+            doc("Python", 0.9, ["Begriffsklärung"], text="Python steht für:"),
+            doc("Python (Mythologie)", 0.8),
+            doc("Python (Programmiersprache)", 0.3, ["Objektorientierte Programmiersprache"]),
+            doc("Docker (Software)", 0.01, ["Virtualisierungssoftware"]),
+            doc("Franz Kafka", 0.7, redirects=["Kafka"]),
+            doc("Apache Kafka", 0.02, ["Freie Software"]),
+            doc("Domain Name System", 0.5, redirects=["Domänennamensystem", "DNS"]),
+            doc("SWIFT", 0.6),
+            doc("Swift (Programmiersprache)", 0.02, ["Programmiersprache"]),
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "dump.json"
+            source.write_text(
+                "".join('{"index":{}}\n' + json.dumps(d) + "\n" for d in docs), encoding="utf-8"
+            )
+            # Nur 5 nach Beliebtheit: die Technikartikel kommen trotzdem mit.
+            entries, forms = build.read_cirrus(str(source), limit=5)
+        self.assertTrue(entries["Python"].startswith("Python (Programmiersprache)\n"))
+        self.assertIn("Python (Mythologie)", entries["Python"])
+        self.assertEqual(forms["Docker"], {"Docker (Software)"})
+        self.assertTrue(entries["Kafka"].startswith("Apache Kafka\n"))
+        self.assertIn("Franz Kafka", entries["Kafka"])
+        self.assertEqual(forms["DNS"], {"Domain Name System"})
+        # Ein Eintrag für „Swift“ und „SWIFT“, die Technik zuerst.
+        self.assertTrue(entries["SWIFT"].startswith("Swift (Programmiersprache)\n"))
+        self.assertIn("\n\nSWIFT\n", entries["SWIFT"])
+        self.assertEqual(build.probe(["python", "docker", "dns", "Terraform"], entries, forms), ["Terraform"])
+
     def test_kuerzen_am_satzende(self):
         self.assertEqual(build.shorten("Erster Satz. Zweiter Satz.", 20), "Erster Satz.")
 
