@@ -1,23 +1,23 @@
 #include "VendorOuiActivity.h"
-#include "DevMode.h"
-#include "../Shelf.h"
 
 #include <HalStorage.h>
 #include <WiFi.h>
 
-#include "MappedInputManager.h"
 #include "../../activities/util/KeyboardEntryActivity.h"
+#include "../Shelf.h"
+#include "../radio/RadioManager.h"
+#include "DevMode.h"
+#include "MappedInputManager.h"
+#include "components/GermanText.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
-#include "../radio/RadioManager.h"
 
 static const char* const MENU_LABELS[] = {"Enter MAC manually", "Pick from WiFi scan"};
 static constexpr int MENU_COUNT = 2;
 static constexpr const char* OUI_PATH = "/crossplay/oui.txt";
 
 void VendorOuiActivity::formatMac(const uint8_t* bytes, char* buf, size_t len) {
-  snprintf(buf, len, "%02X:%02X:%02X:%02X:%02X:%02X",
-           bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5]);
+  snprintf(buf, len, "%02X:%02X:%02X:%02X:%02X:%02X", bytes[0], bytes[1], bytes[2], bytes[3], bytes[4], bytes[5]);
 }
 
 bool VendorOuiActivity::parseHexMac(const char* str, uint8_t* out6) {
@@ -41,7 +41,10 @@ bool VendorOuiActivity::parseHexMac(const char* str, uint8_t* out6) {
 void VendorOuiActivity::lookupOui(const uint8_t* ouiBytes) {
   vendorResult = "Unknown vendor";
   auto f = Storage.open(OUI_PATH);
-  if (!f) { vendorResult = "oui.txt not found"; return; }
+  if (!f) {
+    vendorResult = "oui.txt not found";
+    return;
+  }
 
   // Build 6-char hex OUI prefix to match
   char prefix[7];
@@ -64,7 +67,10 @@ void VendorOuiActivity::lookupOui(const uint8_t* ouiBytes) {
           char b = prefix[i];
           if (a >= 'a' && a <= 'f') a -= 32;
           if (b >= 'a' && b <= 'f') b -= 32;
-          if (a != b) { match = false; break; }
+          if (a != b) {
+            match = false;
+            break;
+          }
         }
         if (match && line[6] == '\t') {
           vendorResult = std::string(line + 7);
@@ -101,25 +107,27 @@ void VendorOuiActivity::onExit() {
 }
 
 void VendorOuiActivity::startKeyboardEntry() {
-  startActivityForResult(
-      makeUniqueNoThrow<KeyboardEntryActivity>(renderer, mappedInput, "Enter MAC Address", "", 17),
-      [this](const ActivityResult& result) {
-        if (result.isCancelled) { state = MENU; return; }
-        inputMac = std::get<KeyboardResult>(result.data).text;
-        uint8_t mac[6] = {};
-        if (!parseHexMac(inputMac.c_str(), mac)) {
-          vendorResult = "Invalid MAC format";
-          char macBuf[20] = "??:??:??:??:??:??";
-          displayMac = macBuf;
-        } else {
-          char macBuf[20];
-          formatMac(mac, macBuf, sizeof(macBuf));
-          displayMac = macBuf;
-          lookupOui(mac);
-        }
-        lookupDone = true;
-        state = RESULT;
-      });
+  startActivityForResult(makeUniqueNoThrow<KeyboardEntryActivity>(renderer, mappedInput, "Enter MAC Address", "", 17),
+                         [this](const ActivityResult& result) {
+                           if (result.isCancelled) {
+                             state = MENU;
+                             return;
+                           }
+                           inputMac = std::get<KeyboardResult>(result.data).text;
+                           uint8_t mac[6] = {};
+                           if (!parseHexMac(inputMac.c_str(), mac)) {
+                             vendorResult = "Invalid MAC format";
+                             char macBuf[20] = "??:??:??:??:??:??";
+                             displayMac = macBuf;
+                           } else {
+                             char macBuf[20];
+                             formatMac(mac, macBuf, sizeof(macBuf));
+                             displayMac = macBuf;
+                             lookupOui(mac);
+                           }
+                           lookupDone = true;
+                           state = RESULT;
+                         });
 }
 
 void VendorOuiActivity::startWifiScan() {
@@ -146,7 +154,10 @@ void VendorOuiActivity::startWifiScan() {
 
 void VendorOuiActivity::loop() {
   if (state == MENU) {
-    if (mappedInput.wasReleased(MappedInputManager::Button::Back)) { shelf::leave(renderer, mappedInput); return; }
+    if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
+      shelf::leave(renderer, mappedInput);
+      return;
+    }
     buttonNavigator.onNext([this] {
       menuIndex = ButtonNavigator::nextIndex(menuIndex, MENU_COUNT);
       requestUpdate();
@@ -156,23 +167,36 @@ void VendorOuiActivity::loop() {
       requestUpdate();
     });
     if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
-      if (menuIndex == 0) startKeyboardEntry();
-      else startWifiScan();
+      if (menuIndex == 0)
+        startKeyboardEntry();
+      else
+        startWifiScan();
     }
     {
       int tx_ = 0, ty_ = 0;
       if (mappedInput.wasScreenTapped(tx_, ty_)) {
         const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-        if (btn == 1) { shelf::leave(renderer, mappedInput); return; }
-        if (btn == 2) { if (menuIndex == 0) startKeyboardEntry(); else startWifiScan(); return; }
+        if (btn == 1) {
+          shelf::leave(renderer, mappedInput);
+          return;
+        }
+        if (btn == 2) {
+          if (menuIndex == 0)
+            startKeyboardEntry();
+          else
+            startWifiScan();
+          return;
+        }
         int touchRow = -1;
         const auto& m = UITheme::getInstance().getMetrics();
         const int contentTop = m.topPadding + m.headerHeight + m.verticalSpacing;
         const int rowStep = GUI.getListRowStep(false);
-        const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, MENU_COUNT, 0,
-                                              renderer.getScreenWidth(), m.listRowHeight);
+        const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, MENU_COUNT, 0, renderer.getScreenWidth(),
+                                             m.listRowHeight);
         if (rt == MappedInputManager::RowTouch::Tap && touchRow >= 0 && touchRow < MENU_COUNT) {
-          menuIndex = touchRow; requestUpdate();
+          mappedInput.tapConfirms();
+          menuIndex = touchRow;
+          requestUpdate();
         }
       }
     }
@@ -185,13 +209,23 @@ void VendorOuiActivity::loop() {
   }
 
   if (state == SCAN_LIST) {
-    if (mappedInput.wasReleased(MappedInputManager::Button::Back)) { state = MENU; requestUpdate(); return; }
+    if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
+      state = MENU;
+      requestUpdate();
+      return;
+    }
     const int count = static_cast<int>(scanResults.size());
     buttonNavigator.onNext([this, count] {
-      if (count > 0) { scanIndex = ButtonNavigator::nextIndex(scanIndex, count); requestUpdate(); }
+      if (count > 0) {
+        scanIndex = ButtonNavigator::nextIndex(scanIndex, count);
+        requestUpdate();
+      }
     });
     buttonNavigator.onPrevious([this, count] {
-      if (count > 0) { scanIndex = ButtonNavigator::previousIndex(scanIndex, count); requestUpdate(); }
+      if (count > 0) {
+        scanIndex = ButtonNavigator::previousIndex(scanIndex, count);
+        requestUpdate();
+      }
     });
     if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
       if (!scanResults.empty()) {
@@ -209,7 +243,11 @@ void VendorOuiActivity::loop() {
       int tx_ = 0, ty_ = 0;
       if (mappedInput.wasScreenTapped(tx_, ty_)) {
         const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-        if (btn == 1) { state = MENU; requestUpdate(); return; }
+        if (btn == 1) {
+          state = MENU;
+          requestUpdate();
+          return;
+        }
         if (btn == 2 && !scanResults.empty()) {
           const auto& ap = scanResults[scanIndex];
           char macBuf[20];
@@ -230,10 +268,12 @@ void VendorOuiActivity::loop() {
           const int pageItems = std::max(1, contentH / rowStep);
           const int pageStart = (scanIndex / pageItems) * pageItems;
           const int pageCount = std::min(pageItems, count - pageStart);
-          const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0,
-                                                renderer.getScreenWidth(), m.listRowHeight);
+          const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0, renderer.getScreenWidth(),
+                                               m.listRowHeight);
           if (rt == MappedInputManager::RowTouch::Tap && touchRow >= 0 && touchRow < pageCount) {
-            scanIndex = pageStart + touchRow; requestUpdate();
+            mappedInput.tapConfirms();
+            scanIndex = pageStart + touchRow;
+            requestUpdate();
           }
         }
       }
@@ -250,7 +290,11 @@ void VendorOuiActivity::loop() {
   {
     int tx_ = 0, ty_ = 0;
     if (mappedInput.wasScreenTapped(tx_, ty_)) {
-      if (GUI.tappedAlwaysHintButton(tx_, ty_, renderer) == 1) { state = MENU; lookupDone = false; requestUpdate(); }
+      if (GUI.tappedAlwaysHintButton(tx_, ty_, renderer) == 1) {
+        state = MENU;
+        lookupDone = false;
+        requestUpdate();
+      }
     }
   }
 }
@@ -269,19 +313,20 @@ void VendorOuiActivity::render(RenderLock&&) {
     int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
     int contentH = pageHeight - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
     GUI.drawList(renderer, Rect{0, contentTop, pageWidth, contentH}, MENU_COUNT, menuIndex,
-        [](int i) -> std::string { return MENU_LABELS[i]; });
+                 [](int i) -> std::string { return MENU_LABELS[i]; });
     const auto labels = mappedInput.mapLabels("Back", "Select", "", "");
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
   } else if (state == SCANNING) {
-    renderer.drawCenteredText(UI_10_FONT_ID, midY, "Scanning WiFi...");
+    renderer.drawCenteredText(UI_10_FONT_ID, midY, uiText("Scanning WiFi..."));
   } else if (state == SCAN_LIST) {
     int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
     int contentH = pageHeight - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
     const int count = static_cast<int>(scanResults.size());
     if (count == 0) {
-      renderer.drawCenteredText(UI_10_FONT_ID, midY, "No APs found");
+      renderer.drawCenteredText(UI_10_FONT_ID, midY, uiText("No APs found"));
     } else {
-      GUI.drawList(renderer, Rect{0, contentTop, pageWidth, contentH}, count, scanIndex,
+      GUI.drawList(
+          renderer, Rect{0, contentTop, pageWidth, contentH}, count, scanIndex,
           [this](int i) -> std::string { return scanResults[i].ssid.empty() ? "(hidden)" : scanResults[i].ssid; },
           [this](int i) -> std::string {
             char buf[20];
@@ -294,11 +339,11 @@ void VendorOuiActivity::render(RenderLock&&) {
   } else {
     // RESULT
     int y = metrics.topPadding + metrics.headerHeight + 40;
-    renderer.drawCenteredText(SMALL_FONT_ID, y, "MAC Address");
+    renderer.drawCenteredText(SMALL_FONT_ID, y, uiText("MAC Address"));
     y += 25;
     renderer.drawCenteredText(UI_10_FONT_ID, y, displayMac.c_str(), true, EpdFontFamily::BOLD);
     y += 50;
-    renderer.drawCenteredText(SMALL_FONT_ID, y, "Vendor");
+    renderer.drawCenteredText(SMALL_FONT_ID, y, uiText("Vendor"));
     y += 25;
     renderer.drawCenteredText(UI_12_FONT_ID, y, vendorResult.c_str(), true, EpdFontFamily::BOLD);
     const auto labels = mappedInput.mapLabels("Back", "", "", "");

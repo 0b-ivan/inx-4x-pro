@@ -1,5 +1,4 @@
 #include "UnitConverterActivity.h"
-#include "../Shelf.h"
 
 #include <GfxRenderer.h>
 #include <I18n.h>
@@ -7,8 +6,9 @@
 #include <cmath>
 #include <cstdlib>
 
-#include "MappedInputManager.h"
 #include "../../components/UITheme.h"
+#include "../Shelf.h"
+#include "MappedInputManager.h"
 #include "fontIds.h"
 
 const std::vector<UnitConverterActivity::Category>& UnitConverterActivity::getCategories() {
@@ -29,10 +29,7 @@ const std::vector<UnitConverterActivity::Category>& UnitConverterActivity::getCa
         {"Pound", "lb", 0.453592, 0},
         {"Ounce", "oz", 0.0283495, 0},
         {"Ton", "t", 1000.0, 0}}},
-      {"Temperature",
-       {{"Celsius", "C", 1.0, 0},
-        {"Fahrenheit", "F", 0.5556, -17.7778},
-        {"Kelvin", "K", 1.0, -273.15}}},
+      {"Temperature", {{"Celsius", "C", 1.0, 0}, {"Fahrenheit", "F", 0.5556, -17.7778}, {"Kelvin", "K", 1.0, -273.15}}},
       {"Data",
        {{"Byte", "B", 1.0, 0},
         {"Kilobyte", "KB", 1024.0, 0},
@@ -134,7 +131,8 @@ void UnitConverterActivity::loop() {
       const int pageItems = std::max(1, contentH / rowStep);
       const int pageStart = (categoryIndex / pageItems) * pageItems;
       const int pageCount = std::min(pageItems, catCount - pageStart);
-      const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0, renderer.getScreenWidth(), m.listRowHeight);
+      const auto rt =
+          mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0, renderer.getScreenWidth(), m.listRowHeight);
       if (rt != MappedInputManager::RowTouch::None && touchRow >= 0 && touchRow < pageCount) {
         const int actualIdx = pageStart + touchRow;
         if (actualIdx < catCount) {
@@ -178,7 +176,8 @@ void UnitConverterActivity::loop() {
       const int pageItems = std::max(1, contentH / rowStep);
       const int pageStart = (unitIndex / pageItems) * pageItems;
       const int pageCount = std::min(pageItems, unitCount - pageStart);
-      const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0, renderer.getScreenWidth(), m.listRowHeight);
+      const auto rt =
+          mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0, renderer.getScreenWidth(), m.listRowHeight);
       if (rt != MappedInputManager::RowTouch::None && touchRow >= 0 && touchRow < pageCount) {
         const int actualIdx = pageStart + touchRow;
         if (actualIdx < unitCount) {
@@ -207,16 +206,20 @@ void UnitConverterActivity::loop() {
     if (mappedInput.wasPressed(MappedInputManager::Button::Up)) {
       if (cursorPos > 0 && cursorPos <= static_cast<int>(valueStr.size())) {
         char& c = valueStr[cursorPos - 1];
-        if (c >= '0' && c < '9') c++;
-        else if (c == '9') c = '0';
+        if (c >= '0' && c < '9')
+          c++;
+        else if (c == '9')
+          c = '0';
       }
       requestUpdate();
     }
     if (mappedInput.wasPressed(MappedInputManager::Button::Down)) {
       if (cursorPos > 0 && cursorPos <= static_cast<int>(valueStr.size())) {
         char& c = valueStr[cursorPos - 1];
-        if (c > '0' && c <= '9') c--;
-        else if (c == '0') c = '9';
+        if (c > '0' && c <= '9')
+          c--;
+        else if (c == '0')
+          c = '9';
       }
       requestUpdate();
     }
@@ -237,12 +240,18 @@ void UnitConverterActivity::loop() {
       requestUpdate();
     }
 
-    bool convertNow = mappedInput.wasPressed(MappedInputManager::Button::Confirm);
-    {
-      int tx_, ty_;
-      if (mappedInput.wasScreenTapped(tx_, ty_)) convertNow = true;
+    // Wischen nach oben oder unten ändert die markierte Ziffer.
+    const auto swipe = mappedInput.wasSwipe();
+    if ((swipe == MappedInputManager::SwipeDir::Up || swipe == MappedInputManager::SwipeDir::Down) && cursorPos > 0 &&
+        cursorPos <= static_cast<int>(valueStr.size())) {
+      char& c = valueStr[cursorPos - 1];
+      if (c >= '0' && c <= '9') {
+        c = static_cast<char>('0' + (c - '0' + (swipe == MappedInputManager::SwipeDir::Up ? 1 : 9)) % 10);
+        requestUpdate();
+      }
     }
-    if (convertNow) {
+
+    if (mappedInput.wasPressed(MappedInputManager::Button::Confirm)) {
       computeConversions();
       state = RESULTS;
       requestUpdate();
@@ -253,8 +262,7 @@ void UnitConverterActivity::loop() {
   if (state == RESULTS) {
     int tx_, ty_;
     if (mappedInput.wasPressed(MappedInputManager::Button::Back) ||
-        mappedInput.wasPressed(MappedInputManager::Button::Confirm) ||
-        mappedInput.wasScreenTapped(tx_, ty_)) {
+        mappedInput.wasPressed(MappedInputManager::Button::Confirm) || mappedInput.wasScreenTapped(tx_, ty_)) {
       state = INPUT_VALUE;
       requestUpdate();
     }
@@ -269,10 +277,18 @@ void UnitConverterActivity::render(RenderLock&&) {
   GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, tr(STR_UNIT_CONVERTER));
 
   switch (state) {
-    case SELECT_CATEGORY: renderCategorySelect(); break;
-    case SELECT_UNIT:     renderUnitSelect();     break;
-    case INPUT_VALUE:     renderInputValue();     break;
-    case RESULTS:         renderResults();        break;
+    case SELECT_CATEGORY:
+      renderCategorySelect();
+      break;
+    case SELECT_UNIT:
+      renderUnitSelect();
+      break;
+    case INPUT_VALUE:
+      renderInputValue();
+      break;
+    case RESULTS:
+      renderResults();
+      break;
   }
 
   renderer.displayBuffer();
@@ -286,9 +302,8 @@ void UnitConverterActivity::renderCategorySelect() const {
   int contentHeight = pageHeight - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
 
   auto& cats = getCategories();
-  GUI.drawList(
-      renderer, Rect{0, contentTop, pageWidth, contentHeight}, static_cast<int>(cats.size()), categoryIndex,
-      [&cats](int i) { return std::string(cats[i].name); });
+  GUI.drawList(renderer, Rect{0, contentTop, pageWidth, contentHeight}, static_cast<int>(cats.size()), categoryIndex,
+               [&cats](int i) { return std::string(cats[i].name); });
 
   const auto labels = mappedInput.mapLabels(tr(STR_BACK), tr(STR_SELECT), "", "");
   GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
@@ -331,6 +346,8 @@ void UnitConverterActivity::renderInputValue() const {
   renderer.drawCenteredText(UI_12_FONT_ID, y, display.c_str(), true, EpdFontFamily::BOLD);
 
   const auto labels = mappedInput.mapLabels(tr(STR_BACK), "Convert", "<", ">");
+  mappedInput.capsulesActAs(MappedInputManager::Button::Back, MappedInputManager::Button::Confirm,
+                            MappedInputManager::Button::Left, MappedInputManager::Button::Right);
   GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
   GUI.drawSideButtonHints(renderer, "+", "-");
 }

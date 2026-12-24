@@ -1,22 +1,26 @@
 #include "DeviceFingerprinterActivity.h"
-#include "DevMode.h"
+
 #include "../Shelf.h"
+#include "DevMode.h"
+#include "components/GermanText.h"
 
 #ifndef SIMULATOR
 #include <WiFi.h>
 #include <esp_wifi.h>
 #else
-#include "platform/sim_biscuit_wifi_frames.h"
 #include <cstdio>
 #include <cstdlib>
+
+#include "platform/sim_biscuit_wifi_frames.h"
 #endif
 #include <string.h>
+
 #include <algorithm>
 
+#include "../radio/RadioManager.h"
 #include "MappedInputManager.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
-#include "../radio/RadioManager.h"
 
 // ---------------------------------------------------------------------------
 // Static instance
@@ -45,8 +49,7 @@ void DeviceFingerprinterActivity::promiscuousCallback(void* buf, wifi_promiscuou
 static void fingerprintSimTrace(const char* state, int devices, int probes) {
   const char* env = std::getenv("CROSSPLAY_SIM_FINGERPRINT_TRACE");
   if (env && env[0] == '1' && env[1] == '\0')
-    std::fprintf(stderr, "[BISCUIT_SIM] FINGERPRINT:%s:%d:%d\n",
-                 state, devices, probes);
+    std::fprintf(stderr, "[BISCUIT_SIM] FINGERPRINT:%s:%d:%d\n", state, devices, probes);
 }
 #endif
 
@@ -64,22 +67,18 @@ const char* DeviceFingerprinterActivity::estimateOs(const uint8_t* mac, int prob
 
   // Known OUI prefixes
   // Intel NICs (common in Windows/Linux laptops)
-  if ((mac[0] == 0x00 && mac[1] == 0x1B && mac[2] == 0x21) ||
-      (mac[0] == 0x00 && mac[1] == 0x1E && mac[2] == 0x67) ||
-      (mac[0] == 0x8C && mac[1] == 0xEC && mac[2] == 0x4B) ||
-      (mac[0] == 0xA4 && mac[1] == 0xC3 && mac[2] == 0xF0)) {
+  if ((mac[0] == 0x00 && mac[1] == 0x1B && mac[2] == 0x21) || (mac[0] == 0x00 && mac[1] == 0x1E && mac[2] == 0x67) ||
+      (mac[0] == 0x8C && mac[1] == 0xEC && mac[2] == 0x4B) || (mac[0] == 0xA4 && mac[1] == 0xC3 && mac[2] == 0xF0)) {
     return "Windows";
   }
 
   // Realtek (common in Windows/Linux)
-  if ((mac[0] == 0x00 && mac[1] == 0xE0 && mac[2] == 0x4C) ||
-      (mac[0] == 0x48 && mac[1] == 0x02 && mac[2] == 0x2A)) {
+  if ((mac[0] == 0x00 && mac[1] == 0xE0 && mac[2] == 0x4C) || (mac[0] == 0x48 && mac[1] == 0x02 && mac[2] == 0x2A)) {
     return "Windows";
   }
 
   // Raspberry Pi / Linux embedded
-  if ((mac[0] == 0xB8 && mac[1] == 0x27 && mac[2] == 0xEB) ||
-      (mac[0] == 0xDC && mac[1] == 0xA6 && mac[2] == 0x32) ||
+  if ((mac[0] == 0xB8 && mac[1] == 0x27 && mac[2] == 0xEB) || (mac[0] == 0xDC && mac[1] == 0xA6 && mac[2] == 0x32) ||
       (mac[0] == 0xE4 && mac[1] == 0x5F && mac[2] == 0x01)) {
     return "Linux";
   }
@@ -187,9 +186,8 @@ void DeviceFingerprinterActivity::onExit() {
 #endif
   RADIO.shutdown();
 #ifdef SIMULATOR
-  fingerprintSimTrace(RADIO.getState() == RadioManager::RadioState::OFF
-                          ? "radio-off" : "radio-leak",
-                       static_cast<int>(devices.size()), 0);
+  fingerprintSimTrace(RADIO.getState() == RadioManager::RadioState::OFF ? "radio-off" : "radio-leak",
+                      static_cast<int>(devices.size()), 0);
 #endif
   Activity::onExit();
   devmode::resume();
@@ -212,30 +210,29 @@ void DeviceFingerprinterActivity::loop() {
     int x = 0, y = 0;
     if (mappedInput.wasScreenTapped(x, y)) {
       const int button = GUI.tappedAlwaysHintButton(x, y, renderer);
-      if (button == 1) shelf::leave(renderer, mappedInput);
-      else if (button == 2) startCapture();
+      if (button == 1)
+        shelf::leave(renderer, mappedInput);
+      else if (button == 2)
+        startCapture();
     }
     return;
   }
 
   const unsigned long now = millis();
 #ifdef SIMULATOR
-  if (state == CAPTURING && promiscuousActive && !simInjected &&
-      now - simStarted >= 750) {
+  if (state == CAPTURING && promiscuousActive && !simInjected && now - simStarted >= 750) {
     simInjected = true;
     int validProbes = 0;
     for (const auto& frame : biscuit_sim::fingerprintFrames()) {
       biscuit_sim::ParsedProbe parsed;
       if (biscuit_sim::parseProbe(frame.bytes.data(), frame.bytes.size(), parsed)) {
-        onProbePacket(frame.bytes.data(), static_cast<uint16_t>(frame.bytes.size()),
-                      frame.rssi);
+        onProbePacket(frame.bytes.data(), static_cast<uint16_t>(frame.bytes.size()), frame.rssi);
         ++validProbes;
       }
     }
     fingerprintSimTrace("scan", static_cast<int>(devices.size()), validProbes);
     // Assert the ORIGINAL heuristic, not a parallel simulator classifier.
-    for (const auto& device : devices)
-      fingerprintSimTrace(device.estimatedOs, device.probeCount, device.rssi);
+    for (const auto& device : devices) fingerprintSimTrace(device.estimatedOs, device.probeCount, device.rssi);
     requestUpdate();
   }
 #endif
@@ -275,9 +272,8 @@ void DeviceFingerprinterActivity::loop() {
   }
   if (button == 3 || button == 4) {
     if (count > 0) {
-      deviceIndex = button == 3
-          ? ButtonNavigator::previousIndex(deviceIndex, count)
-          : ButtonNavigator::nextIndex(deviceIndex, count);
+      deviceIndex = button == 3 ? ButtonNavigator::previousIndex(deviceIndex, count)
+                                : ButtonNavigator::nextIndex(deviceIndex, count);
       requestUpdate();
     }
     return;
@@ -285,18 +281,15 @@ void DeviceFingerprinterActivity::loop() {
   if (count <= 0) return;
   const auto& m = UITheme::getInstance().getMetrics();
   const int top = m.topPadding + m.headerHeight + m.verticalSpacing;
-  const int available = renderer.getScreenHeight() - top -
-                        BaseMetrics::values.buttonHintsHeight - m.verticalSpacing;
+  const int available = renderer.getScreenHeight() - top - BaseMetrics::values.buttonHintsHeight - m.verticalSpacing;
   const int step = GUI.getListRowStep(true);
   const int perPage = std::max(1, available / step);
   const int start = (deviceIndex / perPage) * perPage;
   const int pageCount = std::min(perPage, count - start);
   int row = -1;
-  const auto result = mappedInput.rowTouch(
-      row, top, step, pageCount, 0,
-      renderer.getScreenWidth(), m.listWithSubtitleRowHeight);
-  if (result != MappedInputManager::RowTouch::None &&
-      row >= 0 && row < pageCount) {
+  const auto result =
+      mappedInput.rowTouch(row, top, step, pageCount, 0, renderer.getScreenWidth(), m.listWithSubtitleRowHeight);
+  if (result != MappedInputManager::RowTouch::None && row >= 0 && row < pageCount) {
     deviceIndex = start + row;
     requestUpdate();
   }
@@ -313,13 +306,12 @@ void DeviceFingerprinterActivity::render(RenderLock&&) {
   const auto pageHeight = renderer.getScreenHeight();
 
   if (state == READY) {
-    GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight},
-                   "Device Fingerprinter");
+    GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "Device Fingerprinter");
     const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
     const int centerY = contentTop + (pageHeight - contentTop - BaseMetrics::values.buttonHintsHeight) / 2;
-    renderer.drawCenteredText(UI_10_FONT_ID, centerY - 30, "Identify nearby device types");
-    renderer.drawCenteredText(UI_10_FONT_ID, centerY, "by analyzing WiFi probe requests.");
-    renderer.drawCenteredText(SMALL_FONT_ID, centerY + 40, "Press Confirm to start capture.");
+    renderer.drawCenteredText(UI_10_FONT_ID, centerY - 30, uiText("Identify nearby device types"));
+    renderer.drawCenteredText(UI_10_FONT_ID, centerY, uiText("by analyzing WiFi probe requests."));
+    renderer.drawCenteredText(SMALL_FONT_ID, centerY + 40, uiText("Tap Start to begin capture."));
     const auto labels = mappedInput.mapLabels("Back", "Start", "", "");
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
     renderer.displayBuffer();
@@ -333,21 +325,20 @@ void DeviceFingerprinterActivity::render(RenderLock&&) {
 
   char subtitle[24];
   snprintf(subtitle, sizeof(subtitle), "%d devices", devCount);
-  GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight},
-                 "Device Fingerprinter", subtitle);
+  GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "Device Fingerprinter",
+                 subtitle);
 
   const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
   const int contentHeight = pageHeight - contentTop - BaseMetrics::values.buttonHintsHeight - metrics.verticalSpacing;
 
   if (devCount == 0) {
-    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, "Listening for probe requests...");
+    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, uiText("Listening for probe requests..."));
   } else {
     // Clamp index defensively
     if (deviceIndex >= devCount) deviceIndex = devCount - 1;
 
     GUI.drawList(
-        renderer, Rect{0, contentTop, pageWidth, contentHeight},
-        devCount, deviceIndex,
+        renderer, Rect{0, contentTop, pageWidth, contentHeight}, devCount, deviceIndex,
         [&devicesCopy](int i) -> std::string {
           const auto& d = devicesCopy[i];
           const bool randomized = (d.mac[0] & 0x02) != 0;
@@ -355,15 +346,14 @@ void DeviceFingerprinterActivity::render(RenderLock&&) {
             return std::string("Randomized  ") + d.estimatedOs;
           }
           char buf[32];
-          snprintf(buf, sizeof(buf), "%02X:%02X:%02X:%02X:%02X:%02X",
-                   d.mac[0], d.mac[1], d.mac[2], d.mac[3], d.mac[4], d.mac[5]);
+          snprintf(buf, sizeof(buf), "%02X:%02X:%02X:%02X:%02X:%02X", d.mac[0], d.mac[1], d.mac[2], d.mac[3], d.mac[4],
+                   d.mac[5]);
           return std::string(buf) + "  " + d.estimatedOs;
         },
         [&devicesCopy](int i) -> std::string {
           const auto& d = devicesCopy[i];
           char buf[32];
-          snprintf(buf, sizeof(buf), "Probes: %d  RSSI: %d dBm",
-                   d.probeCount, static_cast<int>(d.rssi));
+          snprintf(buf, sizeof(buf), "Probes: %d  RSSI: %d dBm", d.probeCount, static_cast<int>(d.rssi));
           return std::string(buf);
         });
   }

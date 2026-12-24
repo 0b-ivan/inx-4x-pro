@@ -2,6 +2,7 @@
 
 #include <cstdio>
 
+#include "../ui/LocalI18n.h"
 #include "PlayerAvatar.h"
 
 namespace playerhubui {
@@ -25,38 +26,38 @@ void buildPlayerHub(toybox::Screen& screen, const Model& model) {
   const fui::Rect actions = screen.takeBottom(static_cast<int16_t>(actionRowHeight * 2 + kActionGap), toybox::kGutter);
   const int16_t actionWidth = static_cast<int16_t>((actions.width - kActionGap) / 2);
   const fui::Rect guestButton = fui::makeRect(actions.x, actions.y, actionWidth, actionRowHeight);
-  const fui::Rect profileButton = fui::makeRect(static_cast<int16_t>(guestButton.right() + kActionGap), actions.y,
-                                                static_cast<int16_t>(actions.right() - guestButton.right() - kActionGap),
-                                                actionRowHeight);
-  const fui::Rect callsignButton = fui::makeRect(actions.x, static_cast<int16_t>(actions.y + actionRowHeight + kActionGap),
-                                                 actionWidth, actionRowHeight);
+  const fui::Rect profileButton =
+      fui::makeRect(static_cast<int16_t>(guestButton.right() + kActionGap), actions.y,
+                    static_cast<int16_t>(actions.right() - guestButton.right() - kActionGap), actionRowHeight);
+  const fui::Rect callsignButton = fui::makeRect(
+      actions.x, static_cast<int16_t>(actions.y + actionRowHeight + kActionGap), actionWidth, actionRowHeight);
   const fui::Rect registerButton =
       fui::makeRect(static_cast<int16_t>(callsignButton.right() + kActionGap), callsignButton.y,
                     static_cast<int16_t>(actions.right() - callsignButton.right() - kActionGap), actionRowHeight);
 
   fui::ButtonProps guest;
-  guest.label = "GUEST";
+  guest.label = toybox::localize("GUEST");
   guest.action = ActionUseGuest;
   guest.enabled = model.guestAvailable && !model.guestSelected;
   if (!guest.enabled) guest.styles = toybox::disabledButtonStyles();
   screen.button(guest, guestButton);
 
   fui::ButtonProps profile;
-  profile.label = "PROFILE";
+  profile.label = toybox::localize("PROFILE");
   profile.action = ActionViewProfile;
   profile.enabled = model.profileAvailable;
   if (!profile.enabled) profile.styles = toybox::disabledButtonStyles();
   screen.button(profile, profileButton);
 
   fui::ButtonProps callsign;
-  callsign.label = "CALLSIGN";
+  callsign.label = toybox::localize("CALLSIGN");
   callsign.action = ActionEditCallsign;
   callsign.enabled = model.guestAvailable && model.guestSelected;
   if (!callsign.enabled) callsign.styles = toybox::disabledButtonStyles();
   screen.button(callsign, callsignButton);
 
   fui::ButtonProps registration;
-  registration.label = "REGISTER";
+  registration.label = toybox::localize("REGISTER");
   registration.action = ActionRegisterGuest;
   registration.enabled = model.guestAvailable && model.guestSelected && model.canRegisterGuest;
   if (!registration.enabled) registration.styles = toybox::disabledButtonStyles();
@@ -75,8 +76,8 @@ void buildPlayerHub(toybox::Screen& screen, const Model& model) {
   }
 
   const int16_t textX = static_cast<int16_t>(face.right() + toybox::kGutter);
-  const fui::Rect textBand = fui::makeRect(textX, card.y,
-                                           static_cast<int16_t>(card.right() - toybox::kGutter - textX), card.height);
+  const fui::Rect textBand =
+      fui::makeRect(textX, card.y, static_cast<int16_t>(card.right() - toybox::kGutter - textX), card.height);
 
   fui::TextStyle nameStyle;
   nameStyle.font = toybox::kUiFont;
@@ -96,18 +97,17 @@ void buildPlayerHub(toybox::Screen& screen, const Model& model) {
   const char* status = model.message;
   if (status == nullptr || status[0] == '\0') {
     if (!model.guestAvailable && model.activePlayerIndex < 0) {
-      status = "PLAYER STORAGE UNAVAILABLE";
+      status = toybox::localize("PLAYER STORAGE UNAVAILABLE");
     } else if (model.guestSelected) {
       if (model.canRegisterGuest) {
-        std::snprintf(fallback, sizeof(fallback), "%u MATCH%s - READY TO REGISTER",
-                      static_cast<unsigned>(model.guestCompletedMatches),
-                      model.guestCompletedMatches == 1 ? "" : "ES");
+        std::snprintf(fallback, sizeof(fallback), toybox::localize("%u MATCH%s - READY TO REGISTER"),
+                      static_cast<unsigned>(model.guestCompletedMatches), model.guestCompletedMatches == 1 ? "" : "ES");
       } else {
-        std::snprintf(fallback, sizeof(fallback), "PLAY ONE MATCH TO REGISTER");
+        std::snprintf(fallback, sizeof(fallback), "%s", toybox::localize("PLAY ONE MATCH TO REGISTER"));
       }
       status = fallback;
     } else {
-      status = "REGISTERED PLAYER";
+      status = toybox::localize("REGISTERED PLAYER");
     }
   }
   screen.target().text(fui::makeRect(textBand.x, static_cast<int16_t>(textBand.y + 57), textBand.width, 20), status,
@@ -131,7 +131,7 @@ void buildPlayerHub(toybox::Screen& screen, const Model& model) {
     const fui::Rect hint = screen.takeTop(42);
     fui::TextStyle emptyStyle = smallStyle;
     emptyStyle.align = fui::TextAlign::Center;
-    screen.target().text(hint, "NO SAVED PLAYERS YET", emptyStyle);
+    screen.target().text(hint, toybox::localize("NO SAVED PLAYERS YET"), emptyStyle);
   }
 }
 

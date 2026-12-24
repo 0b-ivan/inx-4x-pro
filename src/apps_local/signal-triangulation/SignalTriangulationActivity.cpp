@@ -1,14 +1,15 @@
 #include "SignalTriangulationActivity.h"
-#include "DevMode.h"
-#include "../Shelf.h"
 
 #include <Logging.h>
 #include <WiFi.h>
 
+#include "../Shelf.h"
+#include "../radio/RadioManager.h"
+#include "DevMode.h"
 #include "MappedInputManager.h"
+#include "components/GermanText.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
-#include "../radio/RadioManager.h"
 
 // ---- onEnter / onExit -------------------------------------------------------
 
@@ -69,9 +70,8 @@ void SignalTriangulationActivity::processInitialScan() {
 
       uint8_t* bssidBytes = WiFi.BSSID(i);
       if (bssidBytes) {
-        snprintf(ap.bssid, sizeof(ap.bssid), "%02X:%02X:%02X:%02X:%02X:%02X",
-                 bssidBytes[0], bssidBytes[1], bssidBytes[2],
-                 bssidBytes[3], bssidBytes[4], bssidBytes[5]);
+        snprintf(ap.bssid, sizeof(ap.bssid), "%02X:%02X:%02X:%02X:%02X:%02X", bssidBytes[0], bssidBytes[1],
+                 bssidBytes[2], bssidBytes[3], bssidBytes[4], bssidBytes[5]);
       } else {
         ap.bssid[0] = '\0';
       }
@@ -104,8 +104,7 @@ void SignalTriangulationActivity::processReadingScan() {
       uint8_t* bssidBytes = WiFi.BSSID(i);
       if (!bssidBytes) continue;
       char bssidStr[18];
-      snprintf(bssidStr, sizeof(bssidStr), "%02X:%02X:%02X:%02X:%02X:%02X",
-               bssidBytes[0], bssidBytes[1], bssidBytes[2],
+      snprintf(bssidStr, sizeof(bssidStr), "%02X:%02X:%02X:%02X:%02X:%02X", bssidBytes[0], bssidBytes[1], bssidBytes[2],
                bssidBytes[3], bssidBytes[4], bssidBytes[5]);
       if (strcmp(bssidStr, targetBssid) == 0) {
         rssiAccumulator += WiFi.RSSI(i);
@@ -141,7 +140,10 @@ void SignalTriangulationActivity::loop() {
       scanning = false;
       WiFi.scanDelete();
       currentReading = 0;
-      for (int i = 0; i < 3; i++) { readings[i].taken = false; readings[i].rssi = 0; }
+      for (int i = 0; i < 3; i++) {
+        readings[i].taken = false;
+        readings[i].rssi = 0;
+      }
       requestUpdate();
     } else {
       shelf::leave(renderer, mappedInput);
@@ -158,10 +160,16 @@ void SignalTriangulationActivity::loop() {
     const int count = apCount;
 
     buttonNavigator.onNext([this, count] {
-      if (count > 0) { apIndex = ButtonNavigator::nextIndex(apIndex, count); requestUpdate(); }
+      if (count > 0) {
+        apIndex = ButtonNavigator::nextIndex(apIndex, count);
+        requestUpdate();
+      }
     });
     buttonNavigator.onPrevious([this, count] {
-      if (count > 0) { apIndex = ButtonNavigator::previousIndex(apIndex, count); requestUpdate(); }
+      if (count > 0) {
+        apIndex = ButtonNavigator::previousIndex(apIndex, count);
+        requestUpdate();
+      }
     });
 
     if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
@@ -171,27 +179,37 @@ void SignalTriangulationActivity::loop() {
         memcpy(targetSsid, selected.ssid, sizeof(targetSsid));
         state = TAKE_READINGS;
         currentReading = 0;
-        for (int i = 0; i < 3; i++) { readings[i].taken = false; readings[i].rssi = 0; }
+        for (int i = 0; i < 3; i++) {
+          readings[i].taken = false;
+          readings[i].rssi = 0;
+        }
         scanning = false;
         requestUpdate();
       }
     }
 
     if (mappedInput.wasReleased(MappedInputManager::Button::PageForward)) {
-      startInitialScan(); requestUpdate();
+      startInitialScan();
+      requestUpdate();
     }
     {
       int tx_ = 0, ty_ = 0;
       if (mappedInput.wasScreenTapped(tx_, ty_)) {
         const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-        if (btn == 1) { shelf::leave(renderer, mappedInput); return; }
+        if (btn == 1) {
+          shelf::leave(renderer, mappedInput);
+          return;
+        }
         if (btn == 2 && apCount > 0) {
           const VisibleAp& sel = apList[apIndex];
           memcpy(targetBssid, sel.bssid, sizeof(targetBssid));
           memcpy(targetSsid, sel.ssid, sizeof(targetSsid));
           state = TAKE_READINGS;
           currentReading = 0;
-          for (int i = 0; i < 3; i++) { readings[i].taken = false; readings[i].rssi = 0; }
+          for (int i = 0; i < 3; i++) {
+            readings[i].taken = false;
+            readings[i].rssi = 0;
+          }
           scanning = false;
           requestUpdate();
           return;
@@ -205,10 +223,12 @@ void SignalTriangulationActivity::loop() {
           const int pageItems = std::max(1, contentH / rowStep);
           const int pageStart = (apIndex / pageItems) * pageItems;
           const int pageCount = std::min(pageItems, count - pageStart);
-          const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0,
-                                                renderer.getScreenWidth(), m.listRowHeight);
+          const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0, renderer.getScreenWidth(),
+                                               m.listRowHeight);
           if (rt == MappedInputManager::RowTouch::Tap && touchRow >= 0 && touchRow < pageCount) {
-            apIndex = pageStart + touchRow; requestUpdate();
+            mappedInput.tapConfirms();
+            apIndex = pageStart + touchRow;
+            requestUpdate();
           }
         }
       }
@@ -223,18 +243,31 @@ void SignalTriangulationActivity::loop() {
     }
 
     if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
-      if (currentReading < 3 && !scanning) { startReadingScan(); requestUpdate(); }
+      if (currentReading < 3 && !scanning) {
+        startReadingScan();
+        requestUpdate();
+      }
     }
     {
       int tx_ = 0, ty_ = 0;
       if (mappedInput.wasScreenTapped(tx_, ty_)) {
         const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
         if (btn == 1) {
-          state = SELECT_AP; scanning = false; WiFi.scanDelete(); currentReading = 0;
-          for (int i = 0; i < 3; i++) { readings[i].taken = false; readings[i].rssi = 0; }
-          requestUpdate(); return;
+          state = SELECT_AP;
+          scanning = false;
+          WiFi.scanDelete();
+          currentReading = 0;
+          for (int i = 0; i < 3; i++) {
+            readings[i].taken = false;
+            readings[i].rssi = 0;
+          }
+          requestUpdate();
+          return;
         }
-        if (btn == 2 && currentReading < 3 && !scanning) { startReadingScan(); requestUpdate(); }
+        if (btn == 2 && currentReading < 3 && !scanning) {
+          startReadingScan();
+          requestUpdate();
+        }
       }
     }
     return;
@@ -245,8 +278,14 @@ void SignalTriangulationActivity::loop() {
     int tx_ = 0, ty_ = 0;
     if (mappedInput.wasScreenTapped(tx_, ty_)) {
       if (GUI.tappedAlwaysHintButton(tx_, ty_, renderer) == 1) {
-        state = SELECT_AP; scanning = false; WiFi.scanDelete(); currentReading = 0;
-        for (int i = 0; i < 3; i++) { readings[i].taken = false; readings[i].rssi = 0; }
+        state = SELECT_AP;
+        scanning = false;
+        WiFi.scanDelete();
+        currentReading = 0;
+        for (int i = 0; i < 3; i++) {
+          readings[i].taken = false;
+          readings[i].rssi = 0;
+        }
         requestUpdate();
       }
     }
@@ -270,7 +309,7 @@ void SignalTriangulationActivity::render(RenderLock&&) {
   // ---- SELECT_AP ----
   if (state == SELECT_AP) {
     if (initialScanning) {
-      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, "Scanning for APs...");
+      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, uiText("Scanning for APs..."));
       const auto labels = mappedInput.mapLabels("Back", "", "", "");
       GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
       renderer.displayBuffer();
@@ -278,8 +317,9 @@ void SignalTriangulationActivity::render(RenderLock&&) {
     }
 
     if (apCount == 0) {
-      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, "No APs found");
+      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, uiText("No APs found"));
       const auto labels = mappedInput.mapLabels("Back", "", "", "Rescan");
+      mappedInput.capsuleActsAs(3, MappedInputManager::Button::PageForward);
       GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
       renderer.displayBuffer();
       return;
@@ -293,14 +333,13 @@ void SignalTriangulationActivity::render(RenderLock&&) {
         [this](int i) -> std::string { return apList[i].ssid; },
         [this](int i) -> std::string {
           char buf[48];
-          snprintf(buf, sizeof(buf), "%d dBm  Ch%d  %s",
-                   static_cast<int>(apList[i].rssi),
-                   static_cast<int>(apList[i].channel),
-                   apList[i].bssid);
+          snprintf(buf, sizeof(buf), "%d dBm  Ch%d  %s", static_cast<int>(apList[i].rssi),
+                   static_cast<int>(apList[i].channel), apList[i].bssid);
           return buf;
         });
 
     const auto labels = mappedInput.mapLabels("Back", "Select", "", "Rescan");
+    mappedInput.capsuleActsAs(3, MappedInputManager::Button::PageForward);
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
     renderer.displayBuffer();
     return;
@@ -370,11 +409,13 @@ void SignalTriangulationActivity::render(RenderLock&&) {
   const int diagTop = headerBottom + 20;
 
   // Positions for the three circles
-  struct Pos { int x, y; };
+  struct Pos {
+    int x, y;
+  };
   const Pos pts[3] = {
-    { diagCenterX,          diagTop + CIRCLE_R },           // Point 1: top center
-    { diagCenterX - 70,     diagTop + 90 + CIRCLE_R },      // Point 2: bottom left
-    { diagCenterX + 70,     diagTop + 90 + CIRCLE_R },      // Point 3: bottom right
+      {diagCenterX, diagTop + CIRCLE_R},            // Point 1: top center
+      {diagCenterX - 70, diagTop + 90 + CIRCLE_R},  // Point 2: bottom left
+      {diagCenterX + 70, diagTop + 90 + CIRCLE_R},  // Point 3: bottom right
   };
 
   // Draw connecting lines between points

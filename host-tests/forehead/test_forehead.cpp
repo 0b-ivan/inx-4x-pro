@@ -17,8 +17,8 @@
 #include <cstdio>
 #include <cstring>
 
-#include "ForeheadCore.h"
 #include "../../src/apps_local/forehead/ForeheadWordsDe.h"
+#include "ForeheadCore.h"
 
 using namespace forehead;
 
@@ -104,17 +104,15 @@ void testNoCategoryRepeatsAnEntry() {
 // the 22-character display font and unique within each playable category.
 void testGermanDeckTranslations() {
   const char* const* const decks[] = {
-      kGermanAnimals, kGermanAct, kGermanSound, kGermanFood,
-      kGermanMovies, kGermanPeople, kGermanMusic, kGermanJobs,
-      kGermanSports, kGermanHouse, kGermanPlaces, kGermanNature, kGermanScience,
-      kGermanMyths, kGermanStorybook, kGermanKids, kGermanTricky,
+      kGermanAnimals, kGermanAct,   kGermanSound,     kGermanFood,  kGermanMovies, kGermanPeople,
+      kGermanMusic,   kGermanJobs,  kGermanSports,    kGermanHouse, kGermanPlaces, kGermanNature,
+      kGermanScience, kGermanMyths, kGermanStorybook, kGermanKids,  kGermanTricky,
   };
   const int counts[] = {
-      kGermanAnimalCount, kGermanActCount, kGermanSoundCount, kGermanFoodCount,
-      kGermanMovieCount, kGermanPeopleCount, kGermanMusicCount, kGermanJobCount,
-      kGermanSportCount, kGermanHouseCount, kGermanPlaceCount, kGermanNatureCount,
-      kGermanScienceCount, kGermanMythsCount, kGermanStorybookCount,
-      kGermanKidsCount, kGermanTrickyCount,
+      kGermanAnimalCount, kGermanActCount,    kGermanSoundCount,   kGermanFoodCount,  kGermanMovieCount,
+      kGermanPeopleCount, kGermanMusicCount,  kGermanJobCount,     kGermanSportCount, kGermanHouseCount,
+      kGermanPlaceCount,  kGermanNatureCount, kGermanScienceCount, kGermanMythsCount, kGermanStorybookCount,
+      kGermanKidsCount,   kGermanTrickyCount,
   };
   constexpr int translatedCategories = sizeof(counts) / sizeof(counts[0]);
   CHECK(translatedCategories == kCategoryCount);
@@ -130,9 +128,16 @@ void testGermanDeckTranslations() {
       CHECK(length > 0 && length <= kMaxEntryLen);
       CHECK(word[0] != ' ' && word[length - 1] != ' ');
       for (int j = 0; j < length; ++j) {
-        CHECK(word[j] >= 0x20 && word[j] <= 0x7E);
+        // Druckbares ASCII oder Ä, Ö, Ü in UTF-8; die Schrift trägt Latin-1.
+        const auto byte = static_cast<unsigned char>(word[j]);
+        const auto next = static_cast<unsigned char>(word[j + 1]);
+        if (byte == 0xC3 && (next == 0x84 || next == 0x96 || next == 0x9C)) {
+          ++j;
+          continue;
+        }
+        CHECK(byte >= 0x20 && byte <= 0x7E);
         CHECK(!(word[j] >= 'a' && word[j] <= 'z'));
-        if (j) CHECK(!(word[j] == ' ' && word[j-1] == ' '));
+        if (j) CHECK(!(word[j] == ' ' && word[j - 1] == ' '));
       }
       for (int j = i + 1; j < counts[category]; ++j) {
         CHECK(std::strcmp(word, decks[category][j]) != 0);
@@ -154,10 +159,9 @@ void testGermanDeckTranslations() {
       const int index = germanRound.cardEntry();
       CHECK(index >= kCategories[category].first);
       CHECK(index < kCategories[category].first + kCategories[category].count);
-      if (index < kCategories[category].first ||
-          index >= kCategories[category].first + kCategories[category].count) continue;
-      CHECK(std::strcmp(germanRound.cardText(),
-                        decks[category][index - kCategories[category].first]) == 0);
+      if (index < kCategories[category].first || index >= kCategories[category].first + kCategories[category].count)
+        continue;
+      CHECK(std::strcmp(germanRound.cardText(), decks[category][index - kCategories[category].first]) == 0);
       setGermanWords(false);
       CHECK(std::strcmp(germanRound.cardText(), kEntries[index]) == 0);
     }

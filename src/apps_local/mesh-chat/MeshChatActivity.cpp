@@ -1,6 +1,4 @@
 #include "MeshChatActivity.h"
-#include "DevMode.h"
-#include "../Shelf.h"
 
 #include <I18n.h>
 #include <Logging.h>
@@ -10,6 +8,10 @@
 
 #include <algorithm>
 #include <cstring>
+
+#include "../Shelf.h"
+#include "DevMode.h"
+#include "components/GermanText.h"
 #ifdef SIMULATOR
 #include <cstdio>
 #include <cstdlib>
@@ -23,11 +25,11 @@ static void meshSimTrace(const char* state, size_t peers, int messages) {
 }
 #endif
 
+#include "../util/RadioManager.h"
 #include "MappedInputManager.h"
 #include "activities/util/KeyboardEntryActivity.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
-#include "../util/RadioManager.h"
 
 MeshChatActivity* MeshChatActivity::activeInstance = nullptr;
 
@@ -74,8 +76,8 @@ void MeshChatActivity::onExit() {
     peersMux = nullptr;
   }
 #ifdef SIMULATOR
-  meshSimTrace(RADIO.getState() == RadioManager::RadioState::OFF
-                   ? "radio-off" : "radio-leak", peers.size(), messageCount);
+  meshSimTrace(RADIO.getState() == RadioManager::RadioState::OFF ? "radio-off" : "radio-leak", peers.size(),
+               messageCount);
 #endif
   Activity::onExit();
   devmode::resume();
@@ -111,7 +113,7 @@ void MeshChatActivity::initEspNow() {
   }
 
 #ifdef SIMULATOR
-  const uint8_t testMac[6] = {0x02,0,0,0,0,0x20};
+  const uint8_t testMac[6] = {0x02, 0, 0, 0, 0, 0x20};
   memcpy(localMac, testMac, 6);
 #else
   WiFi.macAddress(localMac);
@@ -178,7 +180,10 @@ void MeshChatActivity::onDataRecv(const esp_now_recv_info_t* recvInfo, const uin
           bool duplicate = false;
           portENTER_CRITICAL(&activeInstance->relayMux);
           for (int i = 0; i < DEDUP_RING_SIZE; i++) {
-            if (activeInstance->recentHashes[i] == h) { duplicate = true; break; }
+            if (activeInstance->recentHashes[i] == h) {
+              duplicate = true;
+              break;
+            }
           }
           if (!duplicate && activeInstance->relayCount < RELAY_QUEUE_SIZE) {
             // Store hash in dedup ring
@@ -205,8 +210,7 @@ void MeshChatActivity::onDataRecv(const esp_now_recv_info_t* recvInfo, const uin
     memcpy(peerName, data + 7, 15);
     peerName[15] = '\0';
 
-    if (activeInstance->peersMux &&
-        xSemaphoreTake(activeInstance->peersMux, pdMS_TO_TICKS(10)) == pdTRUE) {
+    if (activeInstance->peersMux && xSemaphoreTake(activeInstance->peersMux, pdMS_TO_TICKS(10)) == pdTRUE) {
       bool found = false;
       for (auto& p : activeInstance->peers) {
         if (memcmp(p.mac, mac, 6) == 0) {
@@ -285,14 +289,13 @@ void MeshChatActivity::loop() {
     const char* scenarioRaw = std::getenv("CROSSPLAY_SIM_MESH_SCENARIO");
     const std::string scenario = scenarioRaw ? scenarioRaw : "normal";
     if (scenario == "malformed") {
-      const uint8_t mac[6] = {0x02,0,0,0,0,0x21};
-      uint8_t truncated[5] = {FRAME_CHAT,0,0,0,0};
+      const uint8_t mac[6] = {0x02, 0, 0, 0, 0, 0x21};
+      uint8_t truncated[5] = {FRAME_CHAT, 0, 0, 0, 0};
       esp_now_sim_deliver(mac, truncated, 5);
     } else if (scenario != "empty") {
-      const uint8_t macA[6] = {0x02,0,0,0,0,0x21};
-      const uint8_t macB[6] = {0x02,0,0,0,0,0x22};
-      auto deliverPeer = [](const uint8_t* mac, const char* name,
-                            const char* content) {
+      const uint8_t macA[6] = {0x02, 0, 0, 0, 0, 0x21};
+      const uint8_t macB[6] = {0x02, 0, 0, 0, 0, 0x22};
+      auto deliverPeer = [](const uint8_t* mac, const char* name, const char* content) {
         uint8_t presence[23] = {};
         presence[0] = FRAME_PRESENCE;
         memcpy(presence + 1, mac, 6);
@@ -361,17 +364,16 @@ void MeshChatActivity::loop() {
 
       // Confirm -> compose message (keyboard)
       if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
-        startActivityForResult(
-            std::make_unique<KeyboardEntryActivity>(renderer, mappedInput, "Message", "", 199),
-            [this](const ActivityResult& result) {
-              if (!result.isCancelled) {
-                const auto& text = std::get<KeyboardResult>(result.data).text;
-                if (!text.empty()) {
-                  sendMessage(text.c_str());
-                }
-              }
-              requestUpdate();
-            });
+        startActivityForResult(std::make_unique<KeyboardEntryActivity>(renderer, mappedInput, "Message", "", 199),
+                               [this](const ActivityResult& result) {
+                                 if (!result.isCancelled) {
+                                   const auto& text = std::get<KeyboardResult>(result.data).text;
+                                   if (!text.empty()) {
+                                     sendMessage(text.c_str());
+                                   }
+                                 }
+                                 requestUpdate();
+                               });
       }
 
       // Right -> show peers
@@ -391,7 +393,9 @@ void MeshChatActivity::loop() {
         int tx_ = 0, ty_ = 0;
         if (mappedInput.wasScreenTapped(tx_, ty_)) {
           const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-          if (btn == 1) { shelf::leave(renderer, mappedInput); }
+          if (btn == 1) {
+            shelf::leave(renderer, mappedInput);
+          }
           if (btn == 4) {
             state = PEERS;
             peerSelectorIndex = 0;
@@ -401,15 +405,14 @@ void MeshChatActivity::loop() {
             requestUpdate();
           }
           if (btn == 2) {
-            startActivityForResult(
-                std::make_unique<KeyboardEntryActivity>(renderer, mappedInput, "Message", "", 199),
-                [this](const ActivityResult& result) {
-                  if (!result.isCancelled) {
-                    const auto& text = std::get<KeyboardResult>(result.data).text;
-                    if (!text.empty()) sendMessage(text.c_str());
-                  }
-                  requestUpdate();
-                });
+            startActivityForResult(std::make_unique<KeyboardEntryActivity>(renderer, mappedInput, "Message", "", 199),
+                                   [this](const ActivityResult& result) {
+                                     if (!result.isCancelled) {
+                                       const auto& text = std::get<KeyboardResult>(result.data).text;
+                                       if (!text.empty()) sendMessage(text.c_str());
+                                     }
+                                     requestUpdate();
+                                   });
           }
         }
       }
@@ -424,10 +427,12 @@ void MeshChatActivity::loop() {
       }
       if (peerCount > 0) {
         buttonNavigator.onNext([this, peerCount] {
-          peerSelectorIndex = ButtonNavigator::nextIndex(peerSelectorIndex, peerCount); requestUpdate();
+          peerSelectorIndex = ButtonNavigator::nextIndex(peerSelectorIndex, peerCount);
+          requestUpdate();
         });
         buttonNavigator.onPrevious([this, peerCount] {
-          peerSelectorIndex = ButtonNavigator::previousIndex(peerSelectorIndex, peerCount); requestUpdate();
+          peerSelectorIndex = ButtonNavigator::previousIndex(peerSelectorIndex, peerCount);
+          requestUpdate();
         });
       }
 
@@ -440,7 +445,8 @@ void MeshChatActivity::loop() {
       }
 
       if (mappedInput.wasReleased(MappedInputManager::Button::PageForward)) {
-        relayMode = !relayMode; requestUpdate();
+        relayMode = !relayMode;
+        requestUpdate();
       }
       {
         int tx_ = 0, ty_ = 0;
@@ -469,8 +475,12 @@ void MeshChatActivity::loop() {
 void MeshChatActivity::render(RenderLock&&) {
   renderer.clearScreen();
   switch (state) {
-    case CHAT_VIEW: renderChatView(); break;
-    case PEERS: renderPeers(); break;
+    case CHAT_VIEW:
+      renderChatView();
+      break;
+    case PEERS:
+      renderPeers();
+      break;
   }
   renderer.displayBuffer();
 }
@@ -496,8 +506,8 @@ void MeshChatActivity::renderChatView() const {
   int localCount, localHead, localScroll;
 
   portENTER_CRITICAL(&msgMux);
-  localCount  = messageCount;
-  localHead   = messageHead;
+  localCount = messageCount;
+  localHead = messageHead;
   localScroll = scrollOffset;
 
   if (localCount > 0) {
@@ -517,8 +527,7 @@ void MeshChatActivity::renderChatView() const {
   } else {
     snprintf(subtitle, sizeof(subtitle), "%d msgs | %d peers", localCount, peersCount);
   }
-  GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight},
-                 "Mesh Chat", subtitle);
+  GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "Mesh Chat", subtitle);
 
   const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
   const int contentBottom = pageHeight - metrics.buttonHintsHeight - metrics.verticalSpacing;
@@ -526,7 +535,7 @@ void MeshChatActivity::renderChatView() const {
 
   if (localCount == 0) {
     renderer.drawCenteredText(UI_10_FONT_ID, (contentTop + contentBottom) / 2,
-                              "No messages yet. Press Confirm to send.");
+                              uiText("No messages yet. Press Confirm to send."));
   } else {
     // Render messages from newest (bottom) to oldest (top).
     // visibleMsgs[0] is the newest visible message; iterate forward to go older.
@@ -564,36 +573,30 @@ void MeshChatActivity::renderPeers() const {
 
   char subtitle[32];
   snprintf(subtitle, sizeof(subtitle), "%d nearby", static_cast<int>(peersCopy.size()));
-  GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight},
-                 "Peers", subtitle);
+  GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "Peers", subtitle);
 
   const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
   const int contentHeight = pageHeight - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
 
   if (peersCopy.empty()) {
-    renderer.drawCenteredText(UI_10_FONT_ID, contentTop + contentHeight / 2,
-                              "No peers discovered yet...");
+    renderer.drawCenteredText(UI_10_FONT_ID, contentTop + contentHeight / 2, uiText("No peers discovered yet..."));
   } else {
     GUI.drawList(
-        renderer, Rect{0, contentTop, pageWidth, contentHeight},
-        static_cast<int>(peersCopy.size()), peerSelectorIndex,
-        [&peersCopy](int index) -> std::string {
-          return std::string(peersCopy[index].name);
-        },
+        renderer, Rect{0, contentTop, pageWidth, contentHeight}, static_cast<int>(peersCopy.size()), peerSelectorIndex,
+        [&peersCopy](int index) -> std::string { return std::string(peersCopy[index].name); },
         [&peersCopy](int index) -> std::string {
           char buf[48];
           unsigned long ago = (millis() - peersCopy[index].lastSeen) / 1000;
-          snprintf(buf, sizeof(buf), "%02X:%02X:%02X:%02X:%02X:%02X  %lus ago",
-                   peersCopy[index].mac[0], peersCopy[index].mac[1], peersCopy[index].mac[2],
-                   peersCopy[index].mac[3], peersCopy[index].mac[4], peersCopy[index].mac[5], ago);
+          snprintf(buf, sizeof(buf), "%02X:%02X:%02X:%02X:%02X:%02X  %lus ago", peersCopy[index].mac[0],
+                   peersCopy[index].mac[1], peersCopy[index].mac[2], peersCopy[index].mac[3], peersCopy[index].mac[4],
+                   peersCopy[index].mac[5], ago);
           return buf;
         });
   }
 
   char relayStr[24];
   snprintf(relayStr, sizeof(relayStr), "Relay: %s", relayMode ? "ON" : "OFF");
-  renderer.drawText(SMALL_FONT_ID, metrics.contentSidePadding,
-                    pageHeight - metrics.buttonHintsHeight - 22, relayStr);
+  renderer.drawText(SMALL_FONT_ID, metrics.contentSidePadding, pageHeight - metrics.buttonHintsHeight - 22, relayStr);
 
   const auto labels = mappedInput.mapLabels("Back", "Relay", "^", "v");
   GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);

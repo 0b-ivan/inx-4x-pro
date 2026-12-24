@@ -1,6 +1,7 @@
 #pragma once
-#include <memory>
 #include <Memory.h>
+
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -64,6 +65,8 @@ class ClockActivity final : public Activity {
   static void formatTime(unsigned long ms, char* buf, size_t bufLen);
   const char* pomStateLabel() const;
 
+  bool modeCapsule = false;  // die erste Schaltfläche heißt gerade „Mode“
+  void showModeCapsule(bool isMode);
   void renderNtpClock();
   void renderStopwatch();
   void renderPomodoro();

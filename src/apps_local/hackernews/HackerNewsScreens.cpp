@@ -171,6 +171,7 @@ void buildList(toybox::Screen& screen, const ListModel& model) {
     const auto segment = [&screen, y, half](const char* label, const fui::ActionId action, const int16_t x,
                                             const bool here) {
       fui::ButtonProps button;
+      button.text = toybox::buttonText(screen.theme());
       button.label = label;
       // Inert where you already are, rather than absent: a segment that
       // disappears moves its neighbour, and the pair is the map.
@@ -291,6 +292,7 @@ void buildReader(toybox::Screen& screen, const ReaderModel& model) {
   const auto footerButton = [&screen, footerY](const char* label, const fui::ActionId action, const int16_t x,
                                                const int16_t width, const bool enabled) {
     fui::ButtonProps button;
+    button.text = toybox::buttonText(screen.theme());
     button.label = label;
     button.action = enabled ? action : fui::NO_ACTION;
     // Dimmed rather than removed: a control that vanishes moves its neighbours,
@@ -336,6 +338,7 @@ void buildNotice(toybox::Screen& screen, const NoticeModel& model) {
   // lesser doors sit at the bottom, where a thumb rests.
   if (model.actionLabel != nullptr) {
     fui::ButtonProps action;
+    action.text = toybox::buttonText(screen.theme());
     action.label = model.actionLabel;
     action.action = ActionNotice;
     screen.button(action, fui::makeRect(toybox::kMargin,

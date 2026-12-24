@@ -9,6 +9,7 @@
 #include <cstring>
 
 #include "../Shelf.h"
+#include "../ui/LocalI18n.h"
 #include "../ui/Toybox.h"
 #include "../ui/ToyboxFonts.h"
 #include "../ui/ToyboxIcons.h"
@@ -918,7 +919,8 @@ void JaipurActivity::drawPriceList(const Rect& slot) const {
   const int deepest = jaipur::kPileDepth[static_cast<int>(Good::Leather)];
   const int cell = (slot.width - markW) / deepest;
 
-  toybox::drawCapsCentered(renderer, toybox::kTileFontId, slot.x, top, headH, "WHAT EACH GOOD PAYS, BEST FIRST", true);
+  toybox::drawCapsCentered(renderer, toybox::kTileFontId, slot.x, top, headH,
+                           toybox::localize("WHAT EACH GOOD PAYS, BEST FIRST"), true);
   renderer.fillRect(slot.x, top + headH, slot.width, toybox::kRule, true);
 
   for (int g = 0; g < kGoodCount; ++g) {

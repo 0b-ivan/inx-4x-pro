@@ -3,13 +3,8 @@
 // The shelf: everything this fork adds to the device, and the only way in or
 // out of it.
 //
-// Home gets two rows, GAMES and APPS, as siblings. Each opens a folder holding
-// the things of that kind. That is the whole hierarchy.
-//
-//   Home
-//     Browse Files / Recent Books / File Transfer / Settings   (upstream's)
-//     GAMES >   chess, battleship, connections, solitaire
-//     APPS  >   study, hacker news, ...
+// Die Leiste am unteren Rand bietet GAMES und APPS. Jeder Ordner zeigt eine
+// Übersicht (zuletzt benutzt, Kategorien) und je Kategorie eine Liste.
 //
 // ---------------------------------------------------------------------------
 // Three rules, and the reason each exists.
@@ -36,6 +31,7 @@
 // ours. None of them should ever name a destination.
 // ---------------------------------------------------------------------------
 
+#include <I18n.h>
 #include <Icon.h>
 
 #include <memory>
@@ -61,6 +57,14 @@ struct Item {
   // 1735 icons Lucide ships rather than a growing enum.
   const freeink::Icon* icon;
   std::unique_ptr<Activity> (*create)(GfxRenderer&, MappedInputManager&);
+  uint8_t category;  // Index in Folder::categories
+};
+
+// Eine Gruppe innerhalb eines Ordners. Kein Unterordner: nur eine Gliederung
+// derselben Liste.
+struct Category {
+  StrId title;
+  const freeink::Icon* icon;
 };
 
 // A titled list of items. Note what is absent: a Folder cannot contain a
@@ -84,14 +88,20 @@ struct Folder {
   // bar is the only way into PLAYER, where it is changed. False elsewhere,
   // where it would be a face with no job.
   bool showsDeviceName;
+  const Category* categories;
+  int categoryCount;
 };
 
 const Folder* folders();
 int folderCount();
 const char* folderTitle(int index);
 
-// Open folder `index` from Home. Out of range is a no-op and logged.
-void openFolder(int index, GfxRenderer& renderer, MappedInputManager& mappedInput);
+// Open folder `index`. Out of range is a no-op and logged. category >= 0 opens
+// that category directly, -1 the overview.
+void openFolder(int index, GfxRenderer& renderer, MappedInputManager& mappedInput, int category = -1);
+
+// Die zuletzt geöffneten Einträge des Ordners, neueste zuerst. Liefert die Anzahl.
+int recentItems(int folder, int* out, int max);
 
 // Open item `item` of folder `folder`, and remember which folder it came from
 // so leave() can undo it. False if the item could not be created, in which case
@@ -141,20 +151,8 @@ void autostartFromEnv(GfxRenderer& renderer, MappedInputManager& mappedInput);
 // store it could not leave.
 void leave(GfxRenderer& renderer, MappedInputManager& mappedInput);
 
-// Which shelf row Home should select on entry, or -1 if the shelf was not the
-// last thing open. Home restores its own selection by matching the departing
-// activity's name against its HomeMenuItem list, which has no idea our rows
-// exist; this is how leaving GAMES puts the cursor back on GAMES.
-int lastFolderOnHome();
-
-// The row folder `index` should reopen on -- which is to say the PAGE it should
-// reopen on, since the page is the row's. 0 if it has never been left anywhere.
-//
-// A folder is destroyed when it launches something and again when you walk out
-// of it, so without this you come back from the third game with the cursor on
-// the first, and you come back from a book to page one of a folder you had
-// paged to the end of. Home has the same problem and the same answer; see
-// lastFolderOnHome().
+// The row of the item last opened from folder `index`, 0 if none. The folder
+// uses it to reopen a category on the page that shows that item.
 int resumeRowIn(int index);
 
 // Remember that folder `index` is standing on `row`, so that is where it comes

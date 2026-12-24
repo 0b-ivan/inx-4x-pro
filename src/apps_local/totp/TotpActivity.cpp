@@ -8,6 +8,8 @@
 #include <ctime>
 #include <string>
 
+#include "../ui/LocalI18n.h"
+
 #if defined(SIMULATOR)
 #include <HalStorage.h>
 #else
@@ -281,21 +283,23 @@ bool TotpActivity::initialiseVault(const char* pin) {
 }
 
 void TotpActivity::beginUnlock() {
-  auto keyboard =
-      makeUniqueNoThrow<KeyboardEntryActivity>(renderer, mappedInput, "VAULT PIN", "", 12, InputType::Password);
+  auto keyboard = makeUniqueNoThrow<KeyboardEntryActivity>(renderer, mappedInput, toybox::localize("VAULT PIN"), "", 12,
+                                                           InputType::Password);
   if (!keyboard) {
-    showNotice("LOW MEMORY", "The PIN keyboard could not be opened. Try again.", Phase::Locked);
+    showNotice(toybox::localize("LOW MEMORY"), toybox::localize("The PIN keyboard could not be opened. Try again."),
+               Phase::Locked);
     return;
   }
   startActivityForResult(std::move(keyboard), [this](const ActivityResult& result) {
     if (result.isCancelled || !std::holds_alternative<KeyboardResult>(result.data)) return;
     const std::string& pin = std::get<KeyboardResult>(result.data).text;
     if (!validPin(pin.c_str())) {
-      showNotice("INVALID PIN", "Use 6 to 12 digits.", Phase::Locked);
+      showNotice(toybox::localize("INVALID PIN"), toybox::localize("Use 6 to 12 digits."), Phase::Locked);
       return;
     }
     if (!unlockWithPin(pin.c_str())) {
-      showNotice("UNLOCK FAILED", "The PIN is wrong or the vault is damaged.", Phase::Locked);
+      showNotice(toybox::localize("UNLOCK FAILED"), toybox::localize("The PIN is wrong or the vault is damaged."),
+                 Phase::Locked);
       return;
     }
     phase_ = Phase::List;
@@ -306,35 +310,39 @@ void TotpActivity::beginUnlock() {
 }
 
 void TotpActivity::beginSetPin() {
-  auto keyboard =
-      makeUniqueNoThrow<KeyboardEntryActivity>(renderer, mappedInput, "NEW VAULT PIN", "", 12, InputType::Password);
+  auto keyboard = makeUniqueNoThrow<KeyboardEntryActivity>(renderer, mappedInput, toybox::localize("NEW VAULT PIN"), "",
+                                                           12, InputType::Password);
   if (!keyboard) {
-    showNotice("LOW MEMORY", "The PIN keyboard could not be opened. Try again.", Phase::SetupPin);
+    showNotice(toybox::localize("LOW MEMORY"), toybox::localize("The PIN keyboard could not be opened. Try again."),
+               Phase::SetupPin);
     return;
   }
   startActivityForResult(std::move(keyboard), [this](const ActivityResult& result) {
     if (result.isCancelled || !std::holds_alternative<KeyboardResult>(result.data)) return;
     const std::string pin = std::get<KeyboardResult>(result.data).text;
     if (!validPin(pin.c_str())) {
-      showNotice("INVALID PIN", "Use 6 to 12 digits.", Phase::SetupPin);
+      showNotice(toybox::localize("INVALID PIN"), toybox::localize("Use 6 to 12 digits."), Phase::SetupPin);
       return;
     }
 
-    auto confirm = makeUniqueNoThrow<KeyboardEntryActivity>(renderer, mappedInput, "CONFIRM VAULT PIN", "", 12,
-                                                            InputType::Password);
+    auto confirm = makeUniqueNoThrow<KeyboardEntryActivity>(
+        renderer, mappedInput, toybox::localize("CONFIRM VAULT PIN"), "", 12, InputType::Password);
     if (!confirm) {
-      showNotice("LOW MEMORY", "The PIN keyboard could not be opened. Try again.", Phase::SetupPin);
+      showNotice(toybox::localize("LOW MEMORY"), toybox::localize("The PIN keyboard could not be opened. Try again."),
+                 Phase::SetupPin);
       return;
     }
     startActivityForResult(std::move(confirm), [this, pin](const ActivityResult& confirmResult) {
       if (confirmResult.isCancelled || !std::holds_alternative<KeyboardResult>(confirmResult.data)) return;
       const std::string& confirmation = std::get<KeyboardResult>(confirmResult.data).text;
       if (confirmation != pin) {
-        showNotice("PIN MISMATCH", "The two PIN entries did not match.", Phase::SetupPin);
+        showNotice(toybox::localize("PIN MISMATCH"), toybox::localize("The two PIN entries did not match."),
+                   Phase::SetupPin);
         return;
       }
       if (!initialiseVault(pin.c_str())) {
-        showNotice("NOT SAVED", "The encrypted vault could not be created.", Phase::SetupPin);
+        showNotice(toybox::localize("NOT SAVED"), toybox::localize("The encrypted vault could not be created."),
+                   Phase::SetupPin);
         return;
       }
       phase_ = Phase::List;
@@ -365,7 +373,8 @@ void TotpActivity::onEnter() {
   toybox::ensureFonts(renderer);
 #if defined(SIMULATOR)
   if (!loadAccounts()) {
-    showNotice("STORE RESET", "The authenticator store was unreadable and was reset.");
+    showNotice(toybox::localize("STORE RESET"),
+               toybox::localize("The authenticator store was unreadable and was reset."));
   } else {
     phase_ = Phase::List;
   }
@@ -410,21 +419,22 @@ void TotpActivity::showNotice(const char* headline, const char* message, const P
 
 void TotpActivity::beginAdd() {
   if (store_.count >= kMaxAccounts) {
-    showNotice("FULL", "This build stores up to 16 TOTP accounts.");
+    showNotice("FULL", toybox::localize("This build stores up to 16 TOTP accounts."));
     return;
   }
 
-  auto keyboard =
-      makeUniqueNoThrow<KeyboardEntryActivity>(renderer, mappedInput, "ACCOUNT NAME", "", 39, InputType::Text);
+  auto keyboard = makeUniqueNoThrow<KeyboardEntryActivity>(renderer, mappedInput, toybox::localize("ACCOUNT NAME"), "",
+                                                           39, InputType::Text);
   if (!keyboard) {
-    showNotice("LOW MEMORY", "The account editor could not be opened. Try again after leaving other apps.");
+    showNotice(toybox::localize("LOW MEMORY"),
+               toybox::localize("The account editor could not be opened. Try again after leaving other apps."));
     return;
   }
   startActivityForResult(std::move(keyboard), [this](const ActivityResult& result) {
     if (result.isCancelled || !std::holds_alternative<KeyboardResult>(result.data)) return;
     const std::string& name = std::get<KeyboardResult>(result.data).text;
     if (name.empty()) {
-      showNotice("NO NAME", "Give the account a name before saving it.");
+      showNotice(toybox::localize("NO NAME"), toybox::localize("Give the account a name before saving it."));
       return;
     }
     addSecretForName(name.c_str());
@@ -433,10 +443,11 @@ void TotpActivity::beginAdd() {
 
 void TotpActivity::addSecretForName(const char* name) {
   const std::string savedName(name == nullptr ? "" : name);
-  auto keyboard = makeUniqueNoThrow<KeyboardEntryActivity>(renderer, mappedInput, "BASE32 SECRET", "",
+  auto keyboard = makeUniqueNoThrow<KeyboardEntryActivity>(renderer, mappedInput, toybox::localize("BASE32 SECRET"), "",
                                                            totp::kMaxSecretChars, InputType::Password);
   if (!keyboard) {
-    showNotice("LOW MEMORY", "The secret editor could not be opened. Try again after leaving other apps.");
+    showNotice(toybox::localize("LOW MEMORY"),
+               toybox::localize("The secret editor could not be opened. Try again after leaving other apps."));
     return;
   }
   startActivityForResult(std::move(keyboard), [this, savedName](const ActivityResult& result) {
@@ -450,7 +461,8 @@ void TotpActivity::addAccount(const char* name, const char* secretInput) {
 
   char normalized[totp::kMaxSecretChars + 1]{};
   if (!totp::normalizeSecret(secretInput, normalized, sizeof(normalized))) {
-    showNotice("BAD SECRET", "The secret must be Base32: A-Z and 2-7. Spaces and dashes are fine.");
+    showNotice(toybox::localize("BAD SECRET"),
+               toybox::localize("The secret must be Base32: A-Z and 2-7. Spaces and dashes are fine."));
     return;
   }
 
@@ -465,7 +477,8 @@ void TotpActivity::addAccount(const char* name, const char* secretInput) {
   if (!saveAccounts()) {
     --store_.count;
     store_.accounts[store_.count] = Account{};
-    showNotice("NOT SAVED", "The account could not be written to internal storage.");
+    showNotice(toybox::localize("NOT SAVED"),
+               toybox::localize("The account could not be written to internal storage."));
     return;
   }
 
@@ -494,7 +507,8 @@ void TotpActivity::deleteSelected() {
   --store_.count;
   store_.accounts[store_.count] = Account{};
   if (!saveAccounts()) {
-    showNotice("NOT SAVED", "The account was removed in memory, but storage did not accept the change.");
+    showNotice(toybox::localize("NOT SAVED"),
+               toybox::localize("The account was removed in memory, but storage did not accept the change."));
     return;
   }
   selected_ = -1;
@@ -649,14 +663,15 @@ void TotpActivity::render(RenderLock&&) {
 
   switch (phase_) {
     case Phase::Locked: {
-      chrome(screen, "AUTHENTICATOR");
+      chrome(screen, toybox::localize("AUTHENTICATOR"));
       const fui::Rect body = screen.body();
-      target.text(fui::makeRect(toybox::kMargin, static_cast<int16_t>(body.y + 70), width, 40), "VAULT LOCKED",
-                  centeredBold(screen.theme().bodyText));
+      target.text(fui::makeRect(toybox::kMargin, static_cast<int16_t>(body.y + 70), width, 40),
+                  toybox::localize("VAULT LOCKED"), centeredBold(screen.theme().bodyText));
       target.text(fui::makeRect(toybox::kMargin, static_cast<int16_t>(body.y + 120), width, 160),
-                  "Enter your PIN to decrypt the stored TOTP accounts.", centered(screen.theme().bodyText, 4));
+                  toybox::localize("Enter your PIN to decrypt the stored TOTP accounts."),
+                  centered(screen.theme().bodyText, 4));
       fui::ButtonProps unlock;
-      unlock.label = "UNLOCK";
+      unlock.label = toybox::localize("UNLOCK");
       unlock.action = kActionUnlock;
       unlock.styles = toybox::rowStyles();
       screen.button(unlock, fui::makeRect(toybox::kMargin, footerY, width, toybox::kPillHeight));
@@ -664,15 +679,16 @@ void TotpActivity::render(RenderLock&&) {
     }
 
     case Phase::SetupPin: {
-      chrome(screen, "AUTHENTICATOR");
+      chrome(screen, toybox::localize("AUTHENTICATOR"));
       const fui::Rect body = screen.body();
       target.text(fui::makeRect(toybox::kMargin, static_cast<int16_t>(body.y + 55), width, 40),
-                  "SET UP ENCRYPTED VAULT", centeredBold(screen.theme().bodyText));
+                  toybox::localize("SET UP ENCRYPTED VAULT"), centeredBold(screen.theme().bodyText));
       target.text(fui::makeRect(toybox::kMargin, static_cast<int16_t>(body.y + 105), width, 190),
-                  "Create a 6 to 12 digit PIN. Secrets are encrypted before they are written to internal storage.",
+                  toybox::localize(
+                      "Create a 6 to 12 digit PIN. Secrets are encrypted before they are written to internal storage."),
                   centered(screen.theme().bodyText, 5));
       fui::ButtonProps setup;
-      setup.label = "SET PIN";
+      setup.label = toybox::localize("SET PIN");
       setup.action = kActionSetPin;
       setup.styles = toybox::rowStyles();
       screen.button(setup, fui::makeRect(toybox::kMargin, footerY, width, toybox::kPillHeight));
@@ -682,10 +698,10 @@ void TotpActivity::render(RenderLock&&) {
     case Phase::List: {
       char countLabel[16];
       std::snprintf(countLabel, sizeof(countLabel), "%u / %d", static_cast<unsigned>(store_.count), kMaxAccounts);
-      chrome(screen, "AUTHENTICATOR", countLabel);
+      chrome(screen, toybox::localize("AUTHENTICATOR"), countLabel);
 
       fui::ButtonProps add;
-      add.label = store_.count < kMaxAccounts ? "ADD ACCOUNT" : "FULL";
+      add.label = store_.count < kMaxAccounts ? toybox::localize("ADD ACCOUNT") : "FULL";
       add.action = kActionAdd;
       add.styles = toybox::rowStyles();
       screen.button(add, fui::makeRect(toybox::kMargin, footerY, width, toybox::kPillHeight));
@@ -697,10 +713,11 @@ void TotpActivity::render(RenderLock&&) {
       if (visibleRows_ < 1 && listHeight >= kTokenRowHeight) visibleRows_ = 1;
 
       if (store_.count == 0) {
-        target.text(fui::makeRect(toybox::kMargin, static_cast<int16_t>(body.y + 60), width, 40), "NO ACCOUNTS",
-                    centeredBold(screen.theme().bodyText));
+        target.text(fui::makeRect(toybox::kMargin, static_cast<int16_t>(body.y + 60), width, 40),
+                    toybox::localize("NO ACCOUNTS"), centeredBold(screen.theme().bodyText));
         target.text(fui::makeRect(toybox::kMargin, static_cast<int16_t>(body.y + 108), width, 120),
-                    "Add a TOTP account on the device or in the web interface.", centered(screen.theme().bodyText, 3));
+                    toybox::localize("Add a TOTP account on the device or in the web interface."),
+                    centered(screen.theme().bodyText, 3));
         topIndex_ = 0;
         shownClockValid_ = false;
         shownCounter_ = 0;
@@ -741,10 +758,10 @@ void TotpActivity::render(RenderLock&&) {
               const int split = account.digits / 2;
               std::snprintf(shown, sizeof(shown), "%.*s %s", split, raw, raw + split);
             } else {
-              std::snprintf(shown, sizeof(shown), "INVALID SECRET");
+              std::snprintf(shown, sizeof(shown), "%s", toybox::localize("INVALID SECRET"));
             }
           } else {
-            std::snprintf(shown, sizeof(shown), "CLOCK NOT SET");
+            std::snprintf(shown, sizeof(shown), "%s", toybox::localize("CLOCK NOT SET"));
           }
           target.text(fui::makeRect(static_cast<int16_t>(card.x + toybox::kGutter), static_cast<int16_t>(card.y + 34),
                                     static_cast<int16_t>(card.width - 2 * toybox::kGutter), 63),
@@ -765,7 +782,7 @@ void TotpActivity::render(RenderLock&&) {
         break;
       }
       const Account& account = store_.accounts[static_cast<size_t>(selected_)];
-      chrome(screen, "AUTHENTICATOR");
+      chrome(screen, toybox::localize("AUTHENTICATOR"));
       const fui::Rect body = screen.body();
       target.text(fui::makeRect(toybox::kMargin, static_cast<int16_t>(body.y + toybox::kGutter), width, 48),
                   account.name, centered(screen.theme().smallText));
@@ -788,8 +805,8 @@ void TotpActivity::render(RenderLock&&) {
           shownClockValid_ = true;
         }
       } else {
-        target.text(fui::makeRect(toybox::kMargin, static_cast<int16_t>(body.y + 120), width, 90), "CLOCK NOT SET",
-                    centered(screen.theme().bodyText, 2));
+        target.text(fui::makeRect(toybox::kMargin, static_cast<int16_t>(body.y + 120), width, 90),
+                    toybox::localize("CLOCK NOT SET"), centered(screen.theme().bodyText, 2));
         shownClockValid_ = false;
         shownCounter_ = 0;
       }
@@ -797,20 +814,20 @@ void TotpActivity::render(RenderLock&&) {
     }
 
     case Phase::ConfirmDelete: {
-      chrome(screen, "DELETE ACCOUNT?");
+      chrome(screen, toybox::localize("DELETE ACCOUNT?"));
       const fui::Rect body = screen.body();
       const char* name = selected_ >= 0 && selected_ < static_cast<int>(store_.count)
                              ? store_.accounts[static_cast<size_t>(selected_)].name
-                             : "THIS ACCOUNT";
+                             : toybox::localize("THIS ACCOUNT");
       target.text(fui::makeRect(toybox::kMargin, static_cast<int16_t>(body.y + 80), width, 100), name,
                   centered(screen.theme().bodyText, 2));
       target.text(fui::makeRect(toybox::kMargin, static_cast<int16_t>(body.y + 190), width, 100),
-                  "Long press selected this token. Delete its secret from this device?",
+                  toybox::localize("Long press selected this token. Delete its secret from this device?"),
                   centered(screen.theme().smallText, 3));
 
       const int16_t half = static_cast<int16_t>((width - toybox::kGutter) / 2);
       fui::ButtonProps keep;
-      keep.label = "KEEP";
+      keep.label = toybox::localize("KEEP");
       keep.action = kActionKeep;
       keep.styles = toybox::rowStyles();
       screen.button(keep, fui::makeRect(toybox::kMargin, footerY, half, toybox::kPillHeight));
@@ -830,7 +847,7 @@ void TotpActivity::render(RenderLock&&) {
       target.text(fui::makeRect(toybox::kMargin, static_cast<int16_t>(body.y + 80), width, 220), noticeMessage_,
                   centered(screen.theme().bodyText, 5));
       fui::ButtonProps back;
-      back.label = noticeReturn_ == Phase::List ? "BACK TO ACCOUNTS" : "TRY AGAIN";
+      back.label = noticeReturn_ == Phase::List ? toybox::localize("BACK TO ACCOUNTS") : "TRY AGAIN";
       back.action = kActionNoticeBack;
       back.styles = toybox::rowStyles();
       screen.button(back, fui::makeRect(toybox::kMargin, footerY, width, toybox::kPillHeight));

@@ -1,5 +1,4 @@
 #include "MorseCodeActivity.h"
-#include "../Shelf.h"
 
 #include <GfxRenderer.h>
 #include <I18n.h>
@@ -7,22 +6,21 @@
 #include <algorithm>
 #include <cctype>
 
-#include "MappedInputManager.h"
 #include "../../activities/util/KeyboardEntryActivity.h"
 #include "../../components/UITheme.h"
+#include "../Shelf.h"
+#include "MappedInputManager.h"
+#include "components/GermanText.h"
 #include "fontIds.h"
 
 const char* MorseCodeActivity::morseTable[36] = {
-    ".-",    "-...",  "-.-.",  "-..",  ".",    "..-.", "--.",   "....",  "..",
-    ".---",  "-.-",   ".-..",  "--",   "-.",   "---",  ".--.",  "--.-",  ".-.",
-    "...",   "-",     "..-",   "...-", ".--",  "-..-", "-.--",  "--..",
-    "-----", ".----", "..---", "...--", "....-", ".....", "-....", "--...", "---..",
-    "----."
-};
+    ".-",   "-...", "-.-.",  "-..",   ".",     "..-.",  "--.",   "....",  "..",    ".---",  "-.-",   ".-..",
+    "--",   "-.",   "---",   ".--.",  "--.-",  ".-.",   "...",   "-",     "..-",   "...-",  ".--",   "-..-",
+    "-.--", "--..", "-----", ".----", "..---", "...--", "....-", ".....", "-....", "--...", "---..", "----."};
 
 const char MorseCodeActivity::morseChars[36] = {'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L',
-                                                 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X',
-                                                 'Y', 'Z', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'};
+                                                'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X',
+                                                'Y', 'Z', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9'};
 
 std::string MorseCodeActivity::textToMorse(const std::string& text) {
   std::string result;
@@ -89,8 +87,7 @@ void MorseCodeActivity::loop() {
     {
       const auto& m = UITheme::getInstance().getMetrics();
       int touchRow = -1;
-      const auto rt = mappedInput.rowTouch(touchRow,
-                                           m.topPadding + m.headerHeight + m.verticalSpacing,
+      const auto rt = mappedInput.rowTouch(touchRow, m.topPadding + m.headerHeight + m.verticalSpacing,
                                            GUI.getListRowStep(false), 3, 0, renderer.getScreenWidth(), m.listRowHeight);
       if (rt != MappedInputManager::RowTouch::None && touchRow >= 0 && touchRow < 3) {
         modeIndex = touchRow;
@@ -100,19 +97,18 @@ void MorseCodeActivity::loop() {
     }
     if (confirmMode) {
       if (modeIndex == 0) {
-        startActivityForResult(
-            std::make_unique<KeyboardEntryActivity>(renderer, mappedInput, "Text to Morse"),
-            [this](const ActivityResult& result) {
-              if (result.isCancelled) {
-                state = MODE_SELECT;
-                requestUpdate();
-              } else {
-                inputText = std::get<KeyboardResult>(result.data).text;
-                morseOutput = textToMorse(inputText);
-                state = MORSE_ENCODE;
-                requestUpdate();
-              }
-            });
+        startActivityForResult(std::make_unique<KeyboardEntryActivity>(renderer, mappedInput, "Text to Morse"),
+                               [this](const ActivityResult& result) {
+                                 if (result.isCancelled) {
+                                   state = MODE_SELECT;
+                                   requestUpdate();
+                                 } else {
+                                   inputText = std::get<KeyboardResult>(result.data).text;
+                                   morseOutput = textToMorse(inputText);
+                                   state = MORSE_ENCODE;
+                                   requestUpdate();
+                                 }
+                               });
       } else if (modeIndex == 1) {
         state = MORSE_DECODE;
         decodedText.clear();
@@ -128,8 +124,7 @@ void MorseCodeActivity::loop() {
 
   if (state == MORSE_ENCODE) {
     int tx_, ty_;
-    if (mappedInput.wasPressed(MappedInputManager::Button::Back) ||
-        mappedInput.wasScreenTapped(tx_, ty_)) {
+    if (mappedInput.wasPressed(MappedInputManager::Button::Back) || mappedInput.wasScreenTapped(tx_, ty_)) {
       state = MODE_SELECT;
       requestUpdate();
     }
@@ -194,8 +189,7 @@ void MorseCodeActivity::loop() {
 
   if (state == REFERENCE) {
     int tx_, ty_;
-    if (mappedInput.wasPressed(MappedInputManager::Button::Back) ||
-        mappedInput.wasScreenTapped(tx_, ty_)) {
+    if (mappedInput.wasPressed(MappedInputManager::Button::Back) || mappedInput.wasScreenTapped(tx_, ty_)) {
       state = MODE_SELECT;
       requestUpdate();
     }
@@ -210,10 +204,18 @@ void MorseCodeActivity::render(RenderLock&&) {
   GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, tr(STR_MORSE_CODE));
 
   switch (state) {
-    case MODE_SELECT:   renderModeSelect(); break;
-    case MORSE_ENCODE:  renderEncode();     break;
-    case MORSE_DECODE:  renderDecode();     break;
-    case REFERENCE:     renderReference();  break;
+    case MODE_SELECT:
+      renderModeSelect();
+      break;
+    case MORSE_ENCODE:
+      renderEncode();
+      break;
+    case MORSE_DECODE:
+      renderDecode();
+      break;
+    case REFERENCE:
+      renderReference();
+      break;
   }
 
   renderer.displayBuffer();
@@ -227,9 +229,8 @@ void MorseCodeActivity::renderModeSelect() const {
   int contentHeight = pageHeight - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
 
   const char* modes[] = {tr(STR_ENCODE_TEXT), tr(STR_DECODE_MORSE), tr(STR_REFERENCE_CHART)};
-  GUI.drawList(
-      renderer, Rect{0, contentTop, pageWidth, contentHeight}, 3, modeIndex,
-      [&modes](int i) { return std::string(modes[i]); });
+  GUI.drawList(renderer, Rect{0, contentTop, pageWidth, contentHeight}, 3, modeIndex,
+               [&modes](int i) { return std::string(modes[i]); });
 
   const auto labels = mappedInput.mapLabels(tr(STR_BACK), tr(STR_SELECT), "", "");
   GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
@@ -263,7 +264,7 @@ void MorseCodeActivity::renderDecode() const {
   renderer.drawText(UI_10_FONT_ID, metrics.contentSidePadding, y, morseLabel.c_str());
   y += lineH + 15;
 
-  renderer.drawText(UI_12_FONT_ID, metrics.contentSidePadding, y, "Decoded:", true, EpdFontFamily::BOLD);
+  renderer.drawText(UI_12_FONT_ID, metrics.contentSidePadding, y, uiText("Decoded:"), true, EpdFontFamily::BOLD);
   y += lineH + 5;
 
   auto lines = renderer.wrappedText(UI_10_FONT_ID, decodedText.c_str(),
@@ -273,7 +274,9 @@ void MorseCodeActivity::renderDecode() const {
     y += lineH;
   }
 
-  const auto labels = mappedInput.mapLabels(tr(STR_BACK), "./--", "Space", "");
+  const auto labels = mappedInput.mapLabels(tr(STR_BACK), "./--", "Space", "Del");
+  mappedInput.capsulesActAs(MappedInputManager::Button::Back, MappedInputManager::Button::Confirm,
+                            MappedInputManager::Button::Right, MappedInputManager::Button::Down);
   GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
   GUI.drawSideButtonHints(renderer, "Letter", "Del");
 }

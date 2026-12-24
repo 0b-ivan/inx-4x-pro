@@ -1,16 +1,17 @@
 #include "ApClonerActivity.h"
-#include "DevMode.h"
-#include "../Shelf.h"
 
-#include <WiFi.h>
-#include <esp_wifi.h>
 #include <I18n.h>
 #include <Logging.h>
+#include <WiFi.h>
+#include <esp_wifi.h>
 
 #include <algorithm>
 
-#include "MappedInputManager.h"
+#include "../Shelf.h"
 #include "../util/RadioManager.h"
+#include "DevMode.h"
+#include "MappedInputManager.h"
+#include "components/GermanText.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 
@@ -113,14 +114,22 @@ void ApClonerActivity::stopClone() {
 
 const char* ApClonerActivity::encryptionString(uint8_t type) {
   switch (type) {
-    case WIFI_AUTH_OPEN:         return "Open";
-    case WIFI_AUTH_WEP:          return "WEP";
-    case WIFI_AUTH_WPA_PSK:      return "WPA";
-    case WIFI_AUTH_WPA2_PSK:     return "WPA2";
-    case WIFI_AUTH_WPA_WPA2_PSK: return "WPA/2";
-    case WIFI_AUTH_WPA3_PSK:     return "WPA3";
-    case WIFI_AUTH_WPA2_WPA3_PSK:return "WPA2/3";
-    default:                     return "?";
+    case WIFI_AUTH_OPEN:
+      return "Open";
+    case WIFI_AUTH_WEP:
+      return "WEP";
+    case WIFI_AUTH_WPA_PSK:
+      return "WPA";
+    case WIFI_AUTH_WPA2_PSK:
+      return "WPA2";
+    case WIFI_AUTH_WPA_WPA2_PSK:
+      return "WPA/2";
+    case WIFI_AUTH_WPA3_PSK:
+      return "WPA3";
+    case WIFI_AUTH_WPA2_WPA3_PSK:
+      return "WPA2/3";
+    default:
+      return "?";
   }
 }
 
@@ -175,27 +184,36 @@ void ApClonerActivity::loop() {
       int tx_ = 0, ty_ = 0;
       if (mappedInput.wasScreenTapped(tx_, ty_)) {
         const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-        if (btn == 1) { shelf::leave(renderer, mappedInput); return; }
-        if (btn == 2 && !aps.empty()) { startClone(selectorIndex); return; }
+        if (btn == 1) {
+          shelf::leave(renderer, mappedInput);
+          return;
+        }
+        if (btn == 2 && !aps.empty()) {
+          startClone(selectorIndex);
+          return;
+        }
         if (btn == 3 && count > 0) {
           selectorIndex = ButtonNavigator::previousIndex(selectorIndex, count);
-          requestUpdate(); return;
+          requestUpdate();
+          return;
         }
         if (btn == 4 && count > 0) {
           selectorIndex = ButtonNavigator::nextIndex(selectorIndex, count);
-          requestUpdate(); return;
+          requestUpdate();
+          return;
         }
         if (count > 0) {
           int touchRow = -1;
           const auto& m = UITheme::getInstance().getMetrics();
           const int contentTop = m.topPadding + m.headerHeight + m.verticalSpacing;
-          const int contentH = renderer.getScreenHeight() - contentTop - BaseMetrics::values.buttonHintsHeight - m.verticalSpacing;
+          const int contentH =
+              renderer.getScreenHeight() - contentTop - BaseMetrics::values.buttonHintsHeight - m.verticalSpacing;
           const int rowStep = GUI.getListRowStep(true);
           const int pageItems = std::max(1, contentH / rowStep);
           const int pageStart = (selectorIndex / pageItems) * pageItems;
           const int pageCount = std::min(pageItems, count - pageStart);
-          const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0,
-                                                renderer.getScreenWidth(), m.listWithSubtitleRowHeight);
+          const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0, renderer.getScreenWidth(),
+                                               m.listWithSubtitleRowHeight);
           if (rt != MappedInputManager::RowTouch::None && touchRow >= 0 && touchRow < pageCount) {
             selectorIndex = pageStart + touchRow;
             if (rt == MappedInputManager::RowTouch::Tap) {
@@ -219,13 +237,19 @@ void ApClonerActivity::loop() {
   }
 
   if (mappedInput.wasPressed(MappedInputManager::Button::Back)) {
-    stopClone(); state = SELECT_AP; startScan(); requestUpdate();
+    stopClone();
+    state = SELECT_AP;
+    startScan();
+    requestUpdate();
   }
   {
     int tx_ = 0, ty_ = 0;
     if (mappedInput.wasScreenTapped(tx_, ty_)) {
       if (GUI.tappedAlwaysHintButton(tx_, ty_, renderer) == 1) {
-        stopClone(); state = SELECT_AP; startScan(); requestUpdate();
+        stopClone();
+        state = SELECT_AP;
+        startScan();
+        requestUpdate();
       }
     }
   }
@@ -245,7 +269,7 @@ void ApClonerActivity::render(RenderLock&&) {
   // ---- SCANNING ----
   if (state == SCANNING) {
     GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "AP Lab");
-    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, "Scanning...");
+    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, uiText("Scanning..."));
     renderer.displayBuffer();
     return;
   }
@@ -260,17 +284,15 @@ void ApClonerActivity::render(RenderLock&&) {
     const int contentHeight = pageHeight - contentTop - BaseMetrics::values.buttonHintsHeight - metrics.verticalSpacing;
 
     if (aps.empty()) {
-      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, "No WiFi networks found");
+      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, uiText("No WiFi networks found"));
     } else {
       GUI.drawList(
           renderer, Rect{0, contentTop, pageWidth, contentHeight}, static_cast<int>(aps.size()), selectorIndex,
           [this](int index) -> std::string { return aps[index].ssid; },
           [this](int index) -> std::string {
             char buf[40];
-            snprintf(buf, sizeof(buf), "Ch%d %ddBm %s",
-                     static_cast<int>(aps[index].channel),
-                     static_cast<int>(aps[index].rssi),
-                     encryptionString(aps[index].encType));
+            snprintf(buf, sizeof(buf), "Ch%d %ddBm %s", static_cast<int>(aps[index].channel),
+                     static_cast<int>(aps[index].rssi), encryptionString(aps[index].encType));
             return buf;
           });
     }

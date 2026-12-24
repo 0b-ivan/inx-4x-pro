@@ -1,19 +1,22 @@
 #include "ClockActivity.h"
-#include "../Shelf.h"
 
 #include <GfxRenderer.h>
 #include <I18n.h>
 #include <Logging.h>
 #include <WiFi.h>
 #include <time.h>
+
+#include "../Shelf.h"
+#include "components/TouchChrome.h"
 #ifdef SIMULATOR
-#include "platform/sim_biscuit_clock.h"
 #include <cstdio>
+
+#include "platform/sim_biscuit_clock.h"
 #endif
 
-#include "MappedInputManager.h"
 #include "../../activities/network/WifiSelectionActivity.h"
 #include "../../components/UITheme.h"
+#include "MappedInputManager.h"
 #include "fontIds.h"
 
 namespace {
@@ -59,7 +62,7 @@ void ClockActivity::ntpSync() {
 #ifdef SIMULATOR
   // Virtual clock: never connect to external NTP or open the WiFi pairing UI.
   // An explicit CROSSPLAY_SIM_EPOCH makes snapshots deterministic.
-  struct tm timeinfo {};
+  struct tm timeinfo{};
   ntpSynced = readClockTime(&timeinfo);
   ntpSyncFailed = !ntpSynced;
   ntpLastUpdateMs = millis();
@@ -105,8 +108,7 @@ const char* ClockActivity::dayOfWeekName(int wday) {
 }
 
 const char* ClockActivity::monthName(int mon) {
-  static const char* months[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
-                                  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+  static const char* months[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
   if (mon >= 0 && mon <= 11) return months[mon];
   return "???";
 }
@@ -129,10 +131,14 @@ void ClockActivity::formatTime(unsigned long ms, char* buf, size_t bufLen) {
 
 const char* ClockActivity::pomStateLabel() const {
   switch (pomState) {
-    case POM_IDLE:        return "Ready";
-    case POM_WORK:        return pomPaused ? "Work (Paused)" : "Work";
-    case POM_SHORT_BREAK: return pomPaused ? "Short Break (Paused)" : "Short Break";
-    case POM_LONG_BREAK:  return pomPaused ? "Long Break (Paused)" : "Long Break";
+    case POM_IDLE:
+      return "Ready";
+    case POM_WORK:
+      return pomPaused ? "Work (Paused)" : "Work";
+    case POM_SHORT_BREAK:
+      return pomPaused ? "Short Break (Paused)" : "Short Break";
+    case POM_LONG_BREAK:
+      return pomPaused ? "Long Break (Paused)" : "Long Break";
   }
   return "";
 }
@@ -171,15 +177,29 @@ void ClockActivity::pomResetToIdle() {
 void ClockActivity::loop() {
   unsigned long now = millis();
 
-  if (mappedInput.wasReleased(MappedInputManager::Button::Confirm) && mappedInput.getHeldTime() >= 500) {
+  // Modus wechseln: Schaltfläche „Mode“, Wischen nach links oder Bestätigen halten.
+  bool nextMode = mappedInput.wasSwipe() == MappedInputManager::SwipeDir::Left;
+  {
+    int tx = 0;
+    int ty = 0;
+    if (modeCapsule && mappedInput.wasScreenTapped(tx, ty) && !mappedInput.wasHeaderBackTapped()) {
+      nextMode = nextMode || GUI.tappedAlwaysHintButton(tx, ty, renderer) == 1;
+    }
+  }
+  if (nextMode || (mappedInput.wasReleased(MappedInputManager::Button::Confirm) && mappedInput.getHeldTime() >= 500)) {
     switch (clockMode) {
-      case NTP_CLOCK:      clockMode = STOPWATCH_MODE; break;
-      case STOPWATCH_MODE: clockMode = POMODORO_MODE;  break;
-      case POMODORO_MODE:  clockMode = NTP_CLOCK;       break;
+      case NTP_CLOCK:
+        clockMode = STOPWATCH_MODE;
+        break;
+      case STOPWATCH_MODE:
+        clockMode = POMODORO_MODE;
+        break;
+      case POMODORO_MODE:
+        clockMode = NTP_CLOCK;
+        break;
     }
 #ifdef SIMULATOR
-    const char* mode = clockMode == STOPWATCH_MODE ? "stopwatch" :
-                       clockMode == POMODORO_MODE ? "pomodoro" : "clock";
+    const char* mode = clockMode == STOPWATCH_MODE ? "stopwatch" : clockMode == POMODORO_MODE ? "pomodoro" : "clock";
     std::fprintf(stderr, "[BISCUIT_SIM] CLOCK:mode:%s\n", mode);
 #endif
     requestUpdate();
@@ -198,13 +218,6 @@ void ClockActivity::loop() {
           requestUpdate();
         }
       }
-      {
-        int tx_, ty_;
-        if (mappedInput.wasScreenTapped(tx_, ty_)) {
-          shelf::leave(renderer, mappedInput);
-          return;
-        }
-      }
       break;
     }
 
@@ -217,44 +230,10 @@ void ClockActivity::loop() {
         }
       }
 
-      {
-        int tx_ = 0, ty_ = 0;
-        if (mappedInput.wasScreenTapped(tx_, ty_)) {
-          const int half = renderer.getScreenWidth() / 2;
-          if (tx_ < half) {
-            // left half = Back/Stop
-            if (swState == SW_RUNNING) {
-              swPausedElapsed = swElapsedMs;
-              swState = SW_STOPPED;
-              requestUpdate();
-            } else {
-              shelf::leave(renderer, mappedInput);
-            }
-            return;
-          } else {
-            // right half = Confirm (Start/Lap/Restart)
-            if (swState == SW_IDLE) {
-              swStartMs = now;
-              swPausedElapsed = 0;
-              swState = SW_RUNNING;
-            } else if (swState == SW_RUNNING) {
-              if (static_cast<int>(swLaps.size()) < MAX_LAPS) {
-                swLaps.push_back(swElapsedMs);
-              }
-            } else {
-              swStartMs = now;
-              swPausedElapsed = 0;
-              swElapsedMs = 0;
-              swLaps.clear();
-              swState = SW_RUNNING;
-            }
-            requestUpdate();
-            return;
-          }
-        }
-      }
-
-      if (mappedInput.wasPressed(MappedInputManager::Button::Confirm)) {
+      int swX = 0;
+      int swY = 0;
+      if (mappedInput.wasPressed(MappedInputManager::Button::Confirm) ||
+          (!nextMode && mappedInput.wasScreenTapped(swX, swY) && !mappedInput.wasHeaderBackTapped())) {
         if (swState == SW_IDLE) {
           swStartMs = now;
           swPausedElapsed = 0;
@@ -321,26 +300,6 @@ void ClockActivity::loop() {
         }
       }
 
-      {
-        int tx_ = 0, ty_ = 0;
-        if (mappedInput.wasScreenTapped(tx_, ty_)) {
-          const int half = renderer.getScreenWidth() / 2;
-          if (tx_ < half) {
-            if (pomState == POM_IDLE) { shelf::leave(renderer, mappedInput); }
-            else { pomResetToIdle(); }
-            return;
-          } else {
-            if (pomState == POM_IDLE) { pomStartWork(); }
-            else {
-              pomPaused = !pomPaused;
-              if (!pomPaused) pomLastTickMs = millis();
-              requestUpdate();
-            }
-            return;
-          }
-        }
-      }
-
       if (mappedInput.wasPressed(MappedInputManager::Button::Confirm)) {
         if (pomState == POM_IDLE) {
           pomStartWork();
@@ -384,12 +343,26 @@ void ClockActivity::render(RenderLock&&) {
   renderer.clearScreen();
 
   switch (clockMode) {
-    case NTP_CLOCK:      renderNtpClock();   break;
-    case STOPWATCH_MODE: renderStopwatch();  break;
-    case POMODORO_MODE:  renderPomodoro();   break;
+    case NTP_CLOCK:
+      renderNtpClock();
+      break;
+    case STOPWATCH_MODE:
+      renderStopwatch();
+      break;
+    case POMODORO_MODE:
+      renderPomodoro();
+      break;
   }
 
   renderer.displayBuffer();
+}
+
+void ClockActivity::showModeCapsule(const bool isMode) {
+  modeCapsule = isMode;
+  mappedInput.capsulesActAs(MappedInputManager::Button::Back, MappedInputManager::Button::Confirm,
+                            MappedInputManager::Button::Up, MappedInputManager::Button::Down);
+  // „Mode“ fragt loop() selbst ab: keine Taste ist dafür frei.
+  if (isMode) touchchrome::capsules[0].button = -1;
 }
 
 void ClockActivity::renderNtpClock() {
@@ -423,7 +396,8 @@ void ClockActivity::renderNtpClock() {
     }
   }
 
-  const auto labels = mappedInput.mapLabels(tr(STR_BACK), "HoldConfirm=Mode", "", "");
+  const auto labels = mappedInput.mapLabels("Mode", "", "", "");
+  showModeCapsule(true);
   GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
 }
 
@@ -442,8 +416,7 @@ void ClockActivity::renderStopwatch() {
   renderer.drawCenteredText(UI_12_FONT_ID, y, timeBuf, true, EpdFontFamily::BOLD);
   y += 45;
 
-  for (int i = static_cast<int>(swLaps.size()) - 1;
-       i >= 0 && y < pageHeight - metrics.buttonHintsHeight - 20; i--) {
+  for (int i = static_cast<int>(swLaps.size()) - 1; i >= 0 && y < pageHeight - metrics.buttonHintsHeight - 20; i--) {
     char lapBuf[32];
     char lapTime[16];
     formatMs(swLaps[i], lapTime, sizeof(lapTime));
@@ -452,10 +425,10 @@ void ClockActivity::renderStopwatch() {
     y += lineH;
   }
 
-  const char* confirmLabel =
-      (swState == SW_IDLE) ? "Start" : (swState == SW_RUNNING ? "Lap" : "Restart");
-  const char* backLabel = (swState == SW_RUNNING) ? "Stop" : tr(STR_BACK);
+  const char* confirmLabel = (swState == SW_IDLE) ? "Start" : (swState == SW_RUNNING ? "Lap" : "Restart");
+  const char* backLabel = (swState == SW_RUNNING) ? "Stop" : "Mode";
   const auto labels = mappedInput.mapLabels(backLabel, confirmLabel, "", "");
+  showModeCapsule(swState != SW_RUNNING);
   GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
 }
 
@@ -480,7 +453,8 @@ void ClockActivity::renderPomodoro() {
   renderer.drawCenteredText(UI_10_FONT_ID, y, countBuf);
 
   const char* confirmLabel = (pomState == POM_IDLE) ? "Start" : (pomPaused ? "Resume" : "Pause");
-  const char* backLabel = (pomState == POM_IDLE) ? tr(STR_BACK) : "Reset";
+  const char* backLabel = (pomState == POM_IDLE) ? "Mode" : "Reset";
   const auto labels = mappedInput.mapLabels(backLabel, confirmLabel, "+1min", "-1min");
+  showModeCapsule(pomState == POM_IDLE);
   GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
 }

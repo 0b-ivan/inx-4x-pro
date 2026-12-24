@@ -1,5 +1,6 @@
 #include "PlayerScreen.h"
 
+#include "../ui/LocalI18n.h"
 #include "PlayerAvatar.h"
 
 namespace playerui {
@@ -101,7 +102,7 @@ void buildPlayer(toybox::Screen& screen, const PlayerModel& model) {
   hint.font = toybox::kSmallFont;
   hint.align = fui::TextAlign::Center;
   screen.target().text(fui::makeRect(body.x, static_cast<int16_t>(words.bottom() + toybox::kGutter), body.width, 28),
-                       "TAP A WORD TO CHANGE IT", hint);
+                       toybox::localize("TAP A WORD TO CHANGE IT"), hint);
 }
 
 }  // namespace playerui

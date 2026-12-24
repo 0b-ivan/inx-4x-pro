@@ -1,22 +1,25 @@
 #include "BleBeaconActivity.h"
-#include "DevMode.h"
+
 #include "../Shelf.h"
+#include "DevMode.h"
+#include "components/GermanText.h"
 
 #ifndef SIMULATOR
 #include <BLEDevice.h>
 #include <esp_random.h>
 #else
-#include "platform/sim_biscuit_ble.h"
-#include <cstdlib>
 #include <cstdio>
+#include <cstdlib>
+
+#include "platform/sim_biscuit_ble.h"
 #endif
 #include <GfxRenderer.h>
 #include <Logging.h>
 
+#include "../util/RadioManager.h"
 #include "MappedInputManager.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
-#include "../util/RadioManager.h"
 
 constexpr const char* BleBeaconActivity::MODE_NAMES[];
 
@@ -24,7 +27,7 @@ constexpr const char* BleBeaconActivity::MODE_NAMES[];
 static void beaconSimTrace(const char* event, unsigned count, int mode) {
   const char* enabled = std::getenv("CROSSPLAY_SIM_BLE_TRACE");
   if (enabled && enabled[0] == '1' && enabled[1] == '\0')
-    std::fprintf(stderr,"[BISCUIT_SIM] BLE_BEACON:%s:%u:%d\n",event,count,mode);
+    std::fprintf(stderr, "[BISCUIT_SIM] BLE_BEACON:%s:%u:%d\n", event, count, mode);
 }
 #endif
 
@@ -68,8 +71,8 @@ void BleBeaconActivity::onExit() {
   stopSpam();
   RADIO.shutdown();
 #ifdef SIMULATOR
-  beaconSimTrace(RADIO.getState() == RadioManager::RadioState::OFF
-                     ? "radio-off" : "radio-leak", packetsSent, activeMode);
+  beaconSimTrace(RADIO.getState() == RadioManager::RadioState::OFF ? "radio-off" : "radio-leak", packetsSent,
+                 activeMode);
 #endif
   Activity::onExit();
   devmode::resume();
@@ -124,8 +127,8 @@ void BleBeaconActivity::sendAppleJuicePacket() {
 
   BLEAdvertisementData advData;
   // Apple manufacturer data: company ID 0x004C + proximity pairing prefix + device type
-  uint8_t data[] = {0x07, 0x19, 0x07, 0x02, 0x20, 0x75, 0xAA, 0x30, 0x01, 0x00, 0x00, 0x45,
-                    0x12, 0x12, 0x12, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+  uint8_t data[] = {0x07, 0x19, 0x07, 0x02, 0x20, 0x75, 0xAA, 0x30, 0x01, 0x00, 0x00, 0x45, 0x12,
+                    0x12, 0x12, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
   // Set device type
   data[3] = APPLE_DEVICE_TYPES[deviceTypeIndex][0];
   data[4] = APPLE_DEVICE_TYPES[deviceTypeIndex][1];
@@ -151,8 +154,8 @@ void BleBeaconActivity::sendSourApplePacket() {
   randomizeBleAddress();
 
   BLEAdvertisementData advData;
-  uint8_t data[] = {0x07, 0x19, 0x07, 0x02, 0x20, 0x75, 0xAA, 0x30, 0x01, 0x00, 0x00, 0x45,
-                    0x12, 0x12, 0x12, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+  uint8_t data[] = {0x07, 0x19, 0x07, 0x02, 0x20, 0x75, 0xAA, 0x30, 0x01, 0x00, 0x00, 0x45, 0x12,
+                    0x12, 0x12, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
   data[3] = APPLE_DEVICE_TYPES[deviceTypeIndex][0];
   data[4] = APPLE_DEVICE_TYPES[deviceTypeIndex][1];
   // Randomize some bytes
@@ -180,8 +183,7 @@ void BleBeaconActivity::sendSamsungPacket() {
 
   BLEAdvertisementData advData;
   // Samsung company ID 0x0075, Galaxy Buds format
-  uint8_t data[] = {0x42, 0x09, 0x01, 0x02, 0x05, 0x01, 0x00, 0x05,
-                    0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+  uint8_t data[] = {0x42, 0x09, 0x01, 0x02, 0x05, 0x01, 0x00, 0x05, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
   // Randomize some payload bytes
   for (int i = 8; i < 16; i++) {
     data[i] = esp_random() & 0xFF;
@@ -207,8 +209,8 @@ void BleBeaconActivity::sendGoogleFastPairPacket() {
   BLEAdvertisementData advData;
   // Google Fast Pair service data with UUID 0xFE2C
   uint32_t modelId = GOOGLE_MODEL_IDS[deviceTypeIndex % GOOGLE_MODEL_COUNT];
-  uint8_t svcData[] = {0x2C, 0xFE, (uint8_t)((modelId >> 16) & 0xFF), (uint8_t)((modelId >> 8) & 0xFF),
-                       (uint8_t)(modelId & 0xFF), 0x00};
+  uint8_t svcData[] = {
+      0x2C, 0xFE, (uint8_t)((modelId >> 16) & 0xFF), (uint8_t)((modelId >> 8) & 0xFF), (uint8_t)(modelId & 0xFF), 0x00};
 
   std::string serviceData;
   serviceData.append(reinterpret_cast<char*>(svcData), sizeof(svcData));
@@ -301,35 +303,49 @@ void BleBeaconActivity::loop() {
     }
 
     if (mappedInput.wasPressed(MappedInputManager::Button::Confirm)) {
-      if (modeIndex == STOP) { shelf::leave(renderer, mappedInput); return; }
+      if (modeIndex == STOP) {
+        shelf::leave(renderer, mappedInput);
+        return;
+      }
       startSpam(static_cast<SpamMode>(modeIndex));
       return;
     }
 
     buttonNavigator.onNext([this] {
-      modeIndex = ButtonNavigator::nextIndex(modeIndex, MODE_COUNT); requestUpdate();
+      modeIndex = ButtonNavigator::nextIndex(modeIndex, MODE_COUNT);
+      requestUpdate();
     });
     buttonNavigator.onPrevious([this] {
-      modeIndex = ButtonNavigator::previousIndex(modeIndex, MODE_COUNT); requestUpdate();
+      modeIndex = ButtonNavigator::previousIndex(modeIndex, MODE_COUNT);
+      requestUpdate();
     });
 
     {
       int tx_ = 0, ty_ = 0;
       if (mappedInput.wasScreenTapped(tx_, ty_)) {
         const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-        if (btn == 1) { shelf::leave(renderer, mappedInput); return; }
+        if (btn == 1) {
+          shelf::leave(renderer, mappedInput);
+          return;
+        }
         if (btn == 2) {
-          if (modeIndex == STOP) { shelf::leave(renderer, mappedInput); return; }
-          startSpam(static_cast<SpamMode>(modeIndex)); return;
+          if (modeIndex == STOP) {
+            shelf::leave(renderer, mappedInput);
+            return;
+          }
+          startSpam(static_cast<SpamMode>(modeIndex));
+          return;
         }
         int touchRow = -1;
         const auto& m = UITheme::getInstance().getMetrics();
         const int contentTop = m.topPadding + m.headerHeight + m.verticalSpacing;
         const int rowStep = GUI.getListRowStep(false);
-        const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, MODE_COUNT, 0,
-                                              renderer.getScreenWidth(), m.listRowHeight);
+        const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, MODE_COUNT, 0, renderer.getScreenWidth(),
+                                             m.listRowHeight);
         if (rt == MappedInputManager::RowTouch::Tap && touchRow >= 0 && touchRow < MODE_COUNT) {
-          modeIndex = touchRow; requestUpdate();
+          mappedInput.tapConfirms();
+          modeIndex = touchRow;
+          requestUpdate();
         }
       }
     }
@@ -345,7 +361,11 @@ void BleBeaconActivity::loop() {
   {
     int tx_ = 0, ty_ = 0;
     if (mappedInput.wasScreenTapped(tx_, ty_)) {
-      if (GUI.tappedAlwaysHintButton(tx_, ty_, renderer) == 1) { stopSpam(); requestUpdate(); return; }
+      if (GUI.tappedAlwaysHintButton(tx_, ty_, renderer) == 1) {
+        stopSpam();
+        requestUpdate();
+        return;
+      }
     }
   }
 
@@ -414,17 +434,15 @@ void BleBeaconActivity::render(RenderLock&&) {
 
   GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "BLE Spam");
 #ifdef SIMULATOR
-  renderer.drawCenteredText(SMALL_FONT_ID, metrics.topPadding + metrics.headerHeight + 2,
-                            "OFFLINE SIMULATION - NO RADIO");
+  renderer.drawCenteredText(SMALL_FONT_ID, renderer.getScreenHeight() - 60, uiText("OFFLINE SIMULATION - NO RADIO"));
 #endif
 
   if (state == MODE_SELECT) {
     const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
     const int contentHeight = pageHeight - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
 
-    GUI.drawList(
-        renderer, Rect{0, contentTop, pageWidth, contentHeight}, MODE_COUNT, modeIndex,
-        [](int index) { return std::string(MODE_NAMES[index]); });
+    GUI.drawList(renderer, Rect{0, contentTop, pageWidth, contentHeight}, MODE_COUNT, modeIndex,
+                 [](int index) { return std::string(MODE_NAMES[index]); });
 
     const auto labels = mappedInput.mapLabels("Back", "Select", "^", "v");
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);

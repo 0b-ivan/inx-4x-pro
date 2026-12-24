@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "../ui/LocalI18n.h"
 #include "../ui/ToyboxIcons.h"
 #include "MurdleCast.h"
 #include "MurdleText.h"
@@ -814,7 +815,7 @@ void menuDoors(toybox::Screen& screen, const MenuModel& model) {
   screen.button(settings, fui::LayoutAnchor::Bottom);
 
   fui::ButtonProps fresh;
-  fresh.label = model.hasCase ? "NEW CASE" : "OPEN A CASE";
+  fresh.label = model.hasCase ? toybox::localize("NEW CASE") : toybox::localize("OPEN A CASE");
   fresh.action = ActionNewCase;
   // The UI cut, not the display cut, and this is a fix rather than a
   // preference. A button centres its label's *line box*, and the display cut's

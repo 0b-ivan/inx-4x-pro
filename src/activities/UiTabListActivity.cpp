@@ -84,6 +84,7 @@ void UiTabListActivity::syncTabListViewport(UiScreen& screen, fui::ListProps& pr
     // wrapped items per-row, so the dense height stays for the rest.
     props.rowHeight = rowHeight;
   }
+  props.grouped = UITheme::getInstance().getMetrics().listSelectionStyle == 2;
   const uint16_t rows = fui::listVisibleRows(screen.body(), rowHeight, screen.theme().listRowGap);
   n.visibleRows = rows > 0 ? rows : 1;
   if (n.followOnBuild) {
@@ -131,7 +132,13 @@ void UiTabListActivity::buildTabBar(UiScreen& screen) {
   // body-size labels; zero horizontal contentInset disables the tabBar's
   // label-width shrink.
   const bool tabsFocused = ringPos() == 0;
-  if (metrics.tabPillFullSlot) {
+  // Segmentleiste: ein Rahmen, der gewählte Abschnitt als schwarze Kapsel.
+  const bool segmented = metrics.listSelectionStyle == 2;
+  if (segmented) {
+    tabProps.text = screen.theme().smallText;
+    tabProps.tabInset = fui::Insets{4, 4, 4, 4};
+    tabProps.contentInset = fui::Insets{2, 0, 2, 0};
+  } else if (metrics.tabPillFullSlot) {
     tabProps.text = screen.theme().bodyText;
     tabProps.tabInset = fui::Insets{4, 4, 7, 4};
     tabProps.contentInset = fui::Insets{2, 0, 2, 0};
@@ -153,11 +160,11 @@ void UiTabListActivity::buildTabBar(UiScreen& screen) {
   // band fills gray and the active tab is a solid pill; with the selection
   // down in the list, the band is plain and the active tab keeps a gray box
   // with an underline. The 1px rule under the band is always there.
-  tabProps.divider = true;
+  tabProps.divider = !segmented;
   fui::StyleSet tabStyles;
   tabStyles.explicitlySet = true;
   tabStyles.normal.foreground = fui::Paint::solid(fui::Color::Black);
-  if (tabsFocused) {
+  if (tabsFocused || segmented) {
     tabStyles.selected.background = fui::Paint::solid(fui::Color::Black);
     tabStyles.selected.foreground = fui::Paint::solid(fui::Color::White);
     tabStyles.selected.radius = screen.theme().listRowRadius;
@@ -177,10 +184,19 @@ void UiTabListActivity::buildTabBar(UiScreen& screen) {
   tabStyles.focused = tabStyles.selected;
   tabStyles.active = tabStyles.selected;
   tabProps.tabStyles = tabStyles;
-  const fui::Rect tabRect = screen.takeTop(tabBand);
+  fui::Rect tabRect = screen.takeTop(tabBand);
+  if (segmented) {
+    const auto side = static_cast<int16_t>(metrics.contentSidePadding);
+    tabRect.x = static_cast<int16_t>(tabRect.x + side);
+    tabRect.width = static_cast<int16_t>(tabRect.width - 2 * side);
+    tabStyles.selected.radius = 10;
+    tabStyles.focused = tabStyles.active = tabStyles.selected;
+    tabProps.tabStyles = tabStyles;
+    screen.target().stroke(tabRect, fui::Paint::solid(fui::Color::Black), 2, 14, fui::CornersAll);
+  }
   // Focused band wash is the Lyra treatment; legacy RoundedRaff keeps the
   // band plain in both states.
-  if (tabsFocused && !metrics.tabPillFullSlot) {
+  if (tabsFocused && !segmented && !metrics.tabPillFullSlot) {
     screen.target().fill(tabRect, fui::Paint::dither(fui::Color::LightGray));
   }
   fui::tabBar(screen.frame(), tabRect, tabProps);

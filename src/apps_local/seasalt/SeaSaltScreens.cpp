@@ -4,6 +4,7 @@
 #include <initializer_list>
 
 #include "../link/LinkScreens.h"
+#include "../ui/LocalI18n.h"
 #include "SeaSaltArt.h"
 #include "SeaSaltCore.h"
 #include "SeaSaltMarks.h"
@@ -146,7 +147,7 @@ void drawCardTile(toybox::Screen& screen, const fui::Rect& cell, const CardTile&
 
   if (named) {
     target.text(toybox::inkCentred(fui::makeRect(cell.x, nameTop, cell.width, kLineBand), toybox::kTileCut),
-                kKindNames[tile.kind], styled(toybox::kSmallFont, fui::TextAlign::Center));
+                toybox::localize(kKindNames[tile.kind]), styled(toybox::kSmallFont, fui::TextAlign::Center));
   }
 
   char census[12];
@@ -172,7 +173,8 @@ void drawPileTile(toybox::Screen& screen, const fui::Rect& cell, const PileTile&
               styled(toybox::kUiFont, fui::TextAlign::Right));
   blitIcon(screen, fui::makeRect(cell.x + (cell.width - 40) / 2, cell.y + 26, 40, 40), *kIcon40[pile.kind]);
   char pileLine[20];
-  std::snprintf(pileLine, sizeof(pileLine), "%s X%d", kKindNames[pile.kind], seasalt::kKindSupply[pile.kind]);
+  std::snprintf(pileLine, sizeof(pileLine), "%s X%d", toybox::localize(kKindNames[pile.kind]),
+                seasalt::kKindSupply[pile.kind]);
   target.text(toybox::inkCentred(fui::makeRect(cell.x, cell.y + cell.height - 23, cell.width, 16), toybox::kTileCut),
               pileLine, styled(toybox::kSmallFont, fui::TextAlign::Center));
 }
@@ -218,7 +220,7 @@ void drawHintBox(toybox::Screen& screen, const fui::Rect& box, const char* text)
 
 // --- vocabulary exports -----------------------------------------------------
 
-const char* kindName(const int kind) { return kKindNames[kind]; }
+const char* kindName(const int kind) { return toybox::localize(kKindNames[kind]); }
 
 // One rule per face, spoken at selection. Sentences split at the first ". "
 // into the hint box's two lines; keep every fragment under ~46 characters.
@@ -483,10 +485,10 @@ fui::Rect buildBoard(toybox::Screen& screen, const BoardModel& model) {
     char call[20];
     fui::ButtonProps callPill;
     if (model.canCall) {
-      std::snprintf(call, sizeof(call), "%d - CALL IT", model.callPoints);
+      std::snprintf(call, sizeof(call), toybox::localize("%d - CALL IT"), model.callPoints);
       callPill.action = ActionCall;
     } else {
-      std::snprintf(call, sizeof(call), "%d PTS", model.callPoints);
+      std::snprintf(call, sizeof(call), toybox::localize("%d PTS"), model.callPoints);
       callPill.action = fui::NO_ACTION;
       callPill.styles = toybox::disabledButtonStyles();
     }
@@ -517,7 +519,7 @@ fui::Rect buildBoard(toybox::Screen& screen, const BoardModel& model) {
 
 fui::Rect buildCallChoice(toybox::Screen& screen, const CallModel& model) {
   char score[16];
-  std::snprintf(score, sizeof(score), "%d PTS", model.yourPoints);
+  std::snprintf(score, sizeof(score), toybox::localize("%d PTS"), model.yourPoints);
   toyboxChrome(screen, "CALL IT", score);
 
   const fui::Rect body = screen.body();
@@ -570,7 +572,8 @@ fui::Rect buildRoundOver(toybox::Screen& screen, const RoundModel& model) {
     const fui::Rect theirs = screen.takeTop(30, toybox::kGutter / 2);
     auto row = [&](const fui::Rect& where, const char* who, const int cards, const int bonus, const int banked) {
       char text[64];
-      std::snprintf(text, sizeof(text), "%s  CARDS %d  BONUS %d  BANKED %d", who, cards, bonus, banked);
+      std::snprintf(text, sizeof(text), toybox::localize("%s  CARDS %d  BONUS %d  BANKED %d"), who, cards, bonus,
+                    banked);
       target.text(where, text, styled(toybox::kSmallFont, fui::TextAlign::Left));
     };
     row(yours, "YOU ", model.yourCards, model.yourBonus, model.yourBanked);

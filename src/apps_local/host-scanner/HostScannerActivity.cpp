@@ -1,11 +1,13 @@
 #include "HostScannerActivity.h"
-#include "DevMode.h"
-#include "../Shelf.h"
 
 #include <HalStorage.h>
 #include <I18n.h>
 #include <Logging.h>
 #include <WiFi.h>
+
+#include "../Shelf.h"
+#include "DevMode.h"
+#include "components/GermanText.h"
 #ifndef SIMULATOR
 #include <WiFiClient.h>
 #else
@@ -35,7 +37,7 @@ void HostScannerActivity::onEnter() {
   scanProgress = 0;
   selectedHost = -1;
 
-  #ifdef SIMULATOR
+#ifdef SIMULATOR
   if (biscuit_sim::wifiConnected(WiFi.status() == WL_CONNECTED)) {
 #else
   if (WiFi.isConnected()) {
@@ -55,7 +57,7 @@ void HostScannerActivity::onExit() {
 void HostScannerActivity::startHostScan() {
   state = SCANNING_HOSTS;
   hosts.clear();
-  selectorIndex = 0;   // Reset stale selection before rebuilding the host list.
+  selectorIndex = 0;  // Reset stale selection before rebuilding the host list.
   selectedHost = -1;
   portScanProgress = 0;
   scanProgress = 0;
@@ -97,8 +99,7 @@ void HostScannerActivity::scanNextHost() {
   // A fast refusal can suggest a live host, but duration alone cannot
   // distinguish TCP RST from all other connection errors.
 #ifdef SIMULATOR
-  const bool reachable = biscuit_sim::hostScanPortOpen(targetIp, 80)
-                      || biscuit_sim::hostScanPortOpen(targetIp, 443);
+  const bool reachable = biscuit_sim::hostScanPortOpen(targetIp, 80) || biscuit_sim::hostScanPortOpen(targetIp, 443);
 #else
   IPAddress addr(targetIp);
   // Returns true if the host is reachable: either the port is open, or it
@@ -248,35 +249,52 @@ void HostScannerActivity::loop() {
     requestUpdate();
   }
 
-  if (back) { shelf::leave(renderer, mappedInput); return; }
+  if (back) {
+    shelf::leave(renderer, mappedInput);
+    return;
+  }
   {
     if (touch) {
       const int btn = hint;
-      if (btn == 2 && !hosts.empty()) { startPortScan(selectorIndex); requestUpdate(); return; }
-      if (btn == 3) { saveToCsv(); requestUpdate(); return; }
+      if (btn == 2 && !hosts.empty()) {
+        startPortScan(selectorIndex);
+        requestUpdate();
+        return;
+      }
+      if (btn == 3) {
+        saveToCsv();
+        requestUpdate();
+        return;
+      }
       if (btn == 4) {
 #ifdef SIMULATOR
         const bool connected = biscuit_sim::wifiConnected(WiFi.status() == WL_CONNECTED);
 #else
         const bool connected = WiFi.isConnected();
 #endif
-        if (connected) startHostScan();
-        else state = CHECKING_WIFI;
-        requestUpdate(); return;
+        if (connected)
+          startHostScan();
+        else
+          state = CHECKING_WIFI;
+        requestUpdate();
+        return;
       }
       if (count > 0) {
         int touchRow = -1;
         const auto& m = UITheme::getInstance().getMetrics();
         const int contentTop = m.topPadding + m.headerHeight + m.verticalSpacing;
-        const int contentH = renderer.getScreenHeight() - contentTop - BaseMetrics::values.buttonHintsHeight - m.verticalSpacing;
+        const int contentH =
+            renderer.getScreenHeight() - contentTop - BaseMetrics::values.buttonHintsHeight - m.verticalSpacing;
         const int rowStep = GUI.getListRowStep(false);
         const int pageItems = std::max(1, contentH / rowStep);
         const int pageStart = (selectorIndex / pageItems) * pageItems;
         const int pageCount = std::min(pageItems, count - pageStart);
-        const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0,
-                                              renderer.getScreenWidth(), m.listRowHeight);
+        const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0, renderer.getScreenWidth(),
+                                             m.listRowHeight);
         if (rt == MappedInputManager::RowTouch::Tap && touchRow >= 0 && touchRow < pageCount) {
-          selectorIndex = pageStart + touchRow; requestUpdate();
+          mappedInput.tapConfirms();
+          selectorIndex = pageStart + touchRow;
+          requestUpdate();
         }
       }
     }
@@ -301,8 +319,8 @@ void HostScannerActivity::render(RenderLock&&) {
   }
 
   if (state == SCANNING_HOSTS) {
-    std::string progress = tr(STR_SCANNING_HOSTS) + std::string(" ") + std::to_string(scanProgress) + "/" +
-                           std::to_string(scanTotal);
+    std::string progress =
+        tr(STR_SCANNING_HOSTS) + std::string(" ") + std::to_string(scanProgress) + "/" + std::to_string(scanTotal);
     renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 - 20, progress.c_str());
     std::string found = std::to_string(hosts.size()) + " hosts found";
     renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 + 20, found.c_str());
@@ -314,8 +332,7 @@ void HostScannerActivity::render(RenderLock&&) {
   if (state == PORT_SCANNING) {
     std::string ip = ipToString(hosts[selectedHost].ip);
     renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 - 40, ip.c_str(), true, EpdFontFamily::BOLD);
-    std::string progress =
-        "Port " + std::to_string(portScanProgress) + "/" + std::to_string(NUM_PORTS);
+    std::string progress = "Port " + std::to_string(portScanProgress) + "/" + std::to_string(NUM_PORTS);
     renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, progress.c_str());
     std::string open = std::to_string(hosts[selectedHost].openPorts.size()) + " open";
     renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 + 40, open.c_str());
@@ -336,7 +353,7 @@ void HostScannerActivity::render(RenderLock&&) {
     y += 25;
 
     if (host.openPorts.empty()) {
-      renderer.drawText(UI_10_FONT_ID, leftPad, y, "None");
+      renderer.drawText(UI_10_FONT_ID, leftPad, y, uiText("None"));
     } else {
       for (uint16_t port : host.openPorts) {
         renderer.drawText(UI_10_FONT_ID, leftPad, y, std::to_string(port).c_str());

@@ -19,6 +19,8 @@
 #include "MappedInputManager.h"
 #include "OpdsServerStore.h"
 #include "RecentBooksStore.h"
+#include "components/TabBar.h"
+#include "components/TouchChrome.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 
@@ -27,29 +29,10 @@
 // counts the recent-book tiles above the menu -- the dispatch has already
 // subtracted those to get its menuIndex, so using it here subtracts them twice.
 // With one book on the card that put Games out of range and made Apps open it.
-int HomeActivity::upstreamMenuRows() const {
-  // Browse Files, Recents, File transfer, Settings, plus OPDS when configured,
-  // plus the Continue Reading row the RoundedRaff theme inserts at the top.
-  //
-  // (indexToMenuItem() does not know about that Continue Reading row, so
-  // upstream's own dispatch is off by one under that theme. Not ours to fix,
-  // but it is why this counts the row and that function does not.)
-  const auto& metrics = UITheme::getInstance().getMetrics();
-  const bool continueRow = metrics.homeContinueReadingInMenu && !recentBooks.empty();
-  return 4 + (continueRow ? 1 : 0);
-}
-
 int HomeActivity::getMenuItemCount() const {
-  // --- fork-local seam ---------------------------------------------------
-  // The shelf's folders (GAMES, APPS) are appended after upstream's rows, so
-  // upstream's indices never shift and indexToMenuItem()/menuItemToIndex() stay
-  // untouched. Everything below returns NONE for our indices, which is what the
-  // dispatch switch's default case picks up. See src/apps_local/Shelf.h.
-  int count = 4 + shelf::folderCount();  // File Browser, Recents, File transfer, Settings, + ours
-  if (!recentBooks.empty()) {
-    count += recentBooks.size();
-  }
-  return count;
+  // Dateien, Zuletzt gelesen, Übertragen. Einstellungen, Spiele und Apps
+  // liegen in der Leiste am unteren Rand.
+  return 3 + static_cast<int>(recentBooks.size());
 }
 
 void HomeActivity::loadRecentBooks(int maxBooks) {
@@ -138,18 +121,9 @@ void HomeActivity::onEnter() {
   const auto base = static_cast<int>(recentBooks.size());
   selectorIndex =
       initialMenuItem == HomeMenuItem::NONE ? 0 : base + menuItemToIndex(initialMenuItem, /*hasOpdsUrl=*/false);
+  // Einstellungen haben keine Zeile mehr, sie liegen in der Leiste.
+  if (selectorIndex >= getMenuItemCount()) selectorIndex = 0;
 
-  // fork-local seam: goHome() restores the selection by matching the departing
-  // activity's name against HomeMenuItem, which cannot know about shelf rows,
-  // so leaving GAMES would otherwise drop the cursor on Browse Files.
-  if (const int shelfRow = shelf::lastFolderOnHome(); shelfRow >= 0) {
-    selectorIndex = base + upstreamMenuRows() + shelfRow;
-  }
-
-  // fork-local seam: boot straight into a named app when the environment asks
-  // for one (the site's installer preview, CROSSPLAY_AUTOSTART=chess ./bin/sim).
-  // Fires once per process; on hardware getenv finds nothing and this is free.
-  // Safe from onEnter because replaceActivity defers to the end of the loop.
   shelf::autostartFromEnv(renderer, mappedInput);
 
   // Trigger first update
@@ -200,6 +174,8 @@ void HomeActivity::freeCoverBuffer() {
 }
 
 void HomeActivity::loop() {
+  if (tabbar::handle(renderer, mappedInput, tabbar::Tab::Read)) return;
+
   const int menuCount = getMenuItemCount();
   const auto& metrics = UITheme::getInstance().getMetrics();
 
@@ -209,17 +185,6 @@ void HomeActivity::loop() {
       return;
     }
     const int menuIndex = selectorIndex - static_cast<int>(recentBooks.size());
-    // Shelf folders are appended after the four upstream rows (and optional
-    // Continue Reading row). Dispatch them before the upstream helper so a
-    // theme/recent-book offset can never route Games into Apps or vice versa.
-    const int shelfBase = upstreamMenuRows();
-    if (menuIndex >= shelfBase) {
-      const int shelfRow = menuIndex - shelfBase;
-      if (shelfRow >= 0 && shelfRow < shelf::folderCount()) {
-        shelf::openFolder(shelfRow, renderer, mappedInput);
-        return;
-      }
-    }
     // Get Books moved into the APPS folder, so Home never draws its row.
     // Upstream's helpers still take the flag; they stay byte-identical and
     // merge cleanly, and false simply removes the row from their arithmetic.
@@ -236,17 +201,8 @@ void HomeActivity::loop() {
       case HomeMenuItem::FILE_TRANSFER:
         onFileTransferOpen();
         break;
-      case HomeMenuItem::SETTINGS_MENU:
-        onSettingsOpen();
+      default:
         break;
-      default: {
-        // fork-local seam: anything past upstream's rows is a shelf folder.
-        const int shelfRow = menuIndex - shelfBase;
-        if (shelfRow >= 0 && shelfRow < shelf::folderCount()) {
-          shelf::openFolder(shelfRow, renderer, mappedInput);
-        }
-        break;
-      }
     }
   };
 
@@ -350,26 +306,18 @@ void HomeActivity::render(RenderLock&&) {
   // Band spans topPadding..homeTopPadding: the cover tile starts at the fixed
   // homeTopPadding, so the height must shrink by topPadding or the band (and a
   // centered title, e.g. RoundedRaff's book title) sinks into the tile.
+  touchchrome::rootScreen = true;
   GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.homeTopPadding - metrics.topPadding},
-                 metrics.homeContinueReadingInMenu && !recentBooks.empty() ? recentBooks[0].title.c_str() : nullptr);
+                 tr(STR_TAB_READ));
 
   // Build menu items dynamically
-  std::vector<const char*> menuItems = {tr(STR_BROWSE_FILES), tr(STR_MENU_RECENT_BOOKS), tr(STR_FILE_TRANSFER),
-                                        tr(STR_SETTINGS_TITLE)};
-  std::vector<UIIcon> menuIcons = {Folder, Recent, Transfer, Settings};
+  std::vector<const char*> menuItems = {tr(STR_BROWSE_FILES), tr(STR_MENU_RECENT_BOOKS), tr(STR_FILE_TRANSFER)};
+  std::vector<UIIcon> menuIcons = {Folder, Recent, Transfer};
 
   if (metrics.homeContinueReadingInMenu && !recentBooks.empty()) {
     // Insert Continue Reading at the top if enabled in theme
     menuItems.insert(menuItems.begin(), tr(STR_CONTINUE_READING));
     menuIcons.insert(menuIcons.begin(), Book);
-  }
-
-  // fork-local seam: the shelf's folders, appended last so upstream's indices
-  // hold. Raw titles rather than tr(): routing them through i18n would mean
-  // editing lib/I18n/translations/*.yaml per folder.
-  for (int i = 0; i < shelf::folderCount(); ++i) {
-    menuItems.push_back(shelf::folderTitle(i));
-    menuIcons.push_back(shelf::folders()[i].icon);
   }
 
   // --- fork-local seam ---------------------------------------------------
@@ -388,7 +336,7 @@ void HomeActivity::render(RenderLock&&) {
   const int menuRowHeight = GUI.getMenuRowHeight(renderer);
   const int rows = static_cast<int>(menuItems.size());
   const int coverTileHeight = metrics.homeCoverTileHeight;
-  const int spaceForMenu = pageHeight - metrics.homeTopPadding - metrics.homeMenuTopOffset - metrics.buttonHintsHeight -
+  const int spaceForMenu = pageHeight - metrics.homeTopPadding - metrics.homeMenuTopOffset - tabbar::kHeight -
                            coverTileHeight - metrics.verticalSpacing;
   int menuSpacing = metrics.menuSpacing;
   if (rows > 0 && rows * (menuRowHeight + menuSpacing) > spaceForMenu) {
@@ -421,16 +369,13 @@ void HomeActivity::render(RenderLock&&) {
   GUI.drawButtonMenu(
       renderer,
       Rect{0, menuTopRendered, pageWidth,
-           pageHeight -
-               (metrics.homeTopPadding + coverTileHeight + metrics.homeMenuTopOffset + metrics.buttonHintsHeight)},
+           pageHeight - (metrics.homeTopPadding + coverTileHeight + metrics.homeMenuTopOffset + tabbar::kHeight)},
       static_cast<int>(menuItems.size()),
       metrics.homeContinueReadingInMenu ? selectorIndex : selectorIndex - recentBooks.size(),
       [&menuItems](int index) { return std::string(menuItems[index]); },
       [&menuIcons](int index) { return menuIcons[index]; }, menuSpacing);
 
-  const auto labels = mappedInput.mapLabels(recentBooks.empty() ? "" : tr(STR_RESUME), tr(STR_SELECT), tr(STR_DIR_UP),
-                                            tr(STR_DIR_DOWN));
-  GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
+  tabbar::draw(renderer, tabbar::Tab::Read);
 
   renderer.displayBuffer();
 

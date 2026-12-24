@@ -13,6 +13,7 @@
 #include "../leaderboard/RankSystem.h"
 #include "../player/PlayerProgression.h"
 #include "../player/PlayerRuntime.h"
+#include "../ui/LocalI18n.h"
 #include "../ui/Toybox.h"
 #include "../ui/ToyboxFonts.h"
 #include "../ui/ToyboxSeed.h"
@@ -404,7 +405,7 @@ bshipui::StartModel BattleshipActivity::startModel() const {
   if (!player::runtime().ready()) return model;
 
   const player::Player* active = player::runtime().activePlayer();
-  model.playerName = active == nullptr ? "GUEST" : active->name;
+  model.playerName = active == nullptr ? toybox::localize("GUEST") : active->name;
 
   std::array<player::GameStats, player::PlayerRuntime::kGameCount> stats{};
   size_t count = 0;

@@ -1,18 +1,18 @@
 #include "AwsStudyScreens.h"
-#include "TriviaScreens.h"
-#include "AwsGlossary.h"
 
+#include <cctype>
 #include <cstdio>
 #include <cstring>
-#include <cctype>
+
+#include "AwsGlossary.h"
+#include "TriviaScreens.h"
 
 namespace triviaui {
 namespace {
 
 constexpr int16_t kMargin = 16;
 
-fui::TextStyle style(const fui::FontId font, const fui::TextAlign align,
-                     const fui::Color fg = fui::Color::Black) {
+fui::TextStyle style(const fui::FontId font, const fui::TextAlign align, const fui::Color fg = fui::Color::Black) {
   fui::TextStyle s;
   s.font = font;
   s.align = align;
@@ -20,11 +20,10 @@ fui::TextStyle style(const fui::FontId font, const fui::TextAlign align,
   return s;
 }
 
-void label(toybox::Screen& screen, const fui::Rect& rect, const char* txt,
-           const bool invert = false) {
-  screen.target().text(toybox::inkCentred(rect, toybox::kButtonCut), txt,
-                       style(toybox::kSmallFont, fui::TextAlign::Center,
-                             invert ? fui::Color::White : fui::Color::Black));
+void label(toybox::Screen& screen, const fui::Rect& rect, const char* txt, const bool invert = false) {
+  screen.target().text(
+      toybox::inkCentred(rect, toybox::kButtonCut), txt,
+      style(toybox::kSmallFont, fui::TextAlign::Center, invert ? fui::Color::White : fui::Color::Black));
 }
 
 void prose(toybox::Screen& screen, const fui::Rect& rect, const char* txt) {
@@ -44,12 +43,10 @@ void chrome(toybox::Screen& screen, const char* title) {
   toybox::headerRule(screen);
 }
 
-int16_t footer(const toybox::Screen& screen) {
-  return static_cast<int16_t>(screen.body().bottom() - 96);
-}
+int16_t footer(const toybox::Screen& screen) { return static_cast<int16_t>(screen.body().bottom() - 96); }
 
-void button(toybox::Screen& screen, const fui::Rect& rect, const char* txt,
-            fui::ActionId action, int16_t value = 0, bool filled = false) {
+void button(toybox::Screen& screen, const fui::Rect& rect, const char* txt, fui::ActionId action, int16_t value = 0,
+            bool filled = false) {
   if (filled) {
     screen.target().fill(rect, fui::Paint::solid(fui::Color::Black));
   } else {
@@ -59,18 +56,17 @@ void button(toybox::Screen& screen, const fui::Rect& rect, const char* txt,
   screen.frame().hit(rect, action, value);
 }
 
-void footerPair(toybox::Screen& screen, const char* left, fui::ActionId leftAction,
-                const char* right, fui::ActionId rightAction) {
+void footerPair(toybox::Screen& screen, const char* left, fui::ActionId leftAction, const char* right,
+                fui::ActionId rightAction) {
   const fui::Rect body = screen.body();
   const int16_t top = static_cast<int16_t>(footer(screen) + 16);
   const int16_t w = static_cast<int16_t>((body.width - kMargin * 3) / 2);
   button(screen, {static_cast<int16_t>(body.x + kMargin), top, w, 62}, left, leftAction);
-  button(screen, {static_cast<int16_t>(body.x + kMargin * 2 + w), top, w, 62},
-         right, rightAction, 0, true);
+  button(screen, {static_cast<int16_t>(body.x + kMargin * 2 + w), top, w, 62}, right, rightAction, 0, true);
 }
 
-void footerThree(toybox::Screen& screen, const char* first, fui::ActionId a,
-                 const char* second, fui::ActionId b, const char* third, fui::ActionId c) {
+void footerThree(toybox::Screen& screen, const char* first, fui::ActionId a, const char* second, fui::ActionId b,
+                 const char* third, fui::ActionId c) {
   const fui::Rect body = screen.body();
   const int16_t y = static_cast<int16_t>(footer(screen) + 16);
   const int16_t gap = 8;
@@ -82,22 +78,18 @@ void footerThree(toybox::Screen& screen, const char* first, fui::ActionId a,
 }
 
 const char* domainName(const int i) {
-  constexpr const char* names[] = {
-      "1  SDLC AUTOMATION", "2  CONFIGURATION / IAC", "3  RESILIENT CLOUD",
-      "4  MONITORING / LOGGING", "5  INCIDENT RESPONSE", "6  SECURITY / COMPLIANCE"};
+  constexpr const char* names[] = {"1  SDLC AUTOMATION",      "2  CONFIGURATION / IAC", "3  RESILIENT CLOUD",
+                                   "4  MONITORING / LOGGING", "5  INCIDENT RESPONSE",   "6  SECURITY / COMPLIANCE"};
   return i >= 0 && i < 6 ? names[i] : "";
 }
 
-
 bool termAt(const char* line, const size_t pos, const char* term) {
-  if (!line || !term || (pos > 0 &&
-      trivia::awsAsciiWordChar(static_cast<unsigned char>(line[pos - 1])))) return false;
+  if (!line || !term || (pos > 0 && trivia::awsAsciiWordChar(static_cast<unsigned char>(line[pos - 1])))) return false;
   size_t i = 0;
   while (term[i] && line[pos + i] &&
-         std::tolower(static_cast<unsigned char>(line[pos + i])) ==
-         std::tolower(static_cast<unsigned char>(term[i]))) ++i;
-  return term[i] == '\0' &&
-         !trivia::awsAsciiWordChar(static_cast<unsigned char>(line[pos + i]));
+         std::tolower(static_cast<unsigned char>(line[pos + i])) == std::tolower(static_cast<unsigned char>(term[i])))
+    ++i;
+  return term[i] == '\0' && !trivia::awsAsciiWordChar(static_cast<unsigned char>(line[pos + i]));
 }
 
 void dottedTerms(toybox::Screen& screen, const fui::Rect& text, const fui::TextStyle& style,
@@ -110,8 +102,7 @@ void dottedTerms(toybox::Screen& screen, const fui::Rect& text, const fui::TextS
   fui::layoutText(target, text, model.text, style, [&](const char* run, fui::Rect line) {
     const size_t len = std::strlen(run);
     for (size_t pos = 0; pos < len; ++pos) {
-      for (uint8_t i = 0; i < sizeof(trivia::kAwsGlossary) /
-                                    sizeof(trivia::kAwsGlossary[0]); ++i) {
+      for (uint8_t i = 0; i < sizeof(trivia::kAwsGlossary) / sizeof(trivia::kAwsGlossary[0]); ++i) {
         if (*model.termHitCount >= kAwsInlineTermHits) return;
         const auto& entry = trivia::kAwsGlossary[i];
         if (!termAt(run, pos, entry.match)) continue;
@@ -124,20 +115,17 @@ void dottedTerms(toybox::Screen& screen, const fui::Rect& text, const fui::TextS
         if (pw <= 0) continue;
         const int16_t x = static_cast<int16_t>(line.x + px);
         if (x < text.x || x >= text.right()) continue;
-        const int16_t w = static_cast<int16_t>(x + pw > text.right() ?
-                                                text.right() - x : pw);
+        const int16_t w = static_cast<int16_t>(x + pw > text.right() ? text.right() - x : pw);
         if (w < 4) continue;
         // Dotted baseline offers a standard reader-style hint without
         // altering the underlying question text or font rasterization.
         const int16_t y = static_cast<int16_t>(line.bottom() - 2);
         for (int16_t dot = 0; dot < w; dot += 5)
-          screen.target().fill({static_cast<int16_t>(x + dot), y, 2, 1},
-                               fui::Paint::solid(fui::Color::Black));
+          screen.target().fill({static_cast<int16_t>(x + dot), y, 2, 1}, fui::Paint::solid(fui::Color::Black));
         const fui::Rect hit{x, line.y, w, line.height};
         model.termHits[*model.termHitCount] = AwsTermHit{hit, i};
         ++*model.termHitCount;
-        if (!model.glossaryOverlay)
-          screen.frame().hit(hit, ActionAwsGlossaryTerm, i);
+        if (!model.glossaryOverlay) screen.frame().hit(hit, ActionAwsGlossaryTerm, i);
         pos += termLen - 1;
         break;
       }
@@ -148,8 +136,8 @@ void dottedTerms(toybox::Screen& screen, const fui::Rect& text, const fui::TextS
 void frameText(toybox::Screen& screen, const AwsPageModel& model, const char* status) {
   const fui::Rect body = screen.body();
   const int16_t top = static_cast<int16_t>(body.y + 20);
-  label(screen, {static_cast<int16_t>(body.x + kMargin), top,
-                 static_cast<int16_t>(body.width - 2 * kMargin), 32}, status);
+  label(screen, {static_cast<int16_t>(body.x + kMargin), top, static_cast<int16_t>(body.width - 2 * kMargin), 32},
+        status);
   screen.target().fill({static_cast<int16_t>(body.x + kMargin), static_cast<int16_t>(top + 36),
                         static_cast<int16_t>(body.width - 2 * kMargin), 2},
                        fui::Paint::solid(fui::Color::Black));
@@ -165,41 +153,35 @@ void frameText(toybox::Screen& screen, const AwsPageModel& model, const char* st
   dottedTerms(screen, text, s, model);
   // E-ink-friendly reader scrollbar: page position is stable and the rail is
   // tappable, with six jump targets instead of continuous redraw while moving.
-  const fui::Rect rail{static_cast<int16_t>(text.x + text.width + 5),
-                       text.y, 11, awsTextViewport(body).height};
+  const fui::Rect rail{static_cast<int16_t>(text.x + text.width + 5), text.y, 11, awsTextViewport(body).height};
   screen.target().stroke({static_cast<int16_t>(rail.x + 4), rail.y, 2, rail.height},
                          fui::Paint::solid(fui::Color::Black), 1);
   const uint8_t count = model.pageCount > 0 ? model.pageCount : 1;
-  const int16_t thumbH = static_cast<int16_t>(
-      rail.height / count > 28 ? rail.height / count : 28);
+  const int16_t thumbH = static_cast<int16_t>(rail.height / count > 28 ? rail.height / count : 28);
   const int16_t travel = static_cast<int16_t>(rail.height > thumbH ? rail.height - thumbH : 0);
-  const int16_t offset = count > 1 ? static_cast<int16_t>(
-      (static_cast<int32_t>(travel) * model.pageIndex) / (count - 1)) : 0;
+  const int16_t offset =
+      count > 1 ? static_cast<int16_t>((static_cast<int32_t>(travel) * model.pageIndex) / (count - 1)) : 0;
   screen.target().fill({rail.x, static_cast<int16_t>(rail.y + offset), 10, thumbH},
                        fui::Paint::solid(fui::Color::Black));
   if (count > 1) {
     for (int i = 0; i < 6; ++i) {
       const int16_t top = static_cast<int16_t>(rail.y + (rail.height * i) / 6);
       const int16_t bottom = static_cast<int16_t>(rail.y + (rail.height * (i + 1)) / 6);
-      const uint8_t page = static_cast<uint8_t>(
-          (static_cast<uint32_t>(count - 1) * i + 2) / 5);
-      screen.frame().hit({static_cast<int16_t>(rail.x - 5), top, 20,
-                          static_cast<int16_t>(bottom - top)}, ActionAwsScrollTo, page);
+      const uint8_t page = static_cast<uint8_t>((static_cast<uint32_t>(count - 1) * i + 2) / 5);
+      screen.frame().hit({static_cast<int16_t>(rail.x - 5), top, 20, static_cast<int16_t>(bottom - top)},
+                         ActionAwsScrollTo, page);
     }
   }
   char position[24];
-  std::snprintf(position, sizeof(position), "%u / %u",
-                static_cast<unsigned>(model.pageIndex + 1),
+  std::snprintf(position, sizeof(position), "%u / %u", static_cast<unsigned>(model.pageIndex + 1),
                 static_cast<unsigned>(count));
-  label(screen, {static_cast<int16_t>(body.x + body.width - 112),
-                 static_cast<int16_t>(footer(screen) - 49), 90, 40}, position);
+  label(screen, {static_cast<int16_t>(body.x + body.width - 112), static_cast<int16_t>(footer(screen) - 49), 90, 40},
+        position);
   // The action above the footer must never overlap text. The permanent
   // gesture hint also tells first-time touchscreen users how to navigate.
-  label(screen, {static_cast<int16_t>(body.x + kMargin),
-                 static_cast<int16_t>(footer(screen) - 49), 224, 40},
-        model.isOption
-            ? (model.german ? "LINKS/RECHTS | AWS" : "LEFT/RIGHT | AWS")
-            : (model.german ? "HOCH/RUNTER | AWS" : "UP/DOWN | AWS"));
+  label(screen, {static_cast<int16_t>(body.x + kMargin), static_cast<int16_t>(footer(screen) - 49), 224, 40},
+        model.isOption ? (model.german ? "LINKS/RECHTS | AWS" : "LEFT/RIGHT | AWS")
+                       : (model.german ? "HOCH/RUNTER | AWS" : "UP/DOWN | AWS"));
 }
 
 }  // namespace
@@ -216,8 +198,7 @@ fui::Rect awsTextViewport(const fui::Rect& body) {
   const int16_t top = static_cast<int16_t>(body.y + 20);
   const int16_t footerTop = static_cast<int16_t>(body.bottom() - 96);
   return {static_cast<int16_t>(body.x + kMargin), static_cast<int16_t>(top + 54),
-          static_cast<int16_t>(body.width - 2 * kMargin - 24),
-          static_cast<int16_t>(footerTop - top - 136)};
+          static_cast<int16_t>(body.width - 2 * kMargin - 24), static_cast<int16_t>(footerTop - top - 136)};
 }
 
 uint8_t awsTextLines(const fui::DrawTarget& target, const fui::FontId font, const int16_t height) {
@@ -256,8 +237,8 @@ AwsTextFit awsFitText(const fui::DrawTarget& target, const fui::FontId font, con
       while (true) {
         const char* wordEnd = scan;
         while (*wordEnd != '\0' && *wordEnd != ' ' && *wordEnd != '\n') ++wordEnd;
-        const auto candidate = static_cast<uint16_t>(
-            wordEnd - lineStart > kMaxLineBytes + 1 ? kMaxLineBytes + 1 : wordEnd - lineStart);
+        const auto candidate =
+            static_cast<uint16_t>(wordEnd - lineStart > kMaxLineBytes + 1 ? kMaxLineBytes + 1 : wordEnd - lineStart);
         if (candidate > kMaxLineBytes || widthOf(lineStart, candidate) > viewport.width) break;
         fitLen = candidate;
         if (*wordEnd == '\0' || *wordEnd == '\n') break;
@@ -302,9 +283,8 @@ void buildAwsSummary(toybox::Screen& screen, const AwsSummaryModel& model) {
   const int16_t x = static_cast<int16_t>(body.x + kMargin);
   const int16_t w = static_cast<int16_t>(body.width - 2 * kMargin);
   char score[64];
-  std::snprintf(score, sizeof(score),
-                model.german ? "%d VON %d RICHTIG" : "%d OF %d CORRECT",
-                model.right, model.asked);
+  std::snprintf(score, sizeof(score), model.german ? "%d VON %d RICHTIG" : "%d OF %d CORRECT", model.right,
+                model.asked);
   // Results can be swiped without ever moving the navigation buttons.
   const int16_t shift = model.scroll ? 174 : 0;
   if (!model.scroll) label(screen, {x, static_cast<int16_t>(body.y + 74), w, 60}, score);
@@ -313,22 +293,19 @@ void buildAwsSummary(toybox::Screen& screen, const AwsSummaryModel& model) {
   std::snprintf(percent, sizeof(percent), "%d%%", accuracy);
   if (!model.scroll) label(screen, {x, static_cast<int16_t>(body.y + 170), w, 64}, percent);
   char progress[72];
-  std::snprintf(progress, sizeof(progress),
-                model.german ? "%u / %u GESEHEN" : "%u / %u SEEN",
+  std::snprintf(progress, sizeof(progress), model.german ? "%u / %u GESEHEN" : "%u / %u SEEN",
                 static_cast<unsigned>(model.seen), static_cast<unsigned>(model.total));
   label(screen, {x, static_cast<int16_t>(body.y + 295 - shift), w, 48}, progress);
   char missed[72];
-  std::snprintf(missed, sizeof(missed),
-                model.german ? "%u FEHLERFRAGEN OFFEN" : "%u MISSED QUESTIONS",
+  std::snprintf(missed, sizeof(missed), model.german ? "%u FEHLERFRAGEN OFFEN" : "%u MISSED QUESTIONS",
                 static_cast<unsigned>(model.missed));
   label(screen, {x, static_cast<int16_t>(body.y + 365 - shift), w, 48}, missed);
   if (model.scroll) {
     label(screen, {x, static_cast<int16_t>(body.y + 328), w, 55},
-          model.german ? "RUNTERWISCHEN: ZURUECK" : "SWIPE DOWN TO GO BACK");
+          model.german ? "RUNTERWISCHEN: ZURÜCK" : "SWIPE DOWN TO GO BACK");
     char hint[80];
-    std::snprintf(hint, sizeof(hint),
-                  model.german ? "%d ANTWORTEN IN DIESER RUNDE"
-                               : "%d ANSWERS IN THIS SESSION", model.asked);
+    std::snprintf(hint, sizeof(hint), model.german ? "%d ANTWORTEN IN DIESER RUNDE" : "%d ANSWERS IN THIS SESSION",
+                  model.asked);
     label(screen, {x, static_cast<int16_t>(body.y + 405), w, 55}, hint);
   }
   if (model.review && model.missed == 0) {
@@ -336,88 +313,72 @@ void buildAwsSummary(toybox::Screen& screen, const AwsSummaryModel& model) {
           model.german ? "FEHLERTRAINING FERTIG" : "REVIEW COMPLETED");
   }
   footerThree(screen, model.german ? "MENUE" : "MENU", ActionAwsBackToMenu,
-              model.missed != 0 ? (model.german ? "FEHLER" : "REVIEW")
-                                 : (model.german ? "NEU" : "RESTART"),
-              model.missed != 0 ? ActionAwsReview : ActionAwsBegin,
-              model.german ? "NAECHSTE" : "NEXT", ActionAwsNextQuestion);
+              model.missed != 0 ? (model.german ? "FEHLER" : "REVIEW") : (model.german ? "NEU" : "RESTART"),
+              model.missed != 0 ? ActionAwsReview : ActionAwsBegin, model.german ? "NÄCHSTE" : "NEXT",
+              ActionAwsNextQuestion);
 }
 
 void buildStudyDeckList(toybox::Screen& screen, const StudyDeckListModel& model) {
-  chrome(screen, model.remote
-                     ? (model.german ? "GITHUB PAKETE" : "GITHUB PACKS")
-                     : (model.german ? "FRAGENPAKETE" : "STUDY PACKS"));
+  chrome(screen, model.remote ? (model.german ? "GITHUB PAKETE" : "GITHUB PACKS")
+                              : (model.german ? "FRAGENPAKETE" : "STUDY PACKS"));
   const fui::Rect body = screen.body();
   const int16_t x = static_cast<int16_t>(body.x + kMargin);
   const int16_t w = static_cast<int16_t>(body.width - kMargin * 2);
   for (uint8_t i = 0; i < model.visible; ++i) {
     const int16_t y = static_cast<int16_t>(body.y + 24 + i * 89);
     const bool selected = model.current == model.indices[i];
-    button(screen, {x, y, w, 76}, model.names[i],
-           model.remote ? ActionStudyRemoteSelect : ActionStudySelect,
+    button(screen, {x, y, w, 76}, model.names[i], model.remote ? ActionStudyRemoteSelect : ActionStudySelect,
            static_cast<int16_t>(model.indices[i]), selected);
   }
   char status[48];
-  std::snprintf(status, sizeof(status), model.german ? "%u PAKETE" : "%u PACKS",
-                static_cast<unsigned>(model.total));
+  std::snprintf(status, sizeof(status), model.german ? "%u PAKETE" : "%u PACKS", static_cast<unsigned>(model.total));
   label(screen, {x, static_cast<int16_t>(footer(screen) - 32), w, 25}, status);
-  footerThree(screen,
-              model.remote ? (model.german ? "LOKAL" : "LOCAL")
-                           : (model.german ? "TRIVIA" : "TRIVIA"),
-              model.remote ? ActionStudyDecks : ActionAwsHome,
-              model.german ? "MEHR" : "MORE",
+  footerThree(screen, model.remote ? (model.german ? "LOKAL" : "LOCAL") : (model.german ? "TRIVIA" : "TRIVIA"),
+              model.remote ? ActionStudyDecks : ActionAwsHome, model.german ? "MEHR" : "MORE",
               model.remote ? ActionStudyRemoteNextPage : ActionStudyNextPage,
-              model.remote ? (model.german ? "NEU LADEN" : "REFRESH")
-                           : "GITHUB",
-              ActionStudyOnline);
+              model.remote ? (model.german ? "NEU LADEN" : "REFRESH") : "GITHUB", ActionStudyOnline);
 }
 
 void buildAwsMenu(toybox::Screen& screen, const AwsMenuModel& model) {
   chrome(screen, model.german ? "LERNPAKET" : "STUDY PACK");
   const fui::Rect body = screen.body();
   char count[64];
-  std::snprintf(count, sizeof(count), model.german ? "%u / %u GESEHEN | %u BEREICHE"
-                                                      : "%u / %u SEEN | %u DOMAINS",
-                static_cast<unsigned>(model.seen), static_cast<unsigned>(model.count),
-                static_cast<unsigned>(
-                    ((model.enabled >> 0) & 1u) + ((model.enabled >> 1) & 1u) +
-                    ((model.enabled >> 2) & 1u) + ((model.enabled >> 3) & 1u) +
-                    ((model.enabled >> 4) & 1u) + ((model.enabled >> 5) & 1u)));
-  label(screen, {body.x, static_cast<int16_t>(body.y + 8), body.width, 36},
-        model.deckName);
+  std::snprintf(
+      count, sizeof(count), model.german ? "%u / %u GESEHEN | %u BEREICHE" : "%u / %u SEEN | %u DOMAINS",
+      static_cast<unsigned>(model.seen), static_cast<unsigned>(model.count),
+      static_cast<unsigned>(((model.enabled >> 0) & 1u) + ((model.enabled >> 1) & 1u) + ((model.enabled >> 2) & 1u) +
+                            ((model.enabled >> 3) & 1u) + ((model.enabled >> 4) & 1u) + ((model.enabled >> 5) & 1u)));
+  label(screen, {body.x, static_cast<int16_t>(body.y + 8), body.width, 36}, model.deckName);
   label(screen, {body.x, static_cast<int16_t>(body.y + 50), body.width, 42}, count);
   const int16_t x = static_cast<int16_t>(body.x + kMargin);
   const int16_t w = static_cast<int16_t>(body.width - 2 * kMargin);
-  button(screen, {x, static_cast<int16_t>(body.y + 105), w, 142},
-         model.german ? "FRAGEN LERNEN" : "STUDY QUESTIONS",
+  button(screen, {x, static_cast<int16_t>(body.y + 105), w, 142}, model.german ? "FRAGEN LERNEN" : "STUDY QUESTIONS",
          ActionAwsBegin, 0, true);
-  button(screen, {x, static_cast<int16_t>(body.y + 265), w, 112},
-         model.german ? "FEHLERTRAINING" : "REVIEW MISSED",
+  button(screen, {x, static_cast<int16_t>(body.y + 265), w, 112}, model.german ? "FEHLERTRAINING" : "REVIEW MISSED",
          ActionAwsReview);
-  button(screen, {x, static_cast<int16_t>(body.y + 394), w, 112},
-         model.german ? "BEREICHE WAEHLEN" : "SELECT DOMAINS",
+  button(screen, {x, static_cast<int16_t>(body.y + 394), w, 112}, model.german ? "BEREICHE WÄHLEN" : "SELECT DOMAINS",
          ActionAwsDomains);
-  button(screen, {x, static_cast<int16_t>(body.y + 523), w, 61},
-         model.german ? "LERNSTAND LOESCHEN" : "RESET PROGRESS",
+  button(screen, {x, static_cast<int16_t>(body.y + 523), w, 61}, model.german ? "LERNSTAND LÖSCHEN" : "RESET PROGRESS",
          ActionAwsResetPrompt);
-  footerPair(screen, model.german ? "PAKETE" : "PACKS", ActionStudyDecks,
-             "START", ActionAwsBegin);
+  footerPair(screen, model.german ? "PAKETE" : "PACKS", ActionStudyDecks, "START", ActionAwsBegin);
 }
 
 void buildAwsResetConfirm(toybox::Screen& screen, const AwsResetConfirmModel& model) {
   const bool german = model.german;
-  chrome(screen, german ? "LERNSTAND ZURUECKSETZEN" : "RESET STUDY PROGRESS");
+  chrome(screen, german ? "LERNSTAND ZURÜCKSETZEN" : "RESET STUDY PROGRESS");
   const auto body = screen.body();
   const int16_t x = static_cast<int16_t>(body.x + kMargin);
   const int16_t w = static_cast<int16_t>(body.width - 2 * kMargin);
-  label(screen, {x, static_cast<int16_t>(body.y + 80), w, 62},
-        model.deckName ? model.deckName : "STUDY PACK");
-  prose(screen, {x, static_cast<int16_t>(body.y + 190), w, 190},
-        german ? "Alle gesehenen Fragen und Fehler-Markierungen in diesem Paket werden geloescht. Fragen und Bereichsfilter bleiben erhalten."
-               : "All seen and missed-question marks for THIS pack will be cleared. Questions and topic filters are kept.");
-  label(screen, {x, static_cast<int16_t>(body.y + 420), w, 52},
-        german ? "NICHT RUECKGAENGIG" : "CANNOT BE UNDONE");
-  footerPair(screen, german ? "ABBRECHEN" : "CANCEL", ActionAwsResetCancel,
-             german ? "ZURUECKSETZEN" : "RESET", ActionAwsResetConfirm);
+  label(screen, {x, static_cast<int16_t>(body.y + 80), w, 62}, model.deckName ? model.deckName : "STUDY PACK");
+  prose(
+      screen, {x, static_cast<int16_t>(body.y + 190), w, 190},
+      german
+          ? "Alle gesehenen Fragen und Fehler-Markierungen in diesem Paket werden gelöscht. Fragen und Bereichsfilter "
+            "bleiben erhalten."
+          : "All seen and missed-question marks for THIS pack will be cleared. Questions and topic filters are kept.");
+  label(screen, {x, static_cast<int16_t>(body.y + 420), w, 52}, german ? "NICHT RUECKGAENGIG" : "CANNOT BE UNDONE");
+  footerPair(screen, german ? "ABBRECHEN" : "CANCEL", ActionAwsResetCancel, german ? "ZURÜCKSETZEN" : "RESET",
+             ActionAwsResetConfirm);
 }
 
 void buildAwsDomains(toybox::Screen& screen, const AwsDomainsModel& model) {
@@ -434,31 +395,29 @@ void buildAwsDomains(toybox::Screen& screen, const AwsDomainsModel& model) {
       const fui::Rect tick{static_cast<int16_t>(x + 7), static_cast<int16_t>(y + 25), 27, 27};
       screen.target().fill(tick, fui::Paint::solid(fui::Color::Black));
     }
-    const fui::Rect textBox{static_cast<int16_t>(x + 41), y,
-                            static_cast<int16_t>(w - 42), 77};
+    const fui::Rect textBox{static_cast<int16_t>(x + 41), y, static_cast<int16_t>(w - 42), 77};
     screen.target().text(toybox::inkCentred(textBox, toybox::kButtonCut),
                          model.topics[i] ? model.topics[i] : domainName(i),
                          style(toybox::kSmallFont, fui::TextAlign::Left));
     screen.frame().hit(box, ActionAwsToggleDomain, static_cast<int16_t>(i));
   }
-  footerPair(screen, model.german ? "ALLE AN" : "ALL ON", ActionAwsAllDomains,
-             model.german ? "FERTIG" : "DONE", ActionAwsBackToMenu);
+  footerPair(screen, model.german ? "ALLE AN" : "ALL ON", ActionAwsAllDomains, model.german ? "FERTIG" : "DONE",
+             ActionAwsBackToMenu);
 }
 
 void buildAwsQuestion(toybox::Screen& screen, const AwsPageModel& model) {
   chrome(screen, model.german ? "LERNFRAGE" : "STUDY QUESTION");
   char status[44];
-  std::snprintf(status, sizeof(status), model.german ? "BEREICH %u | FRAGE LESEN"
-                                                      : "TOPIC %u | READ THE QUESTION",
+  std::snprintf(status, sizeof(status), model.german ? "BEREICH %u | FRAGE LESEN" : "TOPIC %u | READ THE QUESTION",
                 static_cast<unsigned>(model.domain));
   frameText(screen, model, status);
   footerPair(screen, model.german ? "ENDE" : "EXIT", ActionAwsFinish,
-             model.more ? (model.german ? "MEHR TEXT" : "MORE TEXT")
-                        : (model.german ? "ANTWORTEN" : "ANSWERS"), ActionAwsPageNext);
+             model.more ? (model.german ? "MEHR TEXT" : "MORE TEXT") : (model.german ? "ANTWORTEN" : "ANSWERS"),
+             ActionAwsPageNext);
   if (model.selected) {
     const auto body = screen.body();
-    button(screen, {static_cast<int16_t>(body.x + body.width - 206),
-                    static_cast<int16_t>(footer(screen) - 50), 190, 43},
+    button(screen,
+           {static_cast<int16_t>(body.x + body.width - 206), static_cast<int16_t>(footer(screen) - 50), 190, 43},
            model.german ? "JETZT PRUEFEN" : "GRADE NOW", ActionAwsSubmit);
   }
 }
@@ -467,31 +426,27 @@ void buildAwsOption(toybox::Screen& screen, const AwsPageModel& model) {
   chrome(screen, model.german ? "ANTWORTEN" : "ANSWERS");
   char status[64];
   const bool marked = (model.selected & (1u << model.option)) != 0;
-  std::snprintf(status, sizeof(status), model.german ? "ANTWORT %c/%u | %s"
-                                                      : "OPTION %c / %u | %s",
-                static_cast<char>('A' + model.option),
-                static_cast<unsigned>(model.optionCount),
-                marked ? (model.german ? "GEWAEHLT" : "SELECTED")
-                       : (model.german ? "OFFEN" : "NOT SELECTED"));
+  std::snprintf(status, sizeof(status), model.german ? "ANTWORT %c/%u | %s" : "OPTION %c / %u | %s",
+                static_cast<char>('A' + model.option), static_cast<unsigned>(model.optionCount),
+                marked ? (model.german ? "GEWÄHLT" : "SELECTED") : (model.german ? "OFFEN" : "NOT SELECTED"));
   frameText(screen, model, status);
   // Three always-visible controls: select/deselect, previous, and next text/
   // next option or grade. Multi-answer questions must be submitted explicitly.
   const bool lastPage = !model.more && model.option + 1 == model.optionCount;
   const bool needsSelection = lastPage && model.selected == 0;
-  footerThree(screen,
-              marked ? (model.german ? "ABWAEHLEN" : "UNMARK")
-                     : (model.german ? "WAEHLEN" : "MARK"), ActionAwsToggleOption,
-              model.german ? "ZURUECK" : "BACK", ActionAwsPageBack,
-              model.more ? (model.german ? "MEHR" : "MORE")
-                         : !lastPage ? (model.german ? "WEITER" : "NEXT")
-                         : needsSelection ? (model.german ? "WAEHLEN" : "SELECT")
-                                          : (model.german ? "PRUEFEN" : "GRADE"),
-              needsSelection ? ActionAwsToggleOption :
-              lastPage ? ActionAwsSubmit : ActionAwsPageNext);
+  footerThree(screen, marked ? (model.german ? "ABWÄHLEN" : "UNMARK") : (model.german ? "WÄHLEN" : "MARK"),
+              ActionAwsToggleOption, model.german ? "ZURÜCK" : "BACK", ActionAwsPageBack,
+              model.more       ? (model.german ? "MEHR" : "MORE")
+              : !lastPage      ? (model.german ? "WEITER" : "NEXT")
+              : needsSelection ? (model.german ? "WÄHLEN" : "SELECT")
+                               : (model.german ? "PRUEFEN" : "GRADE"),
+              needsSelection ? ActionAwsToggleOption
+              : lastPage     ? ActionAwsSubmit
+                             : ActionAwsPageNext);
   if (model.selected) {
     const auto body = screen.body();
-    button(screen, {static_cast<int16_t>(body.x + body.width - 206),
-                    static_cast<int16_t>(footer(screen) - 50), 190, 43},
+    button(screen,
+           {static_cast<int16_t>(body.x + body.width - 206), static_cast<int16_t>(footer(screen) - 50), 190, 43},
            model.german ? "JETZT PRUEFEN" : "GRADE NOW", ActionAwsSubmit);
   }
 }
@@ -506,23 +461,20 @@ void buildAwsExplanation(toybox::Screen& screen, const AwsPageModel& model) {
     if (model.correct & (1u << i)) key[k++] = static_cast<char>('A' + i);
     if (model.selected & (1u << i)) chosen[p++] = static_cast<char>('A' + i);
   }
-  std::snprintf(status, sizeof(status), model.german ? "%s %d/%d | DU %s SOLL %s"
-                                                      : "%s %d/%d | YOU %s KEY %s",
-                model.correctAnswer ? (model.german ? "RICHTIG" : "RIGHT")
-                                    : (model.german ? "FALSCH" : "WRONG"),
+  std::snprintf(status, sizeof(status), model.german ? "%s %d/%d | DU %s SOLL %s" : "%s %d/%d | YOU %s KEY %s",
+                model.correctAnswer ? (model.german ? "RICHTIG" : "RIGHT") : (model.german ? "FALSCH" : "WRONG"),
                 model.right, model.asked, chosen, key);
   frameText(screen, model, status);
   footerPair(screen, model.german ? "ENDE" : "END", ActionAwsFinish,
-             model.more ? (model.german ? "MEHR TEXT" : "MORE TEXT")
-                        : (model.german ? "NAECHSTE" : "NEXT QUESTION"), ActionAwsPageNext);
+             model.more ? (model.german ? "MEHR TEXT" : "MORE TEXT") : (model.german ? "NÄCHSTE" : "NEXT QUESTION"),
+             ActionAwsPageNext);
   if (model.more) {
     const auto body = screen.body();
-    button(screen, {static_cast<int16_t>(body.x + body.width - 206),
-                    static_cast<int16_t>(footer(screen) - 50), 190, 43},
-           model.german ? "NAECHSTE FRAGE" : "NEXT QUESTION", ActionAwsNextQuestion);
+    button(screen,
+           {static_cast<int16_t>(body.x + body.width - 206), static_cast<int16_t>(footer(screen) - 50), 190, 43},
+           model.german ? "NÄCHSTE FRAGE" : "NEXT QUESTION", ActionAwsNextQuestion);
   }
 }
-
 
 void buildAwsInlineGlossary(toybox::Screen& screen, const AwsPageModel& model) {
   if (!model.glossaryOverlay) return;
@@ -530,23 +482,21 @@ void buildAwsInlineGlossary(toybox::Screen& screen, const AwsPageModel& model) {
   // Overlay is drawn AFTER the question and footer. The backdrop consumes
   // touches outside it; a dismiss never selects or grades an underlying answer.
   screen.frame().hit({0, 0, 480, 800}, ActionAwsGlossaryResume);
-  const fui::Rect panel{static_cast<int16_t>(body.x + 20),
-                        static_cast<int16_t>(body.y + 166),
+  const fui::Rect panel{static_cast<int16_t>(body.x + 20), static_cast<int16_t>(body.y + 166),
                         static_cast<int16_t>(body.width - 40), 338};
   screen.target().fill(panel, fui::Paint::solid(fui::Color::White));
   screen.target().stroke(panel, fui::Paint::solid(fui::Color::Black), 3);
-  const fui::Rect header{static_cast<int16_t>(panel.x + 4),
-                         static_cast<int16_t>(panel.y + 4),
+  const fui::Rect header{static_cast<int16_t>(panel.x + 4), static_cast<int16_t>(panel.y + 4),
                          static_cast<int16_t>(panel.width - 8), 56};
   screen.target().fill(header, fui::Paint::solid(fui::Color::Black));
   label(screen, header, model.glossaryTitle ? model.glossaryTitle : "AWS", true);
-  prose(screen, {static_cast<int16_t>(panel.x + 18),
-                 static_cast<int16_t>(panel.y + 82),
-                 static_cast<int16_t>(panel.width - 36), 173},
+  prose(screen,
+        {static_cast<int16_t>(panel.x + 18), static_cast<int16_t>(panel.y + 82), static_cast<int16_t>(panel.width - 36),
+         173},
         model.glossaryBody ? model.glossaryBody : "");
-  button(screen, {static_cast<int16_t>(panel.x + 70),
-                  static_cast<int16_t>(panel.bottom() - 64),
-                  static_cast<int16_t>(panel.width - 140), 46},
+  button(screen,
+         {static_cast<int16_t>(panel.x + 70), static_cast<int16_t>(panel.bottom() - 64),
+          static_cast<int16_t>(panel.width - 140), 46},
          model.german ? "SCHLIESSEN" : "CLOSE", ActionAwsGlossaryResume);
 }
 
@@ -556,14 +506,11 @@ void buildAwsGlossary(toybox::Screen& screen, const AwsGlossaryModel& model) {
   const int16_t x = static_cast<int16_t>(body.x + kMargin);
   const int16_t w = static_cast<int16_t>(body.width - 2 * kMargin);
   if (model.description) {
-    label(screen, {x, static_cast<int16_t>(body.y + 18), w, 52},
-          model.term ? model.term : "AWS");
-    prose(screen, {x, static_cast<int16_t>(body.y + 90), w, 415},
-          model.description);
+    label(screen, {x, static_cast<int16_t>(body.y + 18), w, 52}, model.term ? model.term : "AWS");
+    prose(screen, {x, static_cast<int16_t>(body.y + 90), w, 415}, model.description);
   } else if (model.count == 0) {
     // A hold always answers, so the reader knows the gesture registered.
-    label(screen, {x, static_cast<int16_t>(body.y + 14), w, 40},
-          model.german ? "KEIN AWS-BEGRIFF" : "NO AWS TERM");
+    label(screen, {x, static_cast<int16_t>(body.y + 14), w, 40}, model.german ? "KEIN AWS-BEGRIFF" : "NO AWS TERM");
     prose(screen, {x, static_cast<int16_t>(body.y + 90), w, 200},
           model.german ? "Auf dieser Textseite wurde kein Begriff aus dem Offline-Glossar erkannt."
                        : "No term from the offline glossary was found on this text page.");
@@ -571,12 +518,12 @@ void buildAwsGlossary(toybox::Screen& screen, const AwsGlossaryModel& model) {
     label(screen, {x, static_cast<int16_t>(body.y + 14), w, 40},
           model.german ? "ERKANNTE BEGRIFFE" : "RECOGNIZED TERMS");
     for (int i = 0; i < model.count && i < 6; ++i) {
-      button(screen, {x, static_cast<int16_t>(body.y + 70 + i * 79), w, 65},
-             model.terms[i], ActionAwsGlossaryTerm, static_cast<int16_t>(i));
+      button(screen, {x, static_cast<int16_t>(body.y + 70 + i * 79), w, 65}, model.terms[i], ActionAwsGlossaryTerm,
+             static_cast<int16_t>(i));
     }
   }
-  footerPair(screen, model.german ? "ZURUECK" : "BACK", ActionAwsGlossaryBack,
-             model.german ? "WEITER LERNEN" : "RESUME", ActionAwsGlossaryResume);
+  footerPair(screen, model.german ? "ZURÜCK" : "BACK", ActionAwsGlossaryBack, model.german ? "WEITER LERNEN" : "RESUME",
+             ActionAwsGlossaryResume);
 }
 
 }  // namespace triviaui

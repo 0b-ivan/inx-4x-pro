@@ -12,6 +12,8 @@
 #define UI_10_FONT_ID (22918846)
 #define UI_12_FONT_ID (1635686837)
 #define SMALL_FONT_ID (674098198)
+// Große Überschrift im Seitenkopf (Inter Bold 22 pt).
+#define UI_LARGE_FONT_ID (1180437522)
 
 // Font ID 0 is reserved as the "not found" sentinel.
 // Guard against any hash accidentally producing 0.

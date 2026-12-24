@@ -3,6 +3,7 @@
 #include <cstdio>
 
 #include "../../components/icons/listIcons.h"
+#include "../ui/LocalI18n.h"
 
 namespace studyui {
 
@@ -93,8 +94,8 @@ void timeline(toybox::Screen& screen, const fui::Rect& box, const DeckModel& mod
     fui::TextStyle empty;
     empty.font = toybox::kTileFont;
     empty.align = fui::TextAlign::Center;
-    screen.target().text(fui::makeRect(box.x, box.y + box.height / 2 - 12, box.width, 24), "NOTHING RECORDED YET",
-                         empty);
+    screen.target().text(fui::makeRect(box.x, box.y + box.height / 2 - 12, box.width, 24),
+                         toybox::localize("NOTHING RECORDED YET"), empty);
     return;
   }
 
@@ -157,12 +158,13 @@ void buildDeck(toybox::Screen& screen, const DeckModel& model) {
   char headline[32];
   const int waiting = model.due + model.fresh;
   if (waiting > 0) {
-    std::snprintf(headline, sizeof(headline), "%d TO GO", waiting);
+    std::snprintf(headline, sizeof(headline), toybox::localize("%d TO GO"), waiting);
   } else {
     if (model.otherWaiting > 0) {
-      std::snprintf(headline, sizeof(headline), model.reviewed > 0 ? "DECK DONE" : "DECK CLEAR");
+      std::snprintf(headline, sizeof(headline), "%s",
+                    toybox::localize(model.reviewed > 0 ? "DECK DONE" : "DECK CLEAR"));
     } else {
-      std::snprintf(headline, sizeof(headline), model.reviewed > 0 ? "DONE" : "ALL CLEAR");
+      std::snprintf(headline, sizeof(headline), "%s", toybox::localize(model.reviewed > 0 ? "DONE" : "ALL CLEAR"));
     }
   }
 
@@ -173,12 +175,14 @@ void buildDeck(toybox::Screen& screen, const DeckModel& model) {
 
   char state[64];
   if (waiting > 0) {
-    std::snprintf(state, sizeof(state), "%d DUE   %d NEW", model.due, model.fresh);
+    std::snprintf(state, sizeof(state), toybox::localize("%d DUE   %d NEW"), model.due, model.fresh);
   } else if (model.reviewed > 0) {
-    std::snprintf(state, sizeof(state), "%d REVIEWED   %d%% RIGHT", model.reviewed,
+    std::snprintf(state, sizeof(state), toybox::localize("%d REVIEWED   %d%% RIGHT"), model.reviewed,
                   model.reviewed > 0 ? model.recalled * 100 / model.reviewed : 0);
   } else {
-    std::snprintf(state, sizeof(state), model.otherWaiting > 0 ? "NOTHING DUE IN THIS DECK" : "NOTHING DUE TODAY");
+    std::snprintf(
+        state, sizeof(state), "%s",
+        model.otherWaiting > 0 ? toybox::localize("NOTHING DUE IN THIS DECK") : toybox::localize("NOTHING DUE TODAY"));
   }
   fui::TextStyle sub;
   sub.font = toybox::kUiFont;
@@ -196,15 +200,15 @@ void buildDeck(toybox::Screen& screen, const DeckModel& model) {
   // means it: what you have done, small, on one line.
   char record[80];
   if (model.retention >= 0) {
-    std::snprintf(record, sizeof(record), "STREAK %d   %d%% RECALL   %d REVIEW%s", model.streak, model.retention,
-                  model.lifetimeReviews, model.lifetimeReviews == 1 ? "" : "S");
+    std::snprintf(record, sizeof(record), toybox::localize("STREAK %d   %d%% RECALL   %d REVIEW%s"), model.streak,
+                  model.retention, model.lifetimeReviews, model.lifetimeReviews == 1 ? "" : "S");
   } else if (model.lifetimeReviews > 0) {
-    std::snprintf(record, sizeof(record), "%d REVIEW%s   NONE THIS FORTNIGHT", model.lifetimeReviews,
+    std::snprintf(record, sizeof(record), toybox::localize("%d REVIEW%s   NONE THIS FORTNIGHT"), model.lifetimeReviews,
                   model.lifetimeReviews == 1 ? "" : "S");
   } else {
     // No history at all: name the deck rather than print a row of zeroes,
     // which reads as a broken counter rather than as a fresh start.
-    std::snprintf(record, sizeof(record), "%s   %d CARDS", model.name, model.total);
+    std::snprintf(record, sizeof(record), toybox::localize("%s   %d CARDS"), model.name, model.total);
   }
   fui::TextStyle small;
   small.font = toybox::kTileFont;
@@ -228,12 +232,12 @@ void buildDeck(toybox::Screen& screen, const DeckModel& model) {
   // nudge it displaces is routine; a warning is neither routine nor silent.
   char warning[48] = "";
   if (model.writeFailed) {
-    std::snprintf(warning, sizeof(warning), "SOME REVIEWS DID NOT SAVE");
+    std::snprintf(warning, sizeof(warning), "%s", toybox::localize("SOME REVIEWS DID NOT SAVE"));
   } else if (model.clockUnset) {
-    std::snprintf(warning, sizeof(warning), "THIS READER LOST THE DATE -- SYNC TO SET IT");
+    std::snprintf(warning, sizeof(warning), "%s", toybox::localize("THIS READER LOST THE DATE -- SYNC TO SET IT"));
   } else if (model.decksOverCap > 0) {
-    std::snprintf(warning, sizeof(warning), "%d DECK%s HERE CANNOT BE OPENED OR SENT", model.decksOverCap,
-                  model.decksOverCap == 1 ? "" : "S");
+    std::snprintf(warning, sizeof(warning), toybox::localize("%d DECK%s HERE CANNOT BE OPENED OR SENT"),
+                  model.decksOverCap, model.decksOverCap == 1 ? "" : "S");
   }
   // Scope, on its own line so it cannot push the headline out of its box: the
   // counts above are this deck's, and with more than one on the card they read
@@ -249,10 +253,10 @@ void buildDeck(toybox::Screen& screen, const DeckModel& model) {
     // ALL CLEAR truthfully about the open deck while another deck held every
     // card the user meant to study, and they would put the reader down.
     if (model.otherWaiting > 0) {
-      std::snprintf(elsewhere, sizeof(elsewhere), "%d WAITING IN YOUR OTHER DECK%s", model.otherWaiting,
-                    model.deckCount > 2 ? "S" : "");
+      std::snprintf(elsewhere, sizeof(elsewhere), toybox::localize("%d WAITING IN YOUR OTHER DECK%s"),
+                    model.otherWaiting, model.deckCount > 2 ? "S" : "");
     } else {
-      std::snprintf(elsewhere, sizeof(elsewhere), "TODAY'S COUNTS ARE FOR THIS DECK");
+      std::snprintf(elsewhere, sizeof(elsewhere), "%s", toybox::localize("TODAY'S COUNTS ARE FOR THIS DECK"));
     }
     screen.target().text(fui::makeRect(body.x, body.y + nextLine, body.width, 22), elsewhere, scope);
   }
@@ -285,7 +289,7 @@ void buildDeck(toybox::Screen& screen, const DeckModel& model) {
     for (int i = 1; i < kForecastDays; ++i) ahead += model.forecast[i];
   }
   char caption_text[64];
-  std::snprintf(caption_text, sizeof(caption_text), "2 WEEKS BACK   TODAY   %d DUE AHEAD", ahead);
+  std::snprintf(caption_text, sizeof(caption_text), toybox::localize("2 WEEKS BACK   TODAY   %d DUE AHEAD"), ahead);
   fui::TextStyle caption;
   caption.font = toybox::kTileFont;
   caption.align = fui::TextAlign::Center;
@@ -304,17 +308,18 @@ void buildDeck(toybox::Screen& screen, const DeckModel& model) {
   // read NOTHING TO REVIEW and sit there looking live: same box, same glyph,
   // no response. It becomes the way to that work instead.
   const bool elsewhereOnly = waiting == 0 && model.otherWaiting > 0;
-  rows[doorCount].label = model.clockUnset ? (model.syncEnabled ? "SYNC TO SET THE CLOCK" : "SET CLOCK IN SETTINGS")
-                          : waiting > 0    ? "START REVIEWING"
-                          : elsewhereOnly  ? "REVIEW ANOTHER DECK"
-                                           : "NOTHING TO REVIEW";
+  rows[doorCount].label = model.clockUnset ? (model.syncEnabled ? toybox::localize("SYNC TO SET THE CLOCK")
+                                                                : toybox::localize("SET CLOCK IN SETTINGS"))
+                          : waiting > 0    ? toybox::localize("START REVIEWING")
+                          : elsewhereOnly  ? toybox::localize("REVIEW ANOTHER DECK")
+                                           : toybox::localize("NOTHING TO REVIEW");
   rows[doorCount].enabled = !model.clockUnset && (waiting > 0 || elsewhereOnly);
   rows[doorCount].actionValue = elsewhereOnly ? 3 : 1;
   rows[doorCount].icon = fui::bitmapFromIcon(icon_play_32);
   ++doorCount;
   if (model.syncEnabled) {
     rows[doorCount] = fui::ListItem{};
-    rows[doorCount].label = "SYNC";
+    rows[doorCount].label = toybox::localize("SYNC");
     // State rides the value slot, right-aligned on the same line: a subtitle
     // makes the row taller than its box and the whole door clipped away.
     // State rides the value slot, right-aligned on the same line: a subtitle
@@ -344,7 +349,7 @@ void buildDeck(toybox::Screen& screen, const DeckModel& model) {
   // is answerable only during the first sync and a mis-tap is permanent.
   if (model.syncEnabled && model.paired) {
     rows[doorCount] = fui::ListItem{};
-    rows[doorCount].label = "DECKS FROM ANKI";
+    rows[doorCount].label = toybox::localize("DECKS FROM ANKI");
     rows[doorCount].value = "CHOOSE";
     rows[doorCount].actionValue = 4;
     rows[doorCount].icon = fui::bitmapFromIcon(icon_download_24);
@@ -387,24 +392,26 @@ void buildDeck(toybox::Screen& screen, const DeckModel& model) {
 namespace {
 
 const char* stageLabel(const int i) {
-  static const char* kLabels[kSyncStageCount] = {"CONNECT", "SEND REVIEWS", "BUILD DECKS", "DOWNLOAD"};
+  static const char* kLabels[kSyncStageCount] = {"CONNECT", toybox::localize("SEND REVIEWS"), "BUILD DECKS",
+                                                 "DOWNLOAD"};
   return kLabels[i];
 }
 
 // The band's segments are a quarter-width each; the full labels truncate.
 const char* stageShortLabel(const int i) {
-  static const char* kLabels[kSyncStageCount] = {"CONNECT", "SEND", "BUILD", "DOWNLOAD"};
+  static const char* kLabels[kSyncStageCount] = {"CONNECT", toybox::localize("SEND"), toybox::localize("BUILD"),
+                                                 "DOWNLOAD"};
   return kLabels[i];
 }
 
 const char* safetyLine(const SyncSafety safety) {
   switch (safety) {
     case SyncSafety::ReviewsSafe:
-      return "YOUR REVIEWS ARE SAFE";
+      return toybox::localize("YOUR REVIEWS ARE SAFE");
     case SyncSafety::ReviewsSafePartialDecks:
-      return "REVIEWS SAFE, SOME DECKS ALREADY UPDATED";
+      return toybox::localize("REVIEWS SAFE, SOME DECKS ALREADY UPDATED");
     case SyncSafety::NothingSent:
-      return "NOTHING WAS SENT";
+      return toybox::localize("NOTHING WAS SENT");
     default:
       return nullptr;
   }
@@ -438,7 +445,7 @@ fui::BitmapRef verdictGlyph(const SyncVerdictKind kind) {
 void syncSafetyFooter(toybox::Screen& screen, const fui::Rect& body, const bool reviewsSafe) {
   const int y = body.bottom() - 52;
   if (reviewsSafe) {
-    screen.target().text(fui::makeRect(body.x, y, body.width, 20), "YOUR REVIEWS ARE SAFE",
+    screen.target().text(fui::makeRect(body.x, y, body.width, 20), toybox::localize("YOUR REVIEWS ARE SAFE"),
                          syncText(toybox::kTileFont, fui::TextAlign::Center));
   }
   screen.target().text(fui::makeRect(body.x, y + 24, body.width, 20), "BACK LEAVES; THE SYNC KEEPS RUNNING",
@@ -448,7 +455,7 @@ void syncSafetyFooter(toybox::Screen& screen, const fui::Rect& body, const bool 
 }  // namespace
 
 void buildSyncFlow(toybox::Screen& screen, const SyncFlowModel& model) {
-  chrome(screen, "SYNC");
+  chrome(screen, toybox::localize("SYNC"));
   screen.insetContent(fui::Insets{toybox::kGutter * 3, toybox::kMargin, toybox::kMargin, toybox::kMargin});
   const fui::Rect body = screen.body();
   const fui::Paint ink = fui::Paint::solid(fui::Color::Black);
@@ -560,21 +567,23 @@ void buildSyncFlow(toybox::Screen& screen, const SyncFlowModel& model) {
 }
 
 void buildDeckPicker(toybox::Screen& screen, DeckPickerModel& model) {
-  chrome(screen, "SYNC");
+  chrome(screen, toybox::localize("SYNC"));
   screen.insetContent(fui::Insets{toybox::kGutter * 3, toybox::kMargin, toybox::kMargin, toybox::kMargin});
   const fui::Rect body = screen.body();
 
-  screen.target().text(fui::makeRect(body.x, body.y, body.width, 52), "WHICH DECKS?",
+  screen.target().text(fui::makeRect(body.x, body.y, body.width, 52), toybox::localize("WHICH DECKS?"),
                        syncText(toybox::kDisplayFont, fui::TextAlign::Left));
 
   char caption[72];
   if (model.atCap) {
-    std::snprintf(caption, sizeof(caption), "%d OF %d, THE MOST THIS READER CARRIES", model.chosenCount,
-                  model.maxChosen);
+    std::snprintf(caption, sizeof(caption), toybox::localize("%d OF %d, THE MOST THIS READER CARRIES"),
+                  model.chosenCount, model.maxChosen);
   } else if (model.withheld) {
-    std::snprintf(caption, sizeof(caption), "%d CHOSEN, ONLY THE FIRST %d ARE LISTED", model.chosenCount, model.count);
+    std::snprintf(caption, sizeof(caption), toybox::localize("%d CHOSEN, ONLY THE FIRST %d ARE LISTED"),
+                  model.chosenCount, model.count);
   } else {
-    std::snprintf(caption, sizeof(caption), "%d CHOSEN, UP TO %d", model.chosenCount, model.maxChosen);
+    std::snprintf(caption, sizeof(caption), toybox::localize("%d CHOSEN, UP TO %d"), model.chosenCount,
+                  model.maxChosen);
   }
   screen.target().text(fui::makeRect(body.x, body.y + 58, body.width, 22), caption,
                        syncText(toybox::kTileFont, fui::TextAlign::Left, fui::Color::DarkGray));
@@ -621,9 +630,9 @@ void buildDeckPicker(toybox::Screen& screen, DeckPickerModel& model) {
     // choice fail three minutes later.
     char count[40];
     if (row.cards > 0) {
-      std::snprintf(count, sizeof(count), "%d CARDS", row.cards);
+      std::snprintf(count, sizeof(count), toybox::localize("%d CARDS"), row.cards);
     } else {
-      std::snprintf(count, sizeof(count), "NO CARDS OF ITS OWN");
+      std::snprintf(count, sizeof(count), "%s", toybox::localize("NO CARDS OF ITS OWN"));
     }
     const int textX = r.x + 22 + toybox::kMargin;
     const int textW = r.right() - textX;
@@ -641,9 +650,9 @@ void buildDeckPicker(toybox::Screen& screen, DeckPickerModel& model) {
     char more[48];
     const int shown = model.topIndex + visible;
     if (shown < model.count) {
-      std::snprintf(more, sizeof(more), "%d MORE, TAP HERE", model.count - shown);
+      std::snprintf(more, sizeof(more), toybox::localize("%d MORE, TAP HERE"), model.count - shown);
     } else {
-      std::snprintf(more, sizeof(more), "BACK TO THE START, TAP HERE");
+      std::snprintf(more, sizeof(more), "%s", toybox::localize("BACK TO THE START, TAP HERE"));
     }
     const fui::Rect pager = fui::makeRect(body.x, listTop + visible * (rowH + 6), body.width, 24);
     screen.target().text(pager, more, syncText(toybox::kTileFont, fui::TextAlign::Left, fui::Color::DarkGray));
@@ -652,7 +661,7 @@ void buildDeckPicker(toybox::Screen& screen, DeckPickerModel& model) {
 
   fui::ListItem door[1];
   door[0] = fui::ListItem{};
-  door[0].label = model.chosenCount > 0 ? "SYNC THESE" : "CHOOSE AT LEAST ONE";
+  door[0].label = model.chosenCount > 0 ? toybox::localize("SYNC THESE") : "CHOOSE AT LEAST ONE";
   door[0].enabled = model.chosenCount > 0;
   door[0].actionValue = 1;
   door[0].icon = fui::bitmapFromIcon(icon_refresh_cw_32);
@@ -667,11 +676,11 @@ void buildDeckPicker(toybox::Screen& screen, DeckPickerModel& model) {
 }
 
 fui::Rect buildPairQr(toybox::Screen& screen, const char* code) {
-  chrome(screen, "SYNC");
+  chrome(screen, toybox::localize("SYNC"));
   screen.insetContent(fui::Insets{toybox::kGutter * 3, toybox::kMargin, toybox::kMargin, toybox::kMargin});
   const fui::Rect body = screen.body();
 
-  screen.target().text(fui::makeRect(body.x, body.y, body.width, 48), "PAIR THIS READER",
+  screen.target().text(fui::makeRect(body.x, body.y, body.width, 48), toybox::localize("PAIR THIS READER"),
                        syncText(toybox::kDisplayFont, fui::TextAlign::Center));
 
   constexpr int16_t kQrSide = 232;
@@ -686,24 +695,25 @@ fui::Rect buildPairQr(toybox::Screen& screen, const char* code) {
 
   screen.target().text(
       fui::makeRect(body.x + toybox::kMargin, codeY + 48 + toybox::kMargin, body.width - toybox::kMargin * 2, 116),
-      "Sign in at anki.obivan.org/pair first, then scan this code.",
+      toybox::localize("Sign in at anki.obivan.org/pair first, then scan this code."),
       syncText(toybox::kUiFont, fui::TextAlign::Center, fui::Color::DarkGray, 3));
   // Overflow is invisible in these cuts: the renderer appends U+2026 and the
   // face has no glyph for it, so a long line simply stops mid-word -- which
   // is how the clause telling a nervous user they may refuse went missing.
-  screen.target().text(fui::makeRect(body.x, body.bottom() - 30, body.width, 24), "CODE LASTS 5 MIN, BACK STOPS",
+  screen.target().text(fui::makeRect(body.x, body.bottom() - 30, body.width, 24),
+                       toybox::localize("CODE LASTS 5 MIN, BACK STOPS"),
                        syncText(toybox::kTileFont, fui::TextAlign::Center, fui::Color::DarkGray));
   return qr;
 }
 
 PairConfirmLayout buildPairConfirm(toybox::Screen& screen) {
-  chrome(screen, "SYNC");
+  chrome(screen, toybox::localize("SYNC"));
   screen.insetContent(fui::Insets{toybox::kGutter * 3, toybox::kMargin, toybox::kMargin, toybox::kMargin});
   const fui::Rect body = screen.body();
   const fui::Paint ink = fui::Paint::solid(fui::Color::Black);
 
-  screen.target().text(fui::makeRect(body.x, body.y + toybox::kMargin, body.width, 48), "IS THIS YOU?",
-                       syncText(toybox::kDisplayFont, fui::TextAlign::Center));
+  screen.target().text(fui::makeRect(body.x, body.y + toybox::kMargin, body.width, 48),
+                       toybox::localize("IS THIS YOU?"), syncText(toybox::kDisplayFont, fui::TextAlign::Center));
 
   PairConfirmLayout layout;
   layout.username =
@@ -711,7 +721,7 @@ PairConfirmLayout buildPairConfirm(toybox::Screen& screen) {
 
   screen.target().text(fui::makeRect(body.x + toybox::kMargin, layout.username.bottom() + toybox::kMargin,
                                      body.width - toybox::kMargin * 2, 84),
-                       "Nothing is stored yet.",
+                       toybox::localize("Nothing is stored yet."),
                        syncText(toybox::kUiFont, fui::TextAlign::Center, fui::Color::DarkGray, 3));
 
   // The confirm target: a pill the thumb can reach, tappable because on the
@@ -722,8 +732,9 @@ PairConfirmLayout buildPairConfirm(toybox::Screen& screen) {
                               static_cast<int16_t>(body.width - 88), pillH);
   screen.target().stroke(layout.pill, ink, toybox::kRule, static_cast<uint8_t>(pillH / 2));
   screen.target().text(fui::makeRect(layout.pill.x, layout.pill.y + (pillH - 26) / 2, layout.pill.width, 26),
-                       "YES, PAIR IT", syncText(toybox::kUiFont, fui::TextAlign::Center));
-  screen.target().text(fui::makeRect(body.x, layout.pill.y - 34, body.width, 24), "NOT ME? PRESS BACK",
+                       toybox::localize("YES, PAIR IT"), syncText(toybox::kUiFont, fui::TextAlign::Center));
+  screen.target().text(fui::makeRect(body.x, layout.pill.y - 34, body.width, 24),
+                       toybox::localize("NOT ME? PRESS BACK"),
                        syncText(toybox::kTileFont, fui::TextAlign::Center, fui::Color::DarkGray));
   return layout;
 }

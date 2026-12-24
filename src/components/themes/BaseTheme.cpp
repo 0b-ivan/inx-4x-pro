@@ -1,9 +1,9 @@
 #include "BaseTheme.h"
 
+#include <BoardConfig.h>
 #include <FreeInkUIGfxRenderer.h>
 #include <GfxRenderer.h>
 #include <HalClock.h>
-#include <BoardConfig.h>
 #include <HalGPIO.h>
 #include <HalPowerManager.h>
 #include <HalStorage.h>
@@ -15,6 +15,7 @@
 
 #include "I18n.h"
 #include "RecentBooksStore.h"
+#include "components/TouchChrome.h"
 #include "components/UIScale.h"
 #include "components/UITheme.h"
 #include "components/UIThemeTokens.h"
@@ -47,8 +48,7 @@ void drawBookmarkStatusIcon(const GfxRenderer& renderer, const int x, const int 
 
 // Adapted from biscuit_x3/src/components/themes/BaseTheme.cpp.
 // Kept in the base theme so imported apps work with every CrossPlay skin.
-void BaseTheme::drawSpinner(const GfxRenderer& renderer, int centerX, int centerY,
-                            const char* label, int frame) const {
+void BaseTheme::drawSpinner(const GfxRenderer& renderer, int centerX, int centerY, const char* label, int frame) const {
   if (label && label[0] != '\0') {
     const int textWidth = renderer.getTextWidth(UI_10_FONT_ID, label);
     renderer.drawText(UI_10_FONT_ID, centerX - textWidth / 2, centerY - 22, label);
@@ -296,7 +296,7 @@ int hitButtonHints(int tapX, int tapY, const GfxRenderer& renderer, int hintHeig
   if (hintHeight <= 0 || py < portraitH - hintHeight) return 0;
 
   const int zoneW = portraitW / 4;
-  if (px < zoneW)     return 1;
+  if (px < zoneW) return 1;
   if (px < zoneW * 2) return 2;
   if (px < zoneW * 3) return 3;
   return 4;
@@ -304,12 +304,16 @@ int hitButtonHints(int tapX, int tapY, const GfxRenderer& renderer, int hintHeig
 }  // namespace
 
 int BaseTheme::tappedHintButton(int tapX, int tapY, const GfxRenderer& renderer) const {
-  return hitButtonHints(tapX, tapY, renderer,
-                        UITheme::getInstance().getMetrics().buttonHintsHeight);
+  // „‹ Zurück“ in der Kopfzeile zählt wie die erste Taste.
+  if (touchchrome::backHit(tapX, tapY)) return 1;
+  return hitButtonHints(tapX, tapY, renderer, UITheme::getInstance().getMetrics().buttonHintsHeight);
 }
 
 int BaseTheme::tappedAlwaysHintButton(int tapX, int tapY, const GfxRenderer& renderer) const {
-  return hitButtonHints(tapX, tapY, renderer, BaseMetrics::values.buttonHintsHeight);
+  // „‹ Zurück“ in der Kopfzeile zählt wie die erste Taste.
+  if (touchchrome::backHit(tapX, tapY)) return 1;
+  const int hint = hitButtonHints(tapX, tapY, renderer, BaseMetrics::values.buttonHintsHeight);
+  return hint > 0 && touchchrome::capsules[hint - 1].hidden ? 0 : hint;
 }
 
 void BaseTheme::drawSideButtonHints(const GfxRenderer& renderer, const char* topBtn, const char* bottomBtn) const {

@@ -1,21 +1,24 @@
 #include "CrowdDensityActivity.h"
-#include "DevMode.h"
+
 #include "../Shelf.h"
+#include "DevMode.h"
+#include "components/GermanText.h"
 
 #ifndef SIMULATOR
 #include <WiFi.h>
 #include <esp_wifi.h>
 #else
-#include "platform/sim_biscuit_wifi_frames.h"
 #include <cstdio>
 #include <cstdlib>
+
+#include "platform/sim_biscuit_wifi_frames.h"
 #endif
 #include <string.h>
 
+#include "../radio/RadioManager.h"
 #include "MappedInputManager.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
-#include "../radio/RadioManager.h"
 
 // ---------------------------------------------------------------------------
 // Static instance
@@ -126,8 +129,8 @@ void CrowdDensityActivity::onExit() {
 #endif
   RADIO.shutdown();
 #ifdef SIMULATOR
-  crowdSimTrace(RADIO.getState() == RadioManager::RadioState::OFF
-                    ? "radio-off" : "radio-leak", seenMacCount, historyCount);
+  crowdSimTrace(RADIO.getState() == RadioManager::RadioState::OFF ? "radio-off" : "radio-leak", seenMacCount,
+                historyCount);
 #endif
   Activity::onExit();
   devmode::resume();
@@ -148,8 +151,14 @@ void CrowdDensityActivity::loop() {
     int tx_ = 0, ty_ = 0;
     if (mappedInput.wasScreenTapped(tx_, ty_)) {
       const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-      if (btn == 1) { shelf::leave(renderer, mappedInput); return; }
-      if (btn == 2) { startCapture(); return; }
+      if (btn == 1) {
+        shelf::leave(renderer, mappedInput);
+        return;
+      }
+      if (btn == 2) {
+        startCapture();
+        return;
+      }
     }
     return;
   }
@@ -161,8 +170,7 @@ void CrowdDensityActivity::loop() {
   if (promiscuousActive && !simFedWindow && now - windowStart >= 350) {
     for (const auto& frame : biscuit_sim::probeFrames()) {
       biscuit_sim::ParsedProbe parsed;
-      if (biscuit_sim::parseProbe(frame.bytes.data(), frame.bytes.size(), parsed))
-        addMac(parsed.mac);
+      if (biscuit_sim::parseProbe(frame.bytes.data(), frame.bytes.size(), parsed)) addMac(parsed.mac);
     }
     simFedWindow = true;
     crowdSimTrace("observed", seenMacCount, historyCount);
@@ -228,13 +236,12 @@ void CrowdDensityActivity::render(RenderLock&&) {
   const int noteY = pageHeight - footerHeight - metrics.verticalSpacing - 2 * noteLineHeight - 12;
 
   if (state == READY) {
-    GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight},
-                   "Crowd Density");
+    GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "Crowd Density");
     const int contentTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
     const int centerY = contentTop + (pageHeight - contentTop - footerHeight) / 2;
-    renderer.drawCenteredText(UI_10_FONT_ID, centerY - 30, "Estimate nearby people via");
-    renderer.drawCenteredText(UI_10_FONT_ID, centerY, "WiFi probe request counting.");
-    renderer.drawCenteredText(SMALL_FONT_ID, centerY + 40, "Press Confirm to start capture.");
+    renderer.drawCenteredText(UI_10_FONT_ID, centerY - 30, uiText("Estimate nearby people via"));
+    renderer.drawCenteredText(UI_10_FONT_ID, centerY, uiText("WiFi probe request counting."));
+    renderer.drawCenteredText(SMALL_FONT_ID, centerY + 40, uiText("Tap Start to begin capture."));
     const auto labels = mappedInput.mapLabels("Back", "Start", "", "");
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
     renderer.displayBuffer();
@@ -252,8 +259,7 @@ void CrowdDensityActivity::render(RenderLock&&) {
 #else
   snprintf(subtitle, sizeof(subtitle), "%d seen (30s window)", liveCount);
 #endif
-  GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight},
-                 "Crowd Density", subtitle);
+  GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "Crowd Density", subtitle);
 
   const int headerBottom = metrics.topPadding + metrics.headerHeight;
   const int leftPad = metrics.contentSidePadding;
@@ -264,7 +270,7 @@ void CrowdDensityActivity::render(RenderLock&&) {
   int countY = headerBottom + 20;
   renderer.drawCenteredText(UI_12_FONT_ID, countY, countBuf, true, EpdFontFamily::BOLD);
   countY += renderer.getTextHeight(UI_12_FONT_ID) + 6;
-  renderer.drawCenteredText(UI_10_FONT_ID, countY, "unique probe MACs");
+  renderer.drawCenteredText(UI_10_FONT_ID, countY, uiText("unique probe MACs"));
   countY += renderer.getTextHeight(UI_10_FONT_ID) + 10;
 
   // "sampling..." indicator with elapsed time in current window
@@ -320,9 +326,8 @@ void CrowdDensityActivity::render(RenderLock&&) {
 
   // Keep the disclaimer fully above the always-visible touch footer. Split it
   // into short lines rather than centering a clipped sentence across 480px.
-  renderer.drawCenteredText(SMALL_FONT_ID, noteY, "Estimate only; not a person count.");
-  renderer.drawCenteredText(SMALL_FONT_ID, noteY + noteLineHeight + 4,
-                            "MAC randomization reduces accuracy.");
+  renderer.drawCenteredText(SMALL_FONT_ID, noteY, uiText("Estimate only; not a person count."));
+  renderer.drawCenteredText(SMALL_FONT_ID, noteY + noteLineHeight + 4, uiText("MAC randomization reduces accuracy."));
 
   const auto labels = mappedInput.mapLabels("Back", "", "", "");
   GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
