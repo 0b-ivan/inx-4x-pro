@@ -64,6 +64,8 @@ class DictionaryWordSelectActivity final : public Activity {
   void moveVertical(int direction);
   void linkSplitWords();
   void performLookup();
+  bool openDictionary(const std::string& name, Dictionary::IndexResult& indexResult, bool showProgress);
+  static bool loadTab(void* self, int index, DictionaryDefinitionActivity::Content& out);
   bool lookUpSelected(std::string& definition, std::string& headword, Dictionary::LookupResult& result);
   DictionaryDefinitionActivity::Sheet sheetFor(const WordBox& word) const;
   void drawPage() const;
@@ -88,9 +90,10 @@ class DictionaryWordSelectActivity final : public Activity {
   uint16_t rowCount = 0;
 
   Dictionary dict;
-  bool dictOpenAttempted = false;
-  bool dictOpenOk = false;
-  bool dictNeedsIndex = false;
+  // Folder `dict` currently holds; empty until the first lookup.
+  std::string openName;
+  // The selected dictionary first, then the other installed ones.
+  std::vector<std::string> dictionaries;
 
   Popup popup = Popup::None;
   StrId popupMsg = StrId::STR_DICT_NOT_FOUND;
