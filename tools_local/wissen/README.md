@@ -47,4 +47,14 @@ Findet Stellen nach Bedeutung, auch zu ganzen Fragen. Sie zeigt Buchstellen,
 keine formulierten Antworten. Beim ersten Start rechnet sie alle Passagen
 einmal und merkt sich das Ergebnis in `.vektoren/`.
 
+## Lexikon für den Reader
+
+```sh
+./start.sh lexikon ~/Documents/wissen-test
+```
+
+Erzeugt den Ordner `buecherwissen/` im StarDict-Format. Auf die SD-Karte nach
+`/dictionaries/` kopieren und unter Einstellungen → Reader → Dictionary
+auswählen. Er enthält Buchtext, also nicht weitergeben.
+
 Test: `python3 test_verweise.py`

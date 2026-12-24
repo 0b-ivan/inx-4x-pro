@@ -105,7 +105,7 @@ def behandler(passagen, buecher, suchen, port):
     return Behandler
 
 
-def modell_suche(passagen, zwischenspeicher):
+def modell_suche(passagen, zwischenspeicher, anzahl=10):
     import numpy as np
     from sentence_transformers import SentenceTransformer
 
@@ -123,7 +123,7 @@ def modell_suche(passagen, zwischenspeicher):
 
     def suchen(frage):
         q = modell.encode(["query: " + frage], normalize_embeddings=True)[0]
-        return rangfolge(frage, passagen, vektoren @ q)
+        return rangfolge(frage, passagen, vektoren @ q, anzahl)
 
     return suchen
 

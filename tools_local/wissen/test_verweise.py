@@ -8,6 +8,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
+import lexikon
 import register
 import suche
 import verweise
@@ -96,6 +97,16 @@ class Test(unittest.TestCase):
         passagen = [{"text": "Wir nutzen GitOps jeden Tag."}, {"text": "GitOps ist eine Arbeitsweise."}]
         self.assertEqual(suche.rangfolge("was ist gitops?", passagen, [0.85, 0.85]), [1, 0])
         self.assertEqual(suche.zuschlag("was ist ci?", "Alles sehr speziell."), 0.0)
+
+    def test_lexikon_im_stardict_format(self):
+        passagen = [{"buch": 0, "kopf": "K", "kapitel": 0, "text": "GitOps ist toll."}]
+        artikel = list(lexikon.eintraege(passagen, ["A"], ["GitOps", "Fehlt"], lambda f, p: sorted(p)))
+        self.assertEqual([w for w, _ in artikel], ["GitOps"])
+        ziel = self.ordner / "lex"
+        lexikon.schreiben(ziel, [("zebra", "z"), ("Apfel", "Ä")])
+        idx = (ziel / "buecherwissen.idx").read_bytes()
+        self.assertEqual(idx, b"Apfel\0" + bytes([0, 0, 0, 0, 0, 0, 0, 2]) + b"zebra\0" + bytes([0, 0, 0, 2, 0, 0, 0, 1]))
+        self.assertIn(f"idxfilesize={len(idx)}", (ziel / "buecherwissen.ifo").read_text(encoding="utf-8"))
 
     def test_seite(self):
         ziel = self.ordner / "aus.html"

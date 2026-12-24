@@ -7,8 +7,11 @@ if [ ! -x "$hier/.venv/bin/python" ] || ! "$hier/.venv/bin/python" -c 'import se
   python3 -m venv "$hier/.venv"
   "$hier/.venv/bin/pip" install -r "$hier/requirements.txt"
 fi
-if [ "${1:-}" = suche ]; then
-  shift
-  exec "$hier/.venv/bin/python" "$hier/suche.py" "$@"
-fi
+case "${1:-}" in
+  suche | lexikon)
+    befehl=$1
+    shift
+    exec "$hier/.venv/bin/python" "$hier/$befehl.py" "$@"
+    ;;
+esac
 exec "$hier/.venv/bin/python" "$hier/verweise.py" "$@"
