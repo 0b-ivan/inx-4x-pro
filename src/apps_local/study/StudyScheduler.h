@@ -81,6 +81,7 @@ class Scheduler {
 
 // Render a delay as Anki renders it on a button: minutes and hours below a day,
 // then days, months, years. `out` must have room for at least 12 bytes.
-void formatDelay(int minutes, int days, char* out, size_t size);
+// `german` schreibt die Einheiten aus: Min., Std., Tage, Mon., J.
+void formatDelay(int minutes, int days, char* out, size_t size, bool german = false);
 
 }  // namespace study

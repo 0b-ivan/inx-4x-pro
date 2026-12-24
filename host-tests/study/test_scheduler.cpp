@@ -228,6 +228,14 @@ void testFormatting() {
   check(std::strcmp(buf, "2.0mo") == 0, "60 days reads in months");
   study::formatDelay(0, 730, buf, sizeof(buf));
   check(std::strcmp(buf, "2.0y") == 0, "730 days reads in years");
+  study::formatDelay(10, 0, buf, sizeof(buf), true);
+  check(std::strcmp(buf, "10 Min.") == 0, "German minutes");
+  study::formatDelay(0, 1, buf, sizeof(buf), true);
+  check(std::strcmp(buf, "1 Tag") == 0, "German singular day");
+  study::formatDelay(0, 60, buf, sizeof(buf), true);
+  check(std::strcmp(buf, "2,0 Mon.") == 0, "German months use a decimal comma");
+  study::formatDelay(0, 730, buf, sizeof(buf), true);
+  check(std::strcmp(buf, "2,0 J.") == 0, "German years");
 }
 
 void testNoStepsGraduatesImmediately() {
