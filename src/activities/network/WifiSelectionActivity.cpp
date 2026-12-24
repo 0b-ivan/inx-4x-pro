@@ -987,6 +987,7 @@ void WifiSelectionActivity::buildListScreen(UiScreen& screen) {
     rowHeight = static_cast<int16_t>(metrics.listRowHeight);
     props.rowHeight = rowHeight;
   }
+  props.grouped = UITheme::getInstance().getMetrics().listSelectionStyle == 2;
   listNav.syncToProps(screen.body(), rowHeight, screen.theme().listRowGap, static_cast<int>(networks.size()), props);
   screen.list(props);
 }
