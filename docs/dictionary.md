@@ -23,7 +23,7 @@ Die Pakete baut `tools_local/woerterbuch/build.py` (FreeDict Deutsch ↔ Englisc
 
 ## Reiter im Nachschlage-Fenster
 
-Sind mehrere Wörterbücher auf der Karte, zeigt das Fenster je eines als Reiter (höchstens fünf), das in den Einstellungen gewählte zuerst. Ein Tipp auf einen Reiter sucht dasselbe Wort dort. Findet das gewählte Wörterbuch nichts, öffnet sich gleich das erste mit einem Treffer. Das erste Nachschlagen in einem Wörterbuch dauert länger, weil sein Index gebaut wird.
+Sind mehrere Wörterbücher auf der Karte, zeigt das Fenster je eines als Reiter (höchstens fünf), das in den Einstellungen gewählte zuerst. Ein Tipp auf einen Reiter sucht dasselbe Wort dort. Findet das gewählte Wörterbuch nichts, öffnet sich gleich das erste mit einem Treffer. Die heruntergeladenen Pakete bringen ihren Index fertig mit. Bei selbst kopierten Wörterbüchern dauert das erste Nachschlagen länger, weil das Gerät ihn erst baut.
 
 
 ## Setting Up a Dictionary
@@ -44,7 +44,7 @@ Auf Geräten mit Touchscreen: **lange auf ein Wort drücken**. Die Erklärung er
 
 Ohne Touch bleibt der Weg über das Lesemenü (**Look Up**) oder den langen Menüdruck (**Einstellungen → Controls → Long-press Menu** auf „Dictionary“): Wort mit den Tasten wählen und bestätigen.
 
-Beim ersten Nachschlagen (und wenn sich `.idx` oder `.syn` ändern) baut das Gerät kleine Hilfsdateien (`.qidx`, `.sidx`). Das dauert bei großen Wörterbüchern einige Sekunden.
+Die Pakete aus dem Download bringen die Hilfsdateien (`.qidx`, `.sidx`) mit. Bei selbst kopierten Wörterbüchern baut das Gerät sie beim ersten Nachschlagen (und wenn sich `.idx` oder `.syn` ändern). Das dauert bei großen Wörterbüchern einige Sekunden.
 
 ### Wie gesucht wird
 

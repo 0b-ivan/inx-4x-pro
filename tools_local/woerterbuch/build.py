@@ -36,6 +36,10 @@ WIKI_INTRO_CHARS = 2000
 WIKI_REDIRECTS = 30
 B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
 
+# Passend zu src/util/Dictionary.{h,cpp}.
+SAMPLE_INTERVAL = 256
+SIDECAR_VERSION = 2
+
 SOURCES = {
     "de-en": ("Deutsch → Englisch", "GPL", "FreeDict deu-eng, https://freedict.org/, GPL-2.0-or-later"),
     "en-de": ("Englisch → Deutsch", "GPL", "FreeDict eng-deu, https://freedict.org/, GPL-2.0-or-later"),
@@ -347,6 +351,26 @@ def dictzip(data: bytes) -> bytes:
     return header + b"".join(blocks) + tail + footer
 
 
+def sidecar(magic: bytes, source: bytes, suffix_bytes: int) -> bytes:
+    """Sprungtabelle, wie sie Dictionary::buildSidecar sonst am Gerät erzeugt."""
+    offsets = [0]
+    count = position = 0
+    while True:
+        end = source.find(b"\0", position)
+        if end < 0 or end + 1 + suffix_bytes > len(source):
+            break
+        position = end + 1 + suffix_bytes
+        count += 1
+        if count % SAMPLE_INTERVAL == 0 and position < len(source):
+            offsets.append(position)
+    header = struct.pack("<4s5I", magic, SIDECAR_VERSION, SAMPLE_INTERVAL, len(offsets), len(source), count)
+    return header + struct.pack(f"<{len(offsets)}I", *offsets)
+
+
+def describe(filename: str, content: bytes) -> dict:
+    return {"name": filename, "size": len(content), "crc32": zlib.crc32(content)}
+
+
 def write_stardict(out: Path, name: str, title: str, source: str, entries: dict, forms: dict):
     words = sorted(entries, key=sort_key)
     idx = bytearray()
@@ -386,11 +410,13 @@ def write_stardict(out: Path, name: str, title: str, source: str, entries: dict,
     }
     if synonyms:
         files[f"{name}.syn"] = syn
-    for filename, content in files.items():
+    # Eigene Liste im Katalog: ältere Firmware verwirft Einträge mit unbekannten Endungen in „files“.
+    indexes = {f"{name}.qidx": sidecar(b"QIDX", bytes(idx), 8)}
+    if synonyms:
+        indexes[f"{name}.sidx"] = sidecar(b"SIDX", syn, 4)
+    for filename, content in {**files, **indexes}.items():
         (out / filename).write_bytes(content)
-    return [
-        {"name": filename, "size": len(content), "crc32": zlib.crc32(content)} for filename, content in files.items()
-    ]
+    return [describe(*item) for item in files.items()], [describe(*item) for item in indexes.items()]
 
 
 def probe(words: list, entries: dict, forms: dict) -> list:
@@ -441,8 +467,8 @@ def main() -> int:
             missing = probe([w for w in args.expect.split(",") if w], entries, forms)
             if missing:
                 parser.error(f"{name}: Stichprobe nicht bestanden, es fehlen {', '.join(missing)}")
-        files = write_stardict(args.out, name, title, source, entries, forms)
-        catalog.append({"name": name, "title": title, "license": license_name, "files": files})
+        files, indexes = write_stardict(args.out, name, title, source, entries, forms)
+        catalog.append({"name": name, "title": title, "license": license_name, "files": files, "indexFiles": indexes})
         total = sum(item["size"] for item in files)
         print(f"{name}: {len(entries)} Wörter, {total / 1e6:.1f} MB")
 
