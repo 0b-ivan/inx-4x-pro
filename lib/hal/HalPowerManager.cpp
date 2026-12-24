@@ -100,6 +100,19 @@ void HalPowerManager::startDeepSleep(HalGPIO& gpio) const {
   // Keep default sleep policy: rails off while sleeping, including touch.
   freeink::PowerManager::powerDownRailsForSleep();
 
+  // The power latch (GPIO1) needs its own sleep hold: deepSleep() isolates
+  // every pad without one. A floating latch drops on battery power, the next
+  // press cold-boots and only counts if the button stays down until
+  // holdPowerRails() runs.
+  for (const int8_t pin : {board.power.latch0, board.power.latch1}) {
+    if (pin < 0) continue;
+    const auto latch = static_cast<gpio_num_t>(pin);
+    gpio_hold_dis(latch);
+    pinMode(pin, OUTPUT);
+    digitalWrite(pin, HIGH);
+    gpio_hold_en(latch);
+  }
+
   // A short power-button press is enough: only wait for the press that put us
   // to sleep to be released, then arm an ANY_LOW wake. HalGPIO's X4 Pro wake
   // verification already accepts the hardware wake pulse without a hold timer.
