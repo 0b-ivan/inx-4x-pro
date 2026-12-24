@@ -9,6 +9,8 @@
 #include <Serialization.h>
 #include <Utf8.h>
 
+#include <algorithm>
+
 #include "CrossPointSettings.h"
 #include "ProgressFile.h"
 #include "ReaderActivity.h"
@@ -75,8 +77,21 @@ void TxtReaderActivity::initializeReader(GfxRenderer& renderer) {
 
   // Load saved progress
   loadProgress();
+  if (restoreOffset >= 0) {
+    const auto next = std::upper_bound(pageOffsets.begin(), pageOffsets.end(), static_cast<size_t>(restoreOffset));
+    currentPage = next == pageOffsets.begin() ? 0 : static_cast<int>(next - pageOffsets.begin()) - 1;
+    restoreOffset = -1;
+  }
 
   initialized = true;
+}
+
+void TxtReaderActivity::onReaderSettingsChanged() {
+  ReaderUtils::applyOrientation(renderer, SETTINGS.orientation);
+  if (initialized && currentPage >= 0 && currentPage < static_cast<int>(pageOffsets.size())) {
+    restoreOffset = static_cast<long>(pageOffsets[currentPage]);
+  }
+  initialized = false;
 }
 
 void TxtReaderActivity::buildPageIndex(GfxRenderer& renderer) {

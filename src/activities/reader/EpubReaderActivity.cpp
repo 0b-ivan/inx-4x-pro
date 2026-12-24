@@ -886,6 +886,17 @@ bool EpubReaderActivity::launchKOReaderSync() {
   return true;
 }
 
+void EpubReaderActivity::onReaderSettingsChanged() {
+  if (section) {
+    rememberCurrentContentOffset();
+    cachedSpineIndex = currentSpineIndex;
+    cachedChapterTotalPageCount = section->pageCount;
+    nextPageNumber = section->currentPage;
+  }
+  ReaderUtils::applyOrientation(renderer, SETTINGS.orientation);
+  section.reset();
+}
+
 void EpubReaderActivity::applyOrientation(const uint8_t orientation) {
   if (SETTINGS.orientation == orientation) {
     return;

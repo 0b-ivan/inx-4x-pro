@@ -102,6 +102,7 @@ class ActivityManager {
 
   bool preventAutoSleep() const;
   bool isReaderActivity() const;
+  bool isBookOpen() const;
 
   // The name of the activity on screen, or "" when there is none. A
   // replacement requested but not yet swapped in counts as the current one, so
@@ -110,6 +111,7 @@ class ActivityManager {
   const char* currentActivityName() const;
 
   bool handleForcedRefresh();
+  void notifyReaderSettingsChanged();
   bool skipLoopDelay() const;
   ScreenshotInfo getScreenshotInfo() const;
 

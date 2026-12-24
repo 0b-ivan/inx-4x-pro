@@ -21,6 +21,8 @@ class TxtReaderActivity final : public ReaderActivity {
   int linesPerPage = 0;
   int viewportWidth = 0;
   bool initialized = false;
+  // Dateiposition, die nach neuem Umbruch wieder sichtbar sein soll; -1 = keine.
+  long restoreOffset = -1;
 
   // Cached settings for cache validation
   int cachedFontId = 0;
@@ -55,6 +57,7 @@ class TxtReaderActivity final : public ReaderActivity {
   bool skipPages(int amount) override;
   bool isAtEndOfBook() const override;
   void onReturnFromEndOfBook() override;
+  void onReaderSettingsChanged() override;
 
   ScreenshotInfo getScreenshotInfo() const override;
 };
