@@ -17,6 +17,7 @@ import random
 import re
 import sys
 import zipfile
+import zlib
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote
@@ -298,9 +299,11 @@ table{border-collapse:collapse}td{border-bottom:1px solid #ddd;padding:.2rem .6r
 <h1>Querverweise: Bewertung</h1>__KOPF__
 <p>Zufällige Auswahl aus allen Verweisen. Ziel: mindestens 14 von 20 nützlich.</p><div id="stand"></div>__PAARE__
 <h2>Begriffe in mehreren Büchern</h2><table>__BEGRIFFE__</table>
-<script>const n=__ANZAHL__;const s={};function w(i,v,b){s[i]=v;b.parentNode.querySelectorAll('button').forEach(x=>x.classList.remove('an'));
+<script>const n=__ANZAHL__;const K='bewertung-__SCHLUESSEL__';const s=JSON.parse(localStorage.getItem(K)||'{}');
+function w(i,v,b){s[i]=v;localStorage.setItem(K,JSON.stringify(s));b.parentNode.querySelectorAll('button').forEach(x=>x.classList.remove('an'));
 b.classList.add('an');z()}function z(){const a=Object.values(s);document.getElementById('stand').textContent=
-a.filter(x=>x).length+' nützlich, '+a.filter(x=>!x).length+' nicht, '+(n-a.length)+' offen'}z()</script></html>"""
+a.filter(x=>x).length+' nützlich, '+a.filter(x=>!x).length+' nicht, '+(n-a.length)+' offen'}
+document.querySelectorAll('.paar').forEach((p,i)=>{if(i in s)p.querySelectorAll('button')[s[i]?0:1].classList.add('an')});z()</script></html>"""
 
 
 def seite(passagen, buecher, auswahl, alle, liste, verfahren):
@@ -324,6 +327,7 @@ def seite(passagen, buecher, auswahl, alle, liste, verfahren):
     kopf = f"<p>{len(buecher)} Bücher, {len(passagen)} Passagen, {alle} Verweise, Verfahren „{verfahren}“.</p>"
     return (
         SEITE.replace("__ANZAHL__", str(len(auswahl)))
+        .replace("__SCHLUESSEL__", "%08x" % zlib.crc32(karten.encode()))
         .replace("__KOPF__", kopf)
         .replace("__BEGRIFFE__", zeilen)
         .replace("__PAARE__", karten)

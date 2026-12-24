@@ -8,6 +8,7 @@ import unittest
 import zipfile
 from pathlib import Path
 
+import register
 import verweise
 
 CONTAINER = (
@@ -75,6 +76,13 @@ class Test(unittest.TestCase):
         self.assertTrue(verweise.ist_fliesstext(INGRESS))
         self.assertFalse(verweise.ist_fliesstext("Siehe https://a.example/x https://b.example/y https://c.example/z"))
         self.assertFalse(verweise.ist_fliesstext("$ kubectl get pods -n x | grep 1/1 --> [0] {id: 42};" * 3))
+
+    def test_register(self):
+        with contextlib.redirect_stderr(io.StringIO()):
+            buecher, passagen = register.einlesen(self.ordner)
+        eintraege = dict(register.register(passagen, buecher, 20))
+        self.assertEqual({passagen[i]["buch"] for i in eintraege["Ingress"]}, {0, 1})
+        self.assertNotIn("</script><b>", register.seite(["</script><b>"], passagen, []))
 
     def test_seite(self):
         ziel = self.ordner / "aus.html"

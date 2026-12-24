@@ -26,4 +26,14 @@ mehreren Büchern vorkommen. Ziel sind mindestens 14 nützliche Verweise.
 Je Buchpaar bleiben die besten 25 Verweise (`--je-paar`). `--mindestwert` ist
 nur die Untergrenze (Standard 0.925).
 
+## Suche und Begriffsregister
+
+```sh
+python3 register.py ~/Documents/wissen-test
+open register.html
+```
+
+Eine Seite mit Suche über alle Bücher und den Stellen zu jedem Begriff. Braucht
+keine Installation. Sie enthält den Buchtext, also nicht weitergeben.
+
 Test: `python3 test_verweise.py`
