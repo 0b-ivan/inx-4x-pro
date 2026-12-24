@@ -84,6 +84,13 @@ class Test(unittest.TestCase):
         self.assertEqual({passagen[i]["buch"] for i in eintraege["Ingress"]}, {0, 1})
         self.assertNotIn("</script><b>", register.seite(["</script><b>"], passagen, []))
 
+    def test_register_fasst_beugungen_zusammen(self):
+        text = "Ein Cluster Cluster Cluster und drei Clustern Clustern Clustern. " * 3
+        passagen = [{"buch": b, "text": text} for b in (0, 1)]
+        passagen += [{"buch": 0, "text": "nichts"} for _ in range(40)]
+        begriffe = [b for b, _ in register.register(passagen, ["A", "B"], 20)]
+        self.assertEqual(begriffe, ["Cluster"])
+
     def test_seite(self):
         ziel = self.ordner / "aus.html"
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):

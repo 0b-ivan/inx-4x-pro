@@ -42,8 +42,18 @@ def register(passagen, buecher, anzahl):
         for wort, c in zahlen.items():
             if wort in gesucht:
                 gesucht[wort][p["buch"]].append((c, i))
+    # Einfache Beugungen ("Projekt", "Projekten") stehen nur einmal im Register.
+    for wort in sorted(gesucht, key=len, reverse=True):
+        for endung in ("en", "n", "e", "s"):
+            stamm = wort[: -len(endung)]
+            if wort.endswith(endung) and stamm in gesucht:
+                for buch, treffer in gesucht.pop(wort).items():
+                    gesucht[stamm][buch].extend(treffer)
+                break
     eintraege = []
     for _, begriff, _ in liste:
+        if begriff.lower() not in gesucht:
+            continue
         stellen = []
         for _, treffer in sorted(gesucht[begriff.lower()].items()):
             stellen.extend(i for _, i in sorted(treffer, key=lambda t: (-t[0], t[1]))[:STELLEN_JE_BUCH])
@@ -67,12 +77,20 @@ function el(tag,text){const e=document.createElement(tag);e.textContent=text;ret
 function zeige(kopf,ids){ziel.replaceChildren(el('h2',kopf));
  for(const i of ids){const [b,kapitel,absatz,text]=D.passagen[i];const a=el('article','');
   a.append(el('small',D.buecher[b]+' · '+kapitel+' · Absatz '+absatz),el('p',text));ziel.append(a)}}
-function suche(){const w=q.value.toLowerCase().split(' ').filter(x=>x.length>1);
+const FUELL=new Set(D.fuellwoerter);
+function suche(){const alles=q.value.toLowerCase().split(/[^\\p{L}\\p{N}-]+/u).filter(x=>x.length>1);
+ // Besteht die Eingabe nur aus Füllwörtern, werden sie doch gesucht.
+ const fach=alles.filter(x=>!FUELL.has(x)),w=fach.length?fach:alles;
  if(!w.length){ziel.replaceChildren();return}
  const zahl=w.map(x=>klein.map(t=>t.split(x).length-1));
  const idf=zahl.map(z=>Math.log(1+klein.length/(1+z.filter(c=>c).length)));
- const t=[];klein.forEach((s,i)=>{if(zahl.every(z=>z[i]))t.push([zahl.reduce((a,z,k)=>a+Math.log(1+z[i])*idf[k],0),i])});
- t.sort((a,b)=>b[0]-a[0]);zeige(t.length+' Treffer'+(t.length>30?', die besten 30':''),t.slice(0,30).map(x=>x[1]))}
+ const alle=[];klein.forEach((s,i)=>{const n=zahl.filter(z=>z[i]).length;
+  if(n)alle.push([n,zahl.reduce((a,z,k)=>a+Math.log(1+z[i])*idf[k],0),i])});
+ // Enthält keine Passage alle Wörter, zählen die mit den meisten.
+ const beste=alle.reduce((a,x)=>Math.max(a,x[0]),0),t=alle.filter(x=>x[0]===beste);
+ t.sort((a,b)=>b[1]-a[1]);
+ const art=beste===w.length?'':' mit '+beste+' von '+w.length+' Wörtern';
+ zeige(t.length+' Treffer'+art+(t.length>30?', die besten 30':''),t.slice(0,30).map(x=>x[2]))}
 q.addEventListener('input',suche);
 for(const [begriff,ids] of D.register){const k=el('button',begriff);
  k.onclick=()=>{zeige(begriff,ids);scrollTo(0,0)};document.getElementById('register').append(k)}
@@ -84,6 +102,7 @@ def seite(buecher, passagen, eintraege):
         "buecher": buecher,
         "passagen": [[p["buch"], p["kopf"] or "Kapitel %d" % p["kapitel"], p["absatz"], p["text"]] for p in passagen],
         "register": eintraege,
+        "fuellwoerter": sorted(verweise.STOPP),
     }
     # "<" maskiert, damit Buchtext das Skript-Element nicht beenden kann.
     return SEITE.replace("__DATEN__", json.dumps(daten, ensure_ascii=False).replace("<", "\\u003c"))
