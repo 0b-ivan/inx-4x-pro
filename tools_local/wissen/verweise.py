@@ -247,7 +247,7 @@ def verweise_modell(passagen, mindestwert):
                     yield start + zeile, int(spalten[k]), float(reihe[k])
 
 
-def begriffe(passagen, buecher, anzahl=60):
+def begriffe(passagen, buecher, anzahl=60, zentrale=False):
     """Begriffe, die in mindestens zwei Büchern mehrfach vorkommen und nicht überall stehen."""
     je_buch = collections.defaultdict(collections.Counter)
     in_passagen = collections.Counter()
@@ -272,7 +272,9 @@ def begriffe(passagen, buecher, anzahl=60):
     for w, zahlen in je_buch.items():
         stark = [b for b, c in zahlen.items() if c >= 3]
         haeufung = sum(zahlen.values()) / in_passagen[w]
-        if len(stark) < 2 or in_passagen[w] > max(10, n * 0.05) or haeufung < MIN_HAEUFUNG:
+        # Ein Nachschlagewerk braucht gerade die häufigen Begriffe wie "Pod".
+        zu_allgemein = not zentrale and (in_passagen[w] > max(10, n * 0.05) or haeufung < MIN_HAEUFUNG)
+        if len(stark) < 2 or zu_allgemein:
             continue
         wert = sum(zahlen.values()) * math.log(n / in_passagen[w])
         ergebnis.append((wert, schreibung[w].most_common(1)[0][0], {buecher[b]: c for b, c in zahlen.most_common()}))

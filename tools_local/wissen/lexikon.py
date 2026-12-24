@@ -78,7 +78,7 @@ def main(argv=None):
     buecher, passagen = register.einlesen(args.ordner)
     if not passagen:
         raise SystemExit("Kein lesbares EPUB gefunden.")
-    begriffe = [b for _, b, _ in verweise.begriffe(passagen, buecher, args.begriffe)]
+    begriffe = [b for _, b, _ in verweise.begriffe(passagen, buecher, args.begriffe, zentrale=True)]
     suchen = modell_suche(passagen, args.zwischenspeicher)
     anzahl = schreiben(args.ausgabe, eintraege(passagen, buecher, begriffe, suchen))
     print(f"Fertig: {anzahl} Einträge in {args.ausgabe.resolve()}")

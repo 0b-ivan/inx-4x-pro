@@ -108,6 +108,11 @@ class Test(unittest.TestCase):
         self.assertEqual(idx, b"Apfel\0" + bytes([0, 0, 0, 0, 0, 0, 0, 2]) + b"zebra\0" + bytes([0, 0, 0, 2, 0, 0, 0, 1]))
         self.assertIn(f"idxfilesize={len(idx)}", (ziel / "buecherwissen.ifo").read_text(encoding="utf-8"))
 
+    def test_lexikon_behaelt_haeufige_begriffe(self):
+        passagen = [{"buch": b, "text": "Ein Pod läuft. " * 2} for b in (0, 1) for _ in range(20)]
+        self.assertEqual(verweise.begriffe(passagen, ["A", "B"]), [])
+        self.assertIn("Pod", [w for _, w, _ in verweise.begriffe(passagen + [{"buch": 0, "text": "x"}], ["A", "B"], zentrale=True)])
+
     def test_seite(self):
         ziel = self.ordner / "aus.html"
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
