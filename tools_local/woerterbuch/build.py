@@ -1,0 +1,212 @@
+#!/usr/bin/env python3
+"""Baut die Wörterbuchpakete für „Wörterbücher laden“ im Gerät.
+
+Aus jeder Quelle wird ein StarDict-Wörterbuch (.ifo, .idx, .dict.dz, ggf. .syn)
+samt LIZENZ.txt, dazu ein Katalog dictionaries.json. Alles liegt flach im
+Ausgabeordner, so wie es als Anhänge eines Releases gebraucht wird.
+
+  build.py --out dist \\
+    --dictd de-en /usr/share/dictd/freedict-deu-eng \\
+    --dictd en-de /usr/share/dictd/freedict-eng-deu \\
+    --wiktextract de-wiktionary raw-wiktextract-data.jsonl.gz
+
+Nur Standardbibliothek.
+"""
+
+import argparse
+import gzip
+import json
+import struct
+import sys
+import zlib
+from pathlib import Path
+
+CHUNK = 58315  # übliche dictzip-Blockgröße
+MAX_CHUNKS = 8192  # Grenze des Lesers in der Firmware
+MAX_HEADWORD_BYTES = 255
+MAX_NAME = 31
+B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+
+SOURCES = {
+    "de-en": ("Deutsch → Englisch", "GPL", "FreeDict deu-eng, https://freedict.org/, GPL-2.0-or-later"),
+    "en-de": ("Englisch → Deutsch", "GPL", "FreeDict eng-deu, https://freedict.org/, GPL-2.0-or-later"),
+    "de-wiktionary": (
+        "Deutsch (Wiktionary)",
+        "CC BY-SA 4.0",
+        "Deutschsprachiges Wiktionary, https://de.wiktionary.org/, CC BY-SA 4.0;\n"
+        "aufbereitet mit wiktextract, https://kaikki.org/",
+    ),
+}
+
+
+def sort_key(word: str):
+    """StarDict-Reihenfolge: erst ohne ASCII-Großschreibung, dann byteweise."""
+    raw = word.encode("utf-8")
+    return (raw.lower(), raw)
+
+
+def usable_headword(word: str) -> bool:
+    return bool(word) and "\0" not in word and len(word.encode("utf-8")) <= MAX_HEADWORD_BYTES
+
+
+def b64_number(text: str) -> int:
+    value = 0
+    for char in text:
+        value = value * 64 + B64.index(char)
+    return value
+
+
+def read_dictd(prefix: str):
+    """Liest <prefix>.index und <prefix>.dict.dz (dictd, so liefert es apt)."""
+    with gzip.open(prefix + ".dict.dz", "rb") as handle:
+        data = handle.read()
+    entries = {}
+    with open(prefix + ".index", encoding="utf-8") as handle:
+        for line in handle:
+            word, offset, length = line.rstrip("\n").split("\t")[:3]
+            if word.startswith(("00database", "00-database")) or not usable_headword(word):
+                continue
+            start = b64_number(offset)
+            text = data[start : start + b64_number(length)].decode("utf-8", "replace").strip()
+            if text and text not in entries.setdefault(word, []):
+                entries[word].append(text)
+    return {word: "\n\n".join(texts) for word, texts in entries.items()}, {}
+
+
+def read_wiktextract(path: str):
+    """Liest die JSONL-Ausgabe von wiktextract (de-Edition), nur deutsche Wörter."""
+    texts = {}
+    forms = {}  # gebeugte Form -> Grundformen
+    opener = gzip.open if path.endswith(".gz") else open
+    with opener(path, "rt", encoding="utf-8") as handle:
+        for line in handle:
+            item = json.loads(line)
+            word = item.get("word", "")
+            if item.get("lang_code") != "de" or not usable_headword(word):
+                continue
+            meanings = []
+            for sense in item.get("senses", []):
+                lemmas = [f.get("word", "") for f in sense.get("form_of", [])]
+                if lemmas:
+                    for lemma in lemmas:
+                        forms.setdefault(word, set()).add(lemma)
+                    continue
+                gloss = "; ".join(sense.get("glosses", [])).strip()
+                if gloss:
+                    meanings.append(gloss)
+            if not meanings:
+                continue
+            title = item.get("pos_title") or item.get("pos") or ""
+            body = "\n".join(f"{number}. {gloss}" for number, gloss in enumerate(meanings[:20], 1))
+            texts.setdefault(word, []).append(f"{title}\n{body}".strip())
+            for form in item.get("forms", []):
+                inflected = form.get("form", "")
+                # Mehrwortformen („des Hauses“) findet die Wortauswahl nie.
+                if inflected and " " not in inflected and inflected != word:
+                    forms.setdefault(inflected, set()).add(word)
+    return {word: "\n\n".join(parts) for word, parts in texts.items()}, forms
+
+
+def dictzip(data: bytes) -> bytes:
+    """gzip mit RA-Feld: jeder Block lässt sich für sich entpacken."""
+    count = max(1, (len(data) + CHUNK - 1) // CHUNK)
+    if count > MAX_CHUNKS:
+        raise ValueError(f"Wörterbuch zu groß für die Firmware: {count} Blöcke, erlaubt sind {MAX_CHUNKS}")
+    compressor = zlib.compressobj(9, zlib.DEFLATED, -15)
+    blocks = []
+    for index in range(count):
+        block = compressor.compress(data[index * CHUNK : (index + 1) * CHUNK])
+        block += compressor.flush(zlib.Z_FULL_FLUSH)
+        blocks.append(block)
+    tail = compressor.flush(zlib.Z_FINISH)
+    table = b"".join(struct.pack("<H", len(block)) for block in blocks)
+    sub = struct.pack("<HHH", 1, CHUNK, count) + table
+    extra = b"RA" + struct.pack("<H", len(sub)) + sub
+    header = b"\x1f\x8b\x08\x04" + b"\0\0\0\0" + b"\x02\x03" + struct.pack("<H", len(extra)) + extra
+    footer = struct.pack("<II", zlib.crc32(data), len(data) & 0xFFFFFFFF)
+    return header + b"".join(blocks) + tail + footer
+
+
+def write_stardict(out: Path, name: str, title: str, source: str, entries: dict, forms: dict):
+    words = sorted(entries, key=sort_key)
+    idx = bytearray()
+    body = bytearray()
+    for word in words:
+        text = entries[word].encode("utf-8")
+        idx += word.encode("utf-8") + b"\0" + struct.pack(">II", len(body), len(text))
+        body += text
+
+    ordinals = {word: number for number, word in enumerate(words)}
+    synonyms = []
+    for form, lemmas in forms.items():
+        if form in ordinals or not usable_headword(form):
+            continue
+        targets = sorted((lemma for lemma in lemmas if lemma in ordinals), key=sort_key)
+        if targets:
+            synonyms.append((form, ordinals[targets[0]]))
+    synonyms.sort(key=lambda pair: sort_key(pair[0]))
+    syn = b"".join(form.encode("utf-8") + b"\0" + struct.pack(">I", number) for form, number in synonyms)
+
+    ifo = [
+        "StarDict's dict ifo file",
+        "version=2.4.2",
+        f"bookname={title}",
+        f"wordcount={len(words)}",
+        f"idxfilesize={len(idx)}",
+        "sametypesequence=m",
+    ]
+    if synonyms:
+        ifo.append(f"synwordcount={len(synonyms)}")
+
+    files = {
+        f"{name}.ifo": ("\n".join(ifo) + "\n").encode("utf-8"),
+        f"{name}.idx": bytes(idx),
+        f"{name}.dict.dz": dictzip(bytes(body)),
+        f"{name}-LIZENZ.txt": (source + "\n").encode("utf-8"),
+    }
+    if synonyms:
+        files[f"{name}.syn"] = syn
+    for filename, content in files.items():
+        (out / filename).write_bytes(content)
+    return [
+        {"name": filename, "size": len(content), "crc32": zlib.crc32(content)} for filename, content in files.items()
+    ]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--dictd", nargs=2, action="append", default=[], metavar=("NAME", "PRÄFIX"))
+    parser.add_argument("--wiktextract", nargs=2, action="append", default=[], metavar=("NAME", "JSONL"))
+    parser.add_argument(
+        "--base-url", default="https://github.com/0b-ivan/inx-4x-pro/releases/download/woerterbuecher/"
+    )
+    args = parser.parse_args()
+    args.out.mkdir(parents=True, exist_ok=True)
+
+    catalog = []
+    jobs = [(name, path, read_dictd) for name, path in args.dictd]
+    jobs += [(name, path, read_wiktextract) for name, path in args.wiktextract]
+    for name, path, reader in jobs:
+        if name not in SOURCES or len(name) > MAX_NAME:
+            parser.error(f"Unbekannte Quelle {name}; bekannt: {', '.join(SOURCES)}")
+        title, license_name, source = SOURCES[name]
+        entries, forms = reader(path)
+        if not entries:
+            parser.error(f"{name}: keine Einträge in {path}")
+        files = write_stardict(args.out, name, title, source, entries, forms)
+        catalog.append({"name": name, "title": title, "license": license_name, "files": files})
+        total = sum(item["size"] for item in files)
+        print(f"{name}: {len(entries)} Wörter, {total / 1e6:.1f} MB")
+
+    if not catalog:
+        parser.error("Keine Quelle angegeben")
+    manifest = {"version": 1, "baseUrl": args.base_url, "dictionaries": catalog}
+    (args.out / "dictionaries.json").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=1) + "\n", encoding="utf-8"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,57 @@
+"""python3 -m unittest discover -s tools_local/woerterbuch"""
+
+import gzip
+import json
+import struct
+import tempfile
+import unittest
+import zlib
+from pathlib import Path
+
+import build
+
+
+class BuildTest(unittest.TestCase):
+    def test_dictzip_bloecke_lassen_sich_einzeln_lesen(self):
+        data = bytes(range(256)) * 700  # mehr als drei Blöcke
+        packed = build.dictzip(data)
+        self.assertEqual(gzip.decompress(packed), data)
+
+        xlen = struct.unpack_from("<H", packed, 10)[0]
+        self.assertEqual(packed[12:14], b"RA")
+        _, chunk, count = struct.unpack_from("<HHH", packed, 16)
+        sizes = struct.unpack_from(f"<{count}H", packed, 22)
+        start = 12 + xlen + sum(sizes[:2])
+        third = zlib.decompressobj(-15).decompress(packed[start : start + sizes[2]])
+        self.assertEqual(third, data[2 * chunk : 3 * chunk])
+
+    def test_wiktextract_mit_gebeugten_formen(self):
+        lines = [
+            {
+                "word": "Haus",
+                "lang_code": "de",
+                "pos_title": "Substantiv",
+                "senses": [{"glosses": ["Gebäude zum Wohnen"]}],
+                "forms": [{"form": "Häuser"}, {"form": "des Hauses"}],
+            },
+            {"word": "ging", "lang_code": "de", "senses": [{"form_of": [{"word": "gehen"}]}]},
+            {"word": "gehen", "lang_code": "de", "senses": [{"glosses": ["sich zu Fuß bewegen"]}]},
+            {"word": "house", "lang_code": "en", "senses": [{"glosses": ["x"]}]},
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "raw.jsonl"
+            source.write_text("".join(json.dumps(line) + "\n" for line in lines), encoding="utf-8")
+            entries, forms = build.read_wiktextract(str(source))
+            self.assertEqual(sorted(entries), ["Haus", "gehen"])
+            out = Path(folder) / "out"
+            out.mkdir()
+            build.write_stardict(out, "de-wiktionary", "t", "q", entries, forms)
+
+            words = [word for word in (out / "de-wiktionary.idx").read_bytes().split(b"\0") if word]
+            self.assertTrue(words[0].startswith(b"gehen"))  # ohne Groß/Klein: gehen vor Haus
+            syn = (out / "de-wiktionary.syn").read_bytes()
+            self.assertEqual(syn, b"ging\0\0\0\0\0" + "Häuser".encode() + b"\0\0\0\0\x01")
+
+
+if __name__ == "__main__":
+    unittest.main()

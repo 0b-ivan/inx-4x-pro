@@ -1,0 +1,45 @@
+# Baut die Wörterbuchpakete für „Wörterbücher laden“ und hängt sie an das
+# Vorab-Release „woerterbuecher“. Läuft nur von Hand. Als Vorab-Release bleibt
+# es für releases/latest (OTA) unsichtbar.
+name: Wörterbücher
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: woerterbuecher
+
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Quellen holen
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y dict-freedict-deu-eng dict-freedict-eng-deu
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/de.jsonl.gz" \
+            https://kaikki.org/dewiktionary/raw-wiktextract-data.jsonl.gz
+
+      - name: Pakete bauen
+        run: |
+          python3 tools_local/woerterbuch/build.py --out dist \
+            --wiktextract de-wiktionary "$RUNNER_TEMP/de.jsonl.gz" \
+            --dictd de-en /usr/share/dictd/freedict-deu-eng \
+            --dictd en-de /usr/share/dictd/freedict-eng-deu
+
+      - name: Veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view woerterbuecher >/dev/null 2>&1 || gh release create woerterbuecher \
+            --prerelease --latest=false --title "Wörterbücher" \
+            --notes "Datenpakete für „Wörterbücher laden“ im Gerät, keine Firmware. Quellen und Lizenzen liegen je Paket in der Datei LIZENZ.txt."
+          # Der Katalog zuletzt, damit er nie auf fehlende Dateien zeigt.
+          find dist -type f ! -name dictionaries.json -exec gh release upload woerterbuecher --clobber {} +
+          gh release upload woerterbuecher --clobber dist/dictionaries.json
