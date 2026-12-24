@@ -17,8 +17,8 @@ inline bool safeName(const char* name) {
   if (len == 0 || len > MAX_NAME_LENGTH || name[0] == '.') return false;
   for (size_t i = 0; i < len; i++) {
     const char c = name[i];
-    const bool ok = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' ||
-                    c == '.';
+    const bool ok =
+        (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.';
     if (!ok) return false;
   }
   return true;
@@ -28,7 +28,7 @@ inline bool safeName(const char* name) {
 inline bool allowedFile(const char* name) {
   if (!safeName(name)) return false;
   const size_t len = strlen(name);
-  for (const char* suffix : {".ifo", ".idx", ".dict", ".dict.dz", ".syn", ".txt"}) {
+  for (const char* suffix : {".ifo", ".idx", ".dict", ".dict.dz", ".syn", ".txt", ".qidx", ".sidx"}) {
     const size_t n = strlen(suffix);
     if (len > n && strcmp(name + len - n, suffix) == 0) return true;
   }

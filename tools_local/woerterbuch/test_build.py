@@ -25,6 +25,14 @@ class BuildTest(unittest.TestCase):
         third = zlib.decompressobj(-15).decompress(packed[start : start + sizes[2]])
         self.assertEqual(third, data[2 * chunk : 3 * chunk])
 
+    def test_sprungtabelle_wie_am_geraet(self):
+        source = b"".join(f"w{i:04d}".encode() + b"\0" + bytes(8) for i in range(600))
+        table = build.sidecar(b"QIDX", source, 8)
+        self.assertEqual(table[:4], b"QIDX")
+        self.assertEqual(struct.unpack_from("<5I", table, 4), (2, 256, 3, len(source), 600))
+        # Eintrag 256 und 512: je 14 Bytes pro Eintrag.
+        self.assertEqual(struct.unpack_from("<3I", table, 24), (0, 256 * 14, 512 * 14))
+
     def test_lautschrift_faellt_weg(self):
         self.assertEqual(build.strip_pronunciation("Haus /haʊs/ <n>\nhouse"), "Haus <n>\nhouse")
         self.assertEqual(build.strip_pronunciation("Haus /haʊs/\nhouse"), "Haus\nhouse")

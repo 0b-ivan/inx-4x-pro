@@ -146,7 +146,8 @@ bool DictionaryDownloadActivity::loadCatalog() {
     if (!DictCatalog::safeName(entry.name.c_str())) continue;
 
     bool valid = true;
-    for (const JsonObject fileItem : item["files"].as<JsonArray>()) {
+    // „indexFiles“ sind fertige Sprungtabellen, sonst baut sie das Gerät beim ersten Nachschlagen.
+    const auto addFile = [&entry, &valid](const JsonObject fileItem) {
       CatalogFile file;
       file.name = fileItem["name"] | "";
       file.size = fileItem["size"] | 0;
@@ -154,12 +155,15 @@ bool DictionaryDownloadActivity::loadCatalog() {
       if (!DictCatalog::allowedFile(file.name.c_str()) || !fileItem["crc32"].is<uint32_t>()) {
         LOG_ERR("DCAT", "Ungültiger Eintrag in %s: %s", entry.name.c_str(), file.name.c_str());
         valid = false;
-        break;
+        return;
       }
       entry.totalSize += file.size;
       entry.files.push_back(std::move(file));
-    }
-    if (!valid || entry.files.empty()) continue;
+    };
+    for (const JsonObject fileItem : item["files"].as<JsonArray>()) addFile(fileItem);
+    const size_t dataFiles = entry.files.size();
+    for (const JsonObject fileItem : item["indexFiles"].as<JsonArray>()) addFile(fileItem);
+    if (!valid || dataFiles == 0) continue;
 
     entry.subtitle = formatSize(entry.totalSize);
     const char* license = item["license"] | "";
