@@ -4,8 +4,10 @@
 #include <I18n.h>
 
 #include <memory>
+#include <string>
 #include <vector>
 
+#include "DictionaryDefinitionActivity.h"
 #include "activities/Activity.h"
 #include "util/Dictionary.h"
 
@@ -13,14 +15,24 @@
 // in reading order, Up/Down jump rows, Confirm looks the word up and opens
 // DictionaryDefinitionActivity, Back returns to the reader. On touch devices a
 // touch-down moves the highlight and a tap on a word looks it up directly.
+// Opened by a long press on the page, it looks that word up straight away and
+// returns to the reader when the result is closed.
 class DictionaryWordSelectActivity final : public Activity {
  public:
   explicit DictionaryWordSelectActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
-                                        std::unique_ptr<Page> page, int marginLeft, int marginTop)
+                                        std::unique_ptr<Page> page, int marginLeft, int marginTop, bool german)
       : Activity("DictionaryWordSelect", renderer, mappedInput),
         page(std::move(page)),
         marginLeft(marginLeft),
-        marginTop(marginTop) {}
+        marginTop(marginTop),
+        german(german) {}
+
+  // Screen point of the long press that opened this activity.
+  void lookUpAt(int x, int y) {
+    direct = true;
+    pressX = x;
+    pressY = y;
+  }
 
   void onEnter() override;
   void loop() override;
@@ -39,6 +51,9 @@ class DictionaryWordSelectActivity final : public Activity {
     uint16_t row;
     const char* text;
     EpdFontFamily::Style style;
+    bool endsLine;
+    // The other half of a word split across two lines, -1 otherwise.
+    int16_t partner = -1;
   };
 
   enum class Popup : uint8_t { None, Busy, NotFound, Error };
@@ -47,13 +62,24 @@ class DictionaryWordSelectActivity final : public Activity {
   int closestInRow(uint16_t row, int centerX) const;
   int wordAt(int x, int y) const;
   void moveVertical(int direction);
+  void linkSplitWords();
   void performLookup();
+  bool lookUpSelected(std::string& definition, std::string& headword, Dictionary::LookupResult& result);
+  DictionaryDefinitionActivity::Sheet sheetFor(const WordBox& word) const;
+  void drawPage() const;
+  void drawWordInverted(const WordBox& word) const;
+  static void drawBackground(void* self);
   bool drawHighlightWithSnapshot();
   void drawHints() const;
 
   std::unique_ptr<Page> page;
   const int marginLeft;
   const int marginTop;
+  const bool german;
+  bool direct = false;
+  bool directPending = false;
+  int pressX = 0;
+  int pressY = 0;
   int fontId = 0;
   int lineHeight = 0;
 

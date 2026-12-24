@@ -266,7 +266,7 @@ void EpubReaderActivity::showBuildPopup(GfxRenderer& renderer, int& pagesUntilFu
   buildPopupPending = false;
 }
 
-void EpubReaderActivity::openDictionaryWordSelect() {
+void EpubReaderActivity::openDictionaryWordSelect(const int* pressX, const int* pressY) {
   if (SETTINGS.dictionaryName[0] == '\0') {
     showDictionaryMessage = true;
     dictionaryMessageTime = millis();
@@ -283,9 +283,11 @@ void EpubReaderActivity::openDictionaryWordSelect() {
   orientedMarginTop += SETTINGS.screenMargin;
   orientedMarginLeft += SETTINGS.screenMargin;
 
-  startActivityForResult(std::make_unique<DictionaryWordSelectActivity>(renderer, mappedInput, std::move(page),
-                                                                        orientedMarginLeft, orientedMarginTop),
-                         [this](const ActivityResult&) { requestUpdate(); });
+  const bool german = epub && epub->getLanguage().compare(0, 2, "de") == 0;
+  auto select = std::make_unique<DictionaryWordSelectActivity>(renderer, mappedInput, std::move(page),
+                                                               orientedMarginLeft, orientedMarginTop, german);
+  if (pressX && pressY) select->lookUpAt(*pressX, *pressY);
+  startActivityForResult(std::move(select), [this](const ActivityResult&) { requestUpdate(); });
 }
 
 void EpubReaderActivity::loop() {
@@ -364,6 +366,18 @@ void EpubReaderActivity::loop() {
     pendingReadFolderMove = SETTINGS.moveFinishedToReadFolder && !isInReadFolder(epub->getPath());
   } else {
     pendingReadFolderMove = false;
+  }
+
+  // Long press on a word looks it up. Only claimed with a dictionary selected,
+  // because claiming it swallows the lift.
+  if (SETTINGS.touchReaderControls && SETTINGS.dictionaryName[0] != '\0' && section && !atEndOfBook &&
+      !automaticPageTurnActive) {
+    int pressX = 0;
+    int pressY = 0;
+    if (mappedInput.wasScreenLongPress(pressX, pressY)) {
+      openDictionaryWordSelect(&pressX, &pressY);
+      return;
+    }
   }
 
   const auto touch = ReaderUtils::detectTouchPageTurn(renderer, mappedInput);
