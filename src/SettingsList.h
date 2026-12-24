@@ -199,6 +199,7 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
     sleepScreenValues[CrossPointSettings::TRANSPARENT_CUSTOM] = StrId::STR_TRANSPARENT;
     sleepScreenValues[CrossPointSettings::TAROT] = StrId::STR_TAROT;
     sleepScreenValues[CrossPointSettings::TARO] = StrId::STR_TARO;
+    sleepScreenValues[CrossPointSettings::TAROT_COVER] = StrId::STR_TAROT_COVER;
 
     std::vector<StrId> statusBarClockValues(CrossPointSettings::STATUS_BAR_CLOCK_MODE_COUNT);
     statusBarClockValues[CrossPointSettings::STATUS_BAR_CLOCK_HIDE] = StrId::STR_HIDE;
