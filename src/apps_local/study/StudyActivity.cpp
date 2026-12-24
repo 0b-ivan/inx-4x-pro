@@ -1185,14 +1185,15 @@ void StudyActivity::drawCard(const Rect& body) {
     const study::Memory memory = card_.memory();
     if (memory.learned) {
       char interval[16];
-      study::formatDelay(0, fsrs_.intervalDays(memory), interval, sizeof(interval));
+      study::formatDelay(0, fsrs_.intervalDays(memory), interval, sizeof(interval), toybox::isGermanLanguage());
       std::snprintf(record, sizeof(record), toybox::localize("SEEN %u   LAPSED %u   NOW %s"), card_.reps, card_.lapses,
                     interval);
     } else {
       std::snprintf(record, sizeof(record), "%s", toybox::localize("NEW CARD"));
     }
-    const int recordFont =
-        renderer.getTextWidth(kSmallFontId, record) <= maxWidth ? kSmallFontId : toybox::kReadingSmallFontId;
+    int recordFont = kSmallFontId;
+    if (renderer.getTextWidth(recordFont, record) > maxWidth) recordFont = toybox::kReadingSmallFontId;
+    if (renderer.getTextWidth(recordFont, record) > maxWidth) recordFont = toybox::kTileFontId;
     const int recordWidth = renderer.getTextWidth(recordFont, record);
     const int recordY = body.y + body.height - renderer.getTextHeight(recordFont) - toybox::kMargin;
     // Only if it clears the sentence: a short card must not have its record
@@ -1301,7 +1302,8 @@ void StudyActivity::drawFooter(const Rect& footer) {
     if (i > 0) renderer.fillRect(x, inner, toybox::kHairline, innerHeight, true);
 
     char delay[16];
-    study::formatDelay(preview_[i].delayMinutes, preview_[i].intervalDays, delay, sizeof(delay));
+    study::formatDelay(preview_[i].delayMinutes, preview_[i].intervalDays, delay, sizeof(delay),
+                       toybox::isGermanLanguage());
     const int delayWidth = renderer.getTextWidth(kSmallFontId, delay);
     renderer.drawText(kSmallFontId, x + (slot - delayWidth) / 2, inner + 14, delay, true);
 
