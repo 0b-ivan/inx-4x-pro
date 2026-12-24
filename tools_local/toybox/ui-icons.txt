@@ -1,0 +1,18 @@
+# Icons für Tab-Leiste und Kategorien (Lucide), erzeugt nach
+# src/components/icons/uiIcons.h:
+#   gen_icons.py --manifest tools_local/toybox/ui-icons.txt \
+#     --svgdir <lucide-static/icons> --sizes 28 --out src/components/icons/uiIcons.h
+tab_read     = book-open
+tab_games    = dice-5
+tab_apps     = layout-grid
+tab_settings = settings
+user         = user
+users        = users
+party        = party-popper
+newspaper    = newspaper
+wrench       = wrench
+lock         = lock
+wifi         = wifi
+radio        = radio
+bluetooth    = bluetooth
+network      = network

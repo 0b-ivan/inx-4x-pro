@@ -1,13 +1,14 @@
 // Host-only X4 Pro AWS screen interaction regression tests. All questions are
 // synthetic. Test the exact painted hit regions at the 480x800 device size.
+#include <FreeInkUI.h>
+#include <FreeInkUICore.h>
+
 #include <cassert>
 #include <cstdio>
 #include <cstring>
 #include <string>
 #include <vector>
 
-#include <FreeInkUI.h>
-#include <FreeInkUICore.h>
 #include "../../src/apps_local/trivia/AwsGlossary.h"
 #include "../../src/apps_local/trivia/AwsStudyScreens.h"
 #include "../../src/apps_local/trivia/TriviaScreens.h"
@@ -29,10 +30,11 @@ class RecordingTarget final : public fui::DrawTarget {
   void text(fui::Rect, const char* s, fui::TextStyle) override {
     if (s) runs.emplace_back(s);
   }
-  void bitmap(fui::Rect, fui::BitmapRef, fui::BitmapMode,
-              fui::Paint = {}, fui::Rotation = fui::Rotation::None) override {}
+  void bitmap(fui::Rect, fui::BitmapRef, fui::BitmapMode, fui::Paint = {},
+              fui::Rotation = fui::Rotation::None) override {}
   bool contains(const char* s) const {
-    for (const auto& text : runs) if (text == s) return true;
+    for (const auto& text : runs)
+      if (text == s) return true;
     return false;
   }
 };
@@ -49,11 +51,12 @@ struct Rendered {
   }
 };
 
-template<typename Model>
-void render(Rendered& output, const Model& model,
-            void (*builder)(toybox::Screen&, const Model&)) {
+template <typename Model>
+void render(Rendered& output, const Model& model, void (*builder)(toybox::Screen&, const Model&)) {
   fui::DeviceContext context{};
-  context.width = 480; context.height = 800; context.hasTouch = true;
+  context.width = 480;
+  context.height = 800;
+  context.hasTouch = true;
   context.hasButtons = true;
   fui::InputSnapshot empty{};
   toybox::Frame frame(output.draw, context, empty, output.interactions);
@@ -73,7 +76,7 @@ void testAwsMenu() {
     render(out, model, &triviaui::buildAwsMenu);
     assert(out.draw.contains(german ? "FRAGEN LERNEN" : "STUDY QUESTIONS"));
     assert(out.draw.contains(german ? "FEHLERTRAINING" : "REVIEW MISSED"));
-    assert(out.draw.contains(german ? "BEREICHE WAEHLEN" : "SELECT DOMAINS"));
+    assert(out.draw.contains(german ? "BEREICHE WÄHLEN" : "SELECT DOMAINS"));
     assert(out.tap(230, 235).action == triviaui::ActionAwsBegin);
     assert(out.tap(230, 395).action == triviaui::ActionAwsReview);
     assert(out.tap(230, 515).action == triviaui::ActionAwsDomains);
@@ -88,7 +91,7 @@ void testAwsReset() {
   menu.count = 150;
   Rendered home;
   render(home, menu, &triviaui::buildAwsMenu);
-  assert(home.draw.contains("LERNSTAND LOESCHEN"));
+  assert(home.draw.contains("LERNSTAND LÖSCHEN"));
   assert(home.tap(240, 620).action == triviaui::ActionAwsResetPrompt);
   Rendered confirm;
   // Test confirmation actions separately: the screen must never reset on entry.
@@ -144,7 +147,7 @@ void testAwsOptionsAndGrading() {
   m.optionCount = 6;
   m.option = 5;
   m.text = "Amazon S3 replication";
-  m.correct = 0b001101; // synthetic multi-answer key
+  m.correct = 0b001101;  // synthetic multi-answer key
   m.selected = 0;
   for (bool more : {false, true}) {
     m.more = more;
@@ -155,17 +158,18 @@ void testAwsOptionsAndGrading() {
     assert(out.tap(220, 750).action == triviaui::ActionAwsPageBack);
     // At the final option with no answer, the right button must select rather
     // than silently submit an empty answer.
-    assert(out.tap(395, 750).action ==
-           (more ? triviaui::ActionAwsPageNext : triviaui::ActionAwsToggleOption));
+    assert(out.tap(395, 750).action == (more ? triviaui::ActionAwsPageNext : triviaui::ActionAwsToggleOption));
   }
-  m.more = false; m.selected = 0b000001;
+  m.more = false;
+  m.selected = 0b000001;
   {
     Rendered out;
     render(out, m, &triviaui::buildAwsOption);
     assert(out.draw.contains("GRADE"));
     assert(out.tap(395, 750).action == triviaui::ActionAwsSubmit);
   }
-  m.option = 1; m.selected = 0b000001;
+  m.option = 1;
+  m.selected = 0b000001;
   {
     Rendered out;
     render(out, m, &triviaui::buildAwsOption);
@@ -214,7 +218,9 @@ void testAwsInlineGlossary() {
   Rendered dialog;
   // Overlay must be built after underlying question controls.
   fui::DeviceContext context{};
-  context.width = 480; context.height = 800; context.hasTouch = true;
+  context.width = 480;
+  context.height = 800;
+  context.hasTouch = true;
   context.hasButtons = true;
   fui::InputSnapshot empty{};
   toybox::Frame frame(dialog.draw, context, empty, dialog.interactions);
@@ -231,18 +237,20 @@ void testAwsInlineGlossary() {
 void testAwsExplanation() {
   triviaui::AwsPageModel m{};
   m.optionCount = 4;
-  m.correct = 0b0101; m.selected = 0b0001;
-  m.asked = 3; m.right = 2;
+  m.correct = 0b0101;
+  m.selected = 0b0001;
+  m.asked = 3;
+  m.right = 2;
   m.correctAnswer = false;
   m.text = "Explanation: AWS CloudFormation manages infrastructure as code.";
   for (bool german : {false, true}) {
     for (bool more : {false, true}) {
-      m.german = german; m.more = more;
+      m.german = german;
+      m.more = more;
       Rendered out;
       render(out, m, &triviaui::buildAwsExplanation);
       assert(out.draw.contains(m.text));
-      assert(out.draw.contains(more ? (german ? "MEHR TEXT" : "MORE TEXT")
-                                    : (german ? "NAECHSTE" : "NEXT QUESTION")));
+      assert(out.draw.contains(more ? (german ? "MEHR TEXT" : "MORE TEXT") : (german ? "NÄCHSTE" : "NEXT QUESTION")));
       assert(out.tap(90, 750).action == triviaui::ActionAwsFinish);
       assert(out.tap(350, 750).action == triviaui::ActionAwsPageNext);
       if (more) assert(out.tap(370, 660).action == triviaui::ActionAwsNextQuestion);
@@ -254,7 +262,11 @@ void testAwsSummary() {
   for (bool german : {false, true}) {
     triviaui::AwsSummaryModel m{};
     m.german = german;
-    m.asked = 10; m.right = 7; m.seen = 42; m.total = 150; m.missed = 3;
+    m.asked = 10;
+    m.right = 7;
+    m.seen = 42;
+    m.total = 150;
+    m.missed = 3;
     Rendered out;
     render(out, m, &triviaui::buildAwsSummary);
     assert(out.draw.contains(german ? "7 VON 10 RICHTIG" : "7 OF 10 CORRECT"));
@@ -266,9 +278,9 @@ void testAwsSummary() {
     m.scroll = 1;
     Rendered scrolled;
     render(scrolled, m, &triviaui::buildAwsSummary);
-    assert(scrolled.draw.contains(german ? "10 ANTWORTEN IN DIESER RUNDE"
-                                         : "10 ANSWERS IN THIS SESSION"));
-    m.missed = 0; m.review = true;
+    assert(scrolled.draw.contains(german ? "10 ANTWORTEN IN DIESER RUNDE" : "10 ANSWERS IN THIS SESSION"));
+    m.missed = 0;
+    m.review = true;
     Rendered done;
     render(done, m, &triviaui::buildAwsSummary);
     assert(done.draw.contains(german ? "FEHLERTRAINING FERTIG" : "REVIEW COMPLETED"));
@@ -284,8 +296,7 @@ void testAwsGlossary() {
   assert(count == 3);
   triviaui::AwsGlossaryModel model;
   model.count = count;
-  for (uint8_t i = 0; i < count; ++i)
-    model.terms[i] = trivia::kAwsGlossary[matches[i]].term;
+  for (uint8_t i = 0; i < count; ++i) model.terms[i] = trivia::kAwsGlossary[matches[i]].term;
   Rendered choices;
   render(choices, model, &triviaui::buildAwsGlossary);
   assert(choices.draw.contains("AWS GLOSSARY"));
@@ -315,14 +326,16 @@ void testAwsGlossary() {
   // Short service names are recognised in running (also German) text.
   {
     uint8_t m[trivia::kAwsGlossaryMaxMatches] = {};
-    const uint8_t n = trivia::awsGlossaryMatches(
-        "Die IAM-Rolle darf in den S3-Bucket schreiben; Lambda liest die SQS-Queue.", m);
+    const uint8_t n =
+        trivia::awsGlossaryMatches("Die IAM-Rolle darf in den S3-Bucket schreiben; Lambda liest die SQS-Queue.", m);
     assert(n == 4);
     bool iam = false, s3 = false, lambda = false, sqs = false;
     for (uint8_t i = 0; i < n; ++i) {
       const std::string t = trivia::kAwsGlossary[m[i]].term;
-      iam |= t == "AWS IAM"; s3 |= t == "Amazon S3";
-      lambda |= t == "AWS Lambda"; sqs |= t == "Amazon SQS";
+      iam |= t == "AWS IAM";
+      s3 |= t == "Amazon S3";
+      lambda |= t == "AWS Lambda";
+      sqs |= t == "Amazon SQS";
     }
     assert(iam && s3 && lambda && sqs);
     assert(!trivia::awsContainsTerm("DIAMOND and MS3X", "IAM"));
@@ -343,10 +356,11 @@ void testAwsGlossary() {
 
 void testStudyDeckList() {
   triviaui::StudyDeckListModel model{};
-  model.german = true; model.total = 8; model.visible = 6;
+  model.german = true;
+  model.total = 8;
+  model.visible = 6;
   model.current = 2;
-  constexpr const char* items[] = {
-      "DOP-C02", "SAA-C03", "CLF-C02", "LINUX", "K8S", "NETWORKING"};
+  constexpr const char* items[] = {"DOP-C02", "SAA-C03", "CLF-C02", "LINUX", "K8S", "NETWORKING"};
   for (int i = 0; i < 6; ++i) {
     model.names[i] = items[i];
     model.indices[i] = static_cast<uint8_t>(i);
@@ -355,7 +369,7 @@ void testStudyDeckList() {
   render(out, model, &triviaui::buildStudyDeckList);
   assert(out.draw.contains("FRAGENPAKETE"));
   for (int i = 0; i < 6; ++i) {
-    const auto event = out.tap(240, 110 + 89*i);
+    const auto event = out.tap(240, 110 + 89 * i);
     assert(event.action == triviaui::ActionStudySelect);
     assert(event.value == i);
   }
@@ -375,15 +389,13 @@ void testStudyDeckList() {
 
 // Concatenating every page must give back the text, with nothing lost or
 // repeated, and each page must render with no ellipsis.
-std::string pageThrough(const char* text, const fui::Rect& viewport, const uint32_t cap,
-                        int& pages) {
+std::string pageThrough(const char* text, const fui::Rect& viewport, const uint32_t cap, int& pages) {
   RecordingTarget metric;
   std::string joined;
   pages = 0;
   const char* p = text;
   while (*p) {
-    const triviaui::AwsTextFit fit =
-        triviaui::awsFitText(metric, toybox::kBodyFont, p, viewport, cap);
+    const triviaui::AwsTextFit fit = triviaui::awsFitText(metric, toybox::kBodyFont, p, viewport, cap);
     assert(fit.length > 0 && fit.length <= cap);
     assert(fit.more == (p[fit.length] != '\0'));
     // No torn UTF-8 at either end of a page.
@@ -410,7 +422,8 @@ std::string pageThrough(const char* text, const fui::Rect& viewport, const uint3
 
 std::string squash(const std::string& in) {
   std::string out;
-  for (const char c : in) if (c != ' ' && c != '\n') out += c;
+  for (const char c : in)
+    if (c != ' ' && c != '\n') out += c;
   return out;
 }
 
@@ -422,7 +435,9 @@ void testAwsTextPaging() {
     RecordingTarget draw;
     toybox::Interactions interactions;
     fui::DeviceContext context{};
-    context.width = 480; context.height = 800; context.hasTouch = true;
+    context.width = 480;
+    context.height = 800;
+    context.hasTouch = true;
     context.hasButtons = true;
     fui::InputSnapshot empty{};
     toybox::Frame frame(draw, context, empty, interactions);
@@ -432,8 +447,7 @@ void testAwsTextPaging() {
     model.text = "Synthetic question text.";
     triviaui::buildAwsQuestion(screen, model);
     const fui::Rect after = triviaui::awsTextViewport(screen.body());
-    assert(before.x == after.x && before.y == after.y &&
-           before.width == after.width && before.height == after.height);
+    assert(before.x == after.x && before.y == after.y && before.width == after.width && before.height == after.height);
   }
   const fui::Rect body{0, 76, 480, 710};
   const fui::Rect viewport = triviaui::awsTextViewport(body);
@@ -446,8 +460,9 @@ void testAwsTextPaging() {
 
   std::string longScenario;
   for (int i = 0; i < 40; ++i)
-    longScenario += "Ein Unternehmen nutzt Amazon S3, IAM-Rollen und AWS CodeDeploy fuer "
-                    "Bereitstellungen ueber mehrere Regionen (café, naïve, Größe). ";
+    longScenario +=
+        "Ein Unternehmen nutzt Amazon S3, IAM-Rollen und AWS CodeDeploy fuer "
+        "Bereitstellungen ueber mehrere Regionen (café, naïve, Größe). ";
   longScenario += "arn:aws:iam::123456789012:role/" + std::string(400, 'x') + " Ende.\n\nNeuer Absatz.";
   int pages = 0;
   const std::string joined = pageThrough(longScenario.c_str(), viewport, 1399, pages);
@@ -461,14 +476,15 @@ void testAwsTextPaging() {
   assert(tight == longScenario);
 
   // Short text: one page, nothing more.
-  const triviaui::AwsTextFit one =
-      triviaui::awsFitText(metric, toybox::kBodyFont, "Kurz.", viewport, 1399);
+  const triviaui::AwsTextFit one = triviaui::awsFitText(metric, toybox::kBodyFont, "Kurz.", viewport, 1399);
   assert(one.length == 5 && !one.more);
   // Degenerate inputs never stall the pager.
   assert(triviaui::awsFitText(metric, toybox::kBodyFont, "", viewport, 1399).length == 0);
   const fui::Rect tiny{0, 0, 4, 2};
-  const triviaui::AwsTextFit forced =
-      triviaui::awsFitText(metric, toybox::kBodyFont, "\xC3\xA4" "bc", tiny, 1399);
+  const triviaui::AwsTextFit forced = triviaui::awsFitText(metric, toybox::kBodyFont,
+                                                           "\xC3\xA4"
+                                                           "bc",
+                                                           tiny, 1399);
   assert(forced.length == 2 && forced.more);
 }
 

@@ -3,11 +3,12 @@
 #include <I18n.h>
 #include <esp_random.h>
 
-#include "MappedInputManager.h"
 #include "../../activities/util/KeyboardEntryActivity.h"
 #include "../../components/UITheme.h"
-#include "fontIds.h"
+#include "MappedInputManager.h"
 #include "PasswordStore.h"
+#include "components/GermanText.h"
+#include "fontIds.h"
 
 static const char CHARSET[] = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%&*";
 static constexpr size_t CHARSET_LEN = sizeof(CHARSET) - 1;
@@ -31,8 +32,7 @@ void PasswordGeneratorActivity::loop() {
   if (state == SAVED) {
     int tx_, ty_;
     if (mappedInput.wasReleased(MappedInputManager::Button::Back) ||
-        mappedInput.wasReleased(MappedInputManager::Button::Confirm) ||
-        mappedInput.wasScreenTapped(tx_, ty_)) {
+        mappedInput.wasReleased(MappedInputManager::Button::Confirm) || mappedInput.wasScreenTapped(tx_, ty_)) {
       finish();
     }
     return;
@@ -59,12 +59,12 @@ void PasswordGeneratorActivity::loop() {
       requestUpdate();
     }
 
-    bool saveTapped = mappedInput.wasReleased(MappedInputManager::Button::Confirm);
-    {
-      int tx_, ty_;
-      if (mappedInput.wasScreenTapped(tx_, ty_)) saveTapped = true;
+    int tx_, ty_;
+    if (mappedInput.wasScreenTapped(tx_, ty_) && !mappedInput.wasHeaderBackTapped()) {
+      generatePassword();
+      requestUpdate();
     }
-    if (saveTapped) {
+    if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
       state = ENTER_SITE;
       startActivityForResult(
           std::make_unique<KeyboardEntryActivity>(renderer, mappedInput, std::string(tr(STR_SITE)), "", 64),
@@ -134,11 +134,11 @@ void PasswordGeneratorActivity::render(RenderLock&&) {
   }
 
   y += 60;
-  renderer.drawCenteredText(SMALL_FONT_ID, y, "Up/Down: adjust length");
-  y += 25;
-  renderer.drawCenteredText(SMALL_FONT_ID, y, "Side button: regenerate");
+  renderer.drawCenteredText(SMALL_FONT_ID, y, uiText("Tap: new password"));
 
-  const auto labels = mappedInput.mapLabels(tr(STR_CANCEL), tr(STR_CONFIRM), "", "");
+  const auto labels = mappedInput.mapLabels(tr(STR_CANCEL), tr(STR_CONFIRM), "-", "+");
+  mappedInput.capsulesActAs(MappedInputManager::Button::Back, MappedInputManager::Button::Confirm,
+                            MappedInputManager::Button::Down, MappedInputManager::Button::Up);
   GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
 
   renderer.displayBuffer();

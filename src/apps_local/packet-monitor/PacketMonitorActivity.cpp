@@ -1,22 +1,24 @@
 #include "PacketMonitorActivity.h"
-#include "DevMode.h"
-#include "../Shelf.h"
 
 #include <HalStorage.h>
 #include <I18n.h>
 #include <Logging.h>
+
+#include "../Shelf.h"
+#include "DevMode.h"
 #ifndef SIMULATOR
 #include <WiFi.h>
 #include <esp_wifi.h>
 #else
-#include "platform/sim_biscuit_wifi_frames.h"
 #include <cstdio>
 #include <cstdlib>
+
+#include "platform/sim_biscuit_wifi_frames.h"
 #endif
 
-#include "../radio/RadioManager.h"
-
 #include <string>
+
+#include "../radio/RadioManager.h"
 
 #ifdef SIMULATOR
 // Native FreeRTOS shim lacks pdMS_TO_TICKS() and vSemaphoreDelete().
@@ -43,13 +45,12 @@ static void promiscuousCallback(void* buf, wifi_promiscuous_pkt_type_t type) {
 static void packetSimTrace(const char* event, uint32_t total, uint32_t unique) {
   const char* enabled = std::getenv("CROSSPLAY_SIM_PACKET_TRACE");
   if (enabled && enabled[0] == '1' && enabled[1] == '\0')
-    std::fprintf(stderr, "[BISCUIT_SIM] PACKET:%s:%u:%u\n",
-                 event, total, unique);
+    std::fprintf(stderr, "[BISCUIT_SIM] PACKET:%s:%u:%u\n", event, total, unique);
 }
 #endif
 
 void PacketMonitorActivity::onPacket(const uint8_t* buf, uint16_t len, int rssi) {
-  if (!buf || len == 0) return; // malformed native fixture must never dereference null
+  if (!buf || len == 0) return;  // malformed native fixture must never dereference null
   portENTER_CRITICAL(&statsMux);
   totalPackets = totalPackets + 1;
   intervalPackets = intervalPackets + 1;
@@ -158,9 +159,8 @@ void PacketMonitorActivity::stopMonitor() {
 #endif
   RADIO.shutdown();
 #ifdef SIMULATOR
-  packetSimTrace(RADIO.getState() == RadioManager::RadioState::OFF
-                     ? "radio-off" : "radio-leak",
-                 totalPackets, uniqueMacCount);
+  packetSimTrace(RADIO.getState() == RadioManager::RadioState::OFF ? "radio-off" : "radio-leak", totalPackets,
+                 uniqueMacCount);
 #endif
 }
 
@@ -276,8 +276,7 @@ void PacketMonitorActivity::loop() {
   if (!simInjected && now - simStarted >= 1050) {
     simInjected = true;
     for (const auto& frame : biscuit_sim::packetMonitorFrames())
-      onPacket(frame.bytes.data(), static_cast<uint16_t>(frame.bytes.size()),
-               frame.rssi);
+      onPacket(frame.bytes.data(), static_cast<uint16_t>(frame.bytes.size()), frame.rssi);
     packetSimTrace("processed", totalPackets, uniqueMacCount);
     requestUpdate();
   }
@@ -334,13 +333,13 @@ void PacketMonitorActivity::loop() {
     shelf::leave(renderer, mappedInput);
   }
 
-  {
-    int tx_ = 0, ty_ = 0;
-    if (mappedInput.wasScreenTapped(tx_, ty_)) {
-      const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-      if (btn == 1) { shelf::leave(renderer, mappedInput); return; }
-      if (btn == 2) { autoHop = !autoHop; requestUpdate(); }
+  if (mappedInput.wasReleased(MappedInputManager::Button::PageForward)) {
+    if (!pcapRecording) {
+      startPcapRecording();
+    } else {
+      stopPcapRecording();
     }
+    requestUpdate();
   }
 }
 
@@ -351,8 +350,7 @@ void PacketMonitorActivity::render(RenderLock&&) {
 
   renderer.clearScreen();
 
-  std::string chInfo = std::string("Ch") + " " + std::to_string(currentChannel) +
-                       (autoHop ? " (auto)" : " (manual)");
+  std::string chInfo = std::string("Ch") + " " + std::to_string(currentChannel) + (autoHop ? " (auto)" : " (manual)");
   if (pcapRecording) chInfo += " REC";
   GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "Packet Monitor",
                  chInfo.c_str());
@@ -412,8 +410,7 @@ void PacketMonitorActivity::render(RenderLock&&) {
   // Recording info
   if (pcapRecording) {
     char recStr[48];
-    snprintf(recStr, sizeof(recStr), "REC: %lu packets, %lu KB",
-             static_cast<uint32_t>(packetsSaved),
+    snprintf(recStr, sizeof(recStr), "REC: %lu packets, %lu KB", static_cast<uint32_t>(packetsSaved),
              static_cast<uint32_t>(pcapFileSize) / 1024);
     renderer.drawText(UI_10_FONT_ID, leftPad, y, recStr, true, EpdFontFamily::BOLD);
     y += fontH + 6;
@@ -422,8 +419,11 @@ void PacketMonitorActivity::render(RenderLock&&) {
     }
   }
 
-  const auto labels = mappedInput.mapLabels("« Exit", autoHop ? "Manual" : "Auto", "Ch-", "Ch+");
-  GUI.drawButtonHintsAlways(renderer, labels.btn1, "Hold: REC", labels.btn3, labels.btn4);
+  const auto labels =
+      mappedInput.mapLabels(pcapRecording ? "Stop REC" : "REC", autoHop ? "Manual" : "Auto", "Ch-", "Ch+");
+  mappedInput.capsulesActAs(MappedInputManager::Button::PageForward, MappedInputManager::Button::Confirm,
+                            MappedInputManager::Button::Left, MappedInputManager::Button::Right);
+  GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
 
   renderer.displayBuffer();
 }

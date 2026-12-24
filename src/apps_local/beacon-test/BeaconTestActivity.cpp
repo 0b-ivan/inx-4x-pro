@@ -1,6 +1,4 @@
 #include "BeaconTestActivity.h"
-#include "DevMode.h"
-#include "../Shelf.h"
 
 #include <HalStorage.h>
 #include <I18n.h>
@@ -11,10 +9,12 @@
 
 #include <string>
 
+#include "../Shelf.h"
+#include "../util/RadioManager.h"
+#include "DevMode.h"
 #include "MappedInputManager.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
-#include "../util/RadioManager.h"
 
 void BeaconTestActivity::onEnter() {
   devmode::pause();
@@ -108,8 +108,7 @@ void BeaconTestActivity::loadCustomSsids() {
 }
 
 std::string BeaconTestActivity::generateRandomSsid() {
-  static const char cs[] =
-      "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  static const char cs[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
   int len = 6 + (esp_random() % 10);
   std::string r;
   r.reserve(len);
@@ -144,8 +143,7 @@ void BeaconTestActivity::cycleNext() {
   }
 
   WiFi.softAPdisconnect(true);
-  WiFi.softAP(ssids[currentSsidIndex].c_str(), nullptr,
-              1 + (esp_random() % 11), 0, 0);
+  WiFi.softAP(ssids[currentSsidIndex].c_str(), nullptr, 1 + (esp_random() % 11), 0, 0);
 }
 
 void BeaconTestActivity::loop() {
@@ -179,11 +177,18 @@ void BeaconTestActivity::loop() {
       int tx_ = 0, ty_ = 0;
       if (mappedInput.wasScreenTapped(tx_, ty_)) {
         const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-        if (btn == 1) { shelf::leave(renderer, mappedInput); return; }
+        if (btn == 1) {
+          shelf::leave(renderer, mappedInput);
+          return;
+        }
         if (btn == 2) {
           mode = static_cast<Mode>(modeIndex);
-          loadSsidsForMode(); startAP(ssids[0]);
-          lastCycleTime = millis(); state = RUNNING; requestUpdate(); return;
+          loadSsidsForMode();
+          startAP(ssids[0]);
+          lastCycleTime = millis();
+          state = RUNNING;
+          requestUpdate();
+          return;
         }
         int touchRow = -1;
         const auto& m = UITheme::getInstance().getMetrics();
@@ -193,10 +198,12 @@ void BeaconTestActivity::loop() {
         const int pageItems = std::max(1, contentH / rowStep);
         const int pageStart = (modeIndex / pageItems) * pageItems;
         const int pageCount = std::min(pageItems, 4 - pageStart);
-        const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0,
-                                              renderer.getScreenWidth(), m.listRowHeight);
+        const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0, renderer.getScreenWidth(),
+                                             m.listRowHeight);
         if (rt == MappedInputManager::RowTouch::Tap && touchRow >= 0 && touchRow < pageCount) {
-          modeIndex = pageStart + touchRow; requestUpdate();
+          mappedInput.tapConfirms();
+          modeIndex = pageStart + touchRow;
+          requestUpdate();
         }
       }
     }
@@ -214,7 +221,10 @@ void BeaconTestActivity::loop() {
     int tx_ = 0, ty_ = 0;
     if (mappedInput.wasScreenTapped(tx_, ty_)) {
       if (GUI.tappedAlwaysHintButton(tx_, ty_, renderer) == 1) {
-        stopAP(); state = MODE_SELECT; requestUpdate(); return;
+        stopAP();
+        state = MODE_SELECT;
+        requestUpdate();
+        return;
       }
     }
   }
@@ -241,9 +251,8 @@ void BeaconTestActivity::render(RenderLock&&) {
 
     static const char* modeNames[] = {"Random", "Custom (SD)", "Rickroll", "Funny"};
 
-    GUI.drawList(
-        renderer, Rect{0, contentTop, pageWidth, contentHeight}, 4, modeIndex,
-        [](int index) { return std::string(modeNames[index]); });
+    GUI.drawList(renderer, Rect{0, contentTop, pageWidth, contentHeight}, 4, modeIndex,
+                 [](int index) { return std::string(modeNames[index]); });
 
     const auto labels = mappedInput.mapLabels("Back", "Select", "^", "v");
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
@@ -265,8 +274,8 @@ void BeaconTestActivity::render(RenderLock&&) {
 
     // Stats
     char buf[64];
-    snprintf(buf, sizeof(buf), "SSID %d/%d  Cycle %d",
-             currentSsidIndex + 1, static_cast<int>(ssids.size()), cycleCount);
+    snprintf(buf, sizeof(buf), "SSID %d/%d  Cycle %d", currentSsidIndex + 1, static_cast<int>(ssids.size()),
+             cycleCount);
     renderer.drawCenteredText(UI_10_FONT_ID, centerY + 70, buf);
 
     snprintf(buf, sizeof(buf), "Interval: %lums", CYCLE_INTERVAL_MS);

@@ -1,10 +1,12 @@
 #include "KeyCopierActivity.h"
-#include "../Shelf.h"
 
 #include <HalStorage.h>
 #include <I18n.h>
+
 #include <cstring>
 
+#include "../Shelf.h"
+#include "components/GermanText.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 
@@ -43,19 +45,42 @@ void KeyCopierActivity::loop() {
       shelf::leave(renderer, mappedInput);
       return;
     }
+    int tx = 0;
+    int ty = 0;
+    if (mappedInput.wasScreenTapped(tx, ty)) {
+      // Reihe der Einschnitte unten: antippen wählt die Position (vgl. drawCutSelector).
+      const int rowY = renderer.getScreenHeight() - BaseMetrics::values.buttonHintsHeight - 48;
+      const int boxW = (renderer.getScreenWidth() - 28) / kt().numCuts;
+      if (ty >= rowY - 12 && ty < rowY + 44 && tx >= 14 && (tx - 14) / boxW < kt().numCuts) {
+        cutIndex = (tx - 14) / boxW;
+        requestUpdate();
+      }
+    }
     if (mappedInput.wasReleased(MappedInputManager::Button::Left)) {
-      if (cutIndex > 0) { cutIndex--; requestUpdate(); }
+      if (cutIndex > 0) {
+        cutIndex--;
+        requestUpdate();
+      }
     }
     if (mappedInput.wasReleased(MappedInputManager::Button::Right)) {
-      if (cutIndex < kt().numCuts - 1) { cutIndex++; requestUpdate(); }
+      if (cutIndex < kt().numCuts - 1) {
+        cutIndex++;
+        requestUpdate();
+      }
     }
     if (mappedInput.wasReleased(MappedInputManager::Button::Up)) {
       int& c = cuts[cutIndex];
-      if (c < kt().maxDepth) { c++; requestUpdate(); }
+      if (c < kt().maxDepth) {
+        c++;
+        requestUpdate();
+      }
     }
     if (mappedInput.wasReleased(MappedInputManager::Button::Down)) {
       int& c = cuts[cutIndex];
-      if (c > kt().minDepth) { c--; requestUpdate(); }
+      if (c > kt().minDepth) {
+        c--;
+        requestUpdate();
+      }
     }
     if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
       saveKey();
@@ -84,7 +109,10 @@ void KeyCopierActivity::loop() {
       typeSelectIndex = ButtonNavigator::nextIndex(typeSelectIndex, KEY_TYPE_COUNT);
       requestUpdate();
     }
-    if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
+    int row = 0;
+    const bool tapped = mappedInput.tappedListRow(row);
+    if (tapped) typeSelectIndex = row;
+    if (tapped || mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
       // Apply new type — reset cuts to valid defaults for the new type
       typeIndex = typeSelectIndex;
       cutIndex = 0;
@@ -99,8 +127,10 @@ void KeyCopierActivity::loop() {
   }
 
   if (state == SAVED) {
-    // Any button press returns to EDIT
-    if (mappedInput.wasReleased(MappedInputManager::Button::Back) ||
+    // Jede Taste und jeder Tipp führt zurück zum Schlüssel
+    int tx = 0;
+    int ty = 0;
+    if (mappedInput.wasScreenTapped(tx, ty) || mappedInput.wasReleased(MappedInputManager::Button::Back) ||
         mappedInput.wasReleased(MappedInputManager::Button::Confirm) ||
         mappedInput.wasReleased(MappedInputManager::Button::Up) ||
         mappedInput.wasReleased(MappedInputManager::Button::Down)) {
@@ -222,9 +252,9 @@ void KeyCopierActivity::drawKey() const {
     // (cx1, bladeTop) -- flat shoulder right
 
     int slopeStart = cx0 + sw;
-    int valleyLeft  = slopeStart + slopeW;
+    int valleyLeft = slopeStart + slopeW;
     int valleyRight = valleyLeft + valleyW;
-    int slopeEnd    = valleyRight + sw;
+    int slopeEnd = valleyRight + sw;
 
     // Clamp slopeEnd to cx1 to avoid overdraw
     if (slopeEnd > cx1) slopeEnd = cx1;
@@ -270,7 +300,7 @@ void KeyCopierActivity::drawKey() const {
 
   // --- Guide text below blade ---
   const int guideY = bladeTop + bladeH + 12;
-  renderer.drawText(SMALL_FONT_ID, bladeLeft, guideY, "Place key on screen to compare", true);
+  renderer.drawText(SMALL_FONT_ID, bladeLeft, guideY, uiText("Place key on screen to compare"), true);
 }
 
 void KeyCopierActivity::drawCutSelector() const {
@@ -283,7 +313,7 @@ void KeyCopierActivity::drawCutSelector() const {
   constexpr int sidePad = 14;
   const int totalW = pageWidth - sidePad * 2;
   const int boxW = totalW / numCuts;
-  const int rowY = pageHeight - metrics.buttonHintsHeight - boxH - 10;
+  const int rowY = pageHeight - BaseMetrics::values.buttonHintsHeight - boxH - 16;
 
   for (int i = 0; i < numCuts; i++) {
     int bx = sidePad + i * boxW;
@@ -312,24 +342,20 @@ void KeyCopierActivity::drawTypeMenu() const {
   const auto pageWidth = renderer.getScreenWidth();
   const auto& metrics = UITheme::getInstance().getMetrics();
 
-  GUI.drawHeader(renderer,
-                 Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight},
-                 "Key Type");
+  GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "Key Type");
 
   const int listTop = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing;
   const int listH = renderer.getScreenHeight() - listTop - metrics.buttonHintsHeight - 4;
 
-  GUI.drawList(renderer, Rect{0, listTop, pageWidth, listH},
-               KEY_TYPE_COUNT, typeSelectIndex,
-               [](int i) -> std::string { return KeyCopierActivity::KEY_TYPES[i].name; },
-               [](int i) -> std::string {
-                 char buf[32];
-                 snprintf(buf, sizeof(buf), "%d cuts, depth %d-%d",
-                          KeyCopierActivity::KEY_TYPES[i].numCuts,
-                          KeyCopierActivity::KEY_TYPES[i].minDepth,
-                          KeyCopierActivity::KEY_TYPES[i].maxDepth);
-                 return buf;
-               });
+  GUI.drawList(
+      renderer, Rect{0, listTop, pageWidth, listH}, KEY_TYPE_COUNT, typeSelectIndex,
+      [](int i) -> std::string { return KeyCopierActivity::KEY_TYPES[i].name; },
+      [](int i) -> std::string {
+        char buf[32];
+        snprintf(buf, sizeof(buf), "%d cuts, depth %d-%d", KeyCopierActivity::KEY_TYPES[i].numCuts,
+                 KeyCopierActivity::KEY_TYPES[i].minDepth, KeyCopierActivity::KEY_TYPES[i].maxDepth);
+        return buf;
+      });
 
   const auto labels = mappedInput.mapLabels("Back", "Select", "^", "v");
   GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
@@ -338,7 +364,6 @@ void KeyCopierActivity::drawTypeMenu() const {
 // ---- save / load ------------------------------------------------------------
 
 void KeyCopierActivity::saveKey() const {
-
   char path[64];
   buildFilePath(path, sizeof(path), kt().name);
 
@@ -407,17 +432,17 @@ void KeyCopierActivity::render(RenderLock&&) {
   }
 
   // EDIT or SAVED state
-  GUI.drawHeader(renderer,
-                 Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight},
-                 "Key Copier", kt().name);
+  GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "Key Copier", kt().name);
 
   drawKey();
   drawCutSelector();
 
   if (state == SAVED) {
-    GUI.drawPopup(renderer, "Bitting saved to SD!");
+    GUI.drawPopup(renderer, uiText("Bitting saved to SD!"));
   } else {
-    const auto labels = mappedInput.mapLabels("Back", "Save", "L/R Cut", "U/D Depth");
+    const auto labels = mappedInput.mapLabels("Type", "Save", "Depth -", "Depth +");
+    mappedInput.capsulesActAs(MappedInputManager::Button::PageForward, MappedInputManager::Button::Confirm,
+                              MappedInputManager::Button::Down, MappedInputManager::Button::Up);
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
   }
 

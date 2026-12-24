@@ -1,16 +1,18 @@
 #include "WifiHeatMapActivity.h"
-#include "DevMode.h"
-#include "../Shelf.h"
 
 #include <HalStorage.h>
 #include <Logging.h>
 #include <WiFi.h>
+
 #include <cstring>
 
+#include "../Shelf.h"
+#include "../radio/RadioManager.h"
+#include "DevMode.h"
 #include "MappedInputManager.h"
+#include "components/GermanText.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
-#include "../radio/RadioManager.h"
 
 void WifiHeatMapActivity::onEnter() {
   devmode::pause();
@@ -87,8 +89,8 @@ void WifiHeatMapActivity::processScanResults() {
     for (int i = 0; i < result && i < MAX_CURRENT; i++) {
       uint8_t* rawBssid = WiFi.BSSID(i);
       char bssidBuf[18];
-      snprintf(bssidBuf, sizeof(bssidBuf), "%02X:%02X:%02X:%02X:%02X:%02X",
-               rawBssid[0], rawBssid[1], rawBssid[2], rawBssid[3], rawBssid[4], rawBssid[5]);
+      snprintf(bssidBuf, sizeof(bssidBuf), "%02X:%02X:%02X:%02X:%02X:%02X", rawBssid[0], rawBssid[1], rawBssid[2],
+               rawBssid[3], rawBssid[4], rawBssid[5]);
 
       // Fill current readings for display
       ApReading& ap = currentReadings[currentCount];
@@ -129,8 +131,8 @@ void WifiHeatMapActivity::processScanResults() {
       if (f) {
         char line[128];
         const char* ssidToWrite = ssidStr.isEmpty() ? "" : ap.ssid;
-        snprintf(line, sizeof(line), "%d,%lu,\"%s\",\"%s\",%d,%u\n",
-                 sampleCount, now, bssidBuf, ssidToWrite, (int)ap.rssi, (unsigned)ap.channel);
+        snprintf(line, sizeof(line), "%d,%lu,\"%s\",\"%s\",%d,%u\n", sampleCount, now, bssidBuf, ssidToWrite,
+                 (int)ap.rssi, (unsigned)ap.channel);
         f.print(line);
         totalDataPoints++;
       }
@@ -148,8 +150,7 @@ void WifiHeatMapActivity::loop() {
   if (state == LOGGING) {
     processScanResults();
 
-    if (WiFi.scanComplete() != WIFI_SCAN_RUNNING &&
-        millis() - lastScanTime >= SCAN_INTERVAL_MS) {
+    if (WiFi.scanComplete() != WIFI_SCAN_RUNNING && millis() - lastScanTime >= SCAN_INTERVAL_MS) {
       WiFi.scanNetworks(true);
     }
   }
@@ -190,11 +191,22 @@ void WifiHeatMapActivity::loop() {
     int tx_ = 0, ty_ = 0;
     if (mappedInput.wasScreenTapped(tx_, ty_)) {
       const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-      if (btn == 1) { if (state == LOGGING) stopLogging(); shelf::leave(renderer, mappedInput); return; }
+      if (btn == 1) {
+        if (state == LOGGING) stopLogging();
+        shelf::leave(renderer, mappedInput);
+        return;
+      }
       if (btn == 2) {
-        if (state == IDLE) { startLogging(); requestUpdate(); }
-        else if (state == LOGGING) { stopLogging(); state = SUMMARY; requestUpdate(); }
-        else if (state == SUMMARY) { shelf::leave(renderer, mappedInput); }
+        if (state == IDLE) {
+          startLogging();
+          requestUpdate();
+        } else if (state == LOGGING) {
+          stopLogging();
+          state = SUMMARY;
+          requestUpdate();
+        } else if (state == SUMMARY) {
+          shelf::leave(renderer, mappedInput);
+        }
         return;
       }
     }
@@ -212,23 +224,22 @@ void WifiHeatMapActivity::render(RenderLock&&) {
   const int contentHeight = pageHeight - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
 
   if (state == IDLE) {
-    GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight},
-                   "WiFi Heat Map");
+    GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "WiFi Heat Map");
 
     int y = contentTop + 20;
     if (headerWriteFailed) {
       // HEATMAP-003: surface the write error to the user
-      renderer.drawCenteredText(UI_10_FONT_ID, y, "Error: could not write to SD card", true);
+      renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("Error: could not write to SD card"), true);
       y += 24;
-      renderer.drawCenteredText(UI_10_FONT_ID, y, "Check card and try again", true);
+      renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("Check card and try again"), true);
       y += 40;
     } else {
-      renderer.drawCenteredText(UI_10_FONT_ID, y, "Walk around while logging RSSI", true);
+      renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("Walk around while logging RSSI"), true);
       y += 24;
-      renderer.drawCenteredText(UI_10_FONT_ID, y, "Data saved to SD card as CSV", true);
+      renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("Data saved to SD card as CSV"), true);
       y += 40;
     }
-    renderer.drawCenteredText(UI_10_FONT_ID, y, "Press OK to start", true);
+    renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("Tap Start to begin"), true);
 
     const auto labels = mappedInput.mapLabels("Back", "Start", "", "");
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
@@ -236,23 +247,18 @@ void WifiHeatMapActivity::render(RenderLock&&) {
   } else if (state == LOGGING) {
     char subtitleBuf[40];
     snprintf(subtitleBuf, sizeof(subtitleBuf), "%d samples | %d points", sampleCount, totalDataPoints);
-    GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight},
-                   "Heat Map", subtitleBuf);
+    GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "Heat Map", subtitleBuf);
 
     if (currentCount == 0) {
-      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, "Scanning...", true);
+      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, uiText("Scanning..."), true);
     } else {
       GUI.drawList(
-          renderer, Rect{0, contentTop, pageWidth, contentHeight},
-          currentCount, selectorIndex,
-          [this](int index) -> std::string {
-            return currentReadings[index].ssid;
-          },
+          renderer, Rect{0, contentTop, pageWidth, contentHeight}, currentCount, selectorIndex,
+          [this](int index) -> std::string { return currentReadings[index].ssid; },
           [this](int index) -> std::string {
             const auto& ap = currentReadings[index];
             char buf[40];
-            snprintf(buf, sizeof(buf), "%s  %d dBm  Ch%u",
-                     ap.bssid, (int)ap.rssi, (unsigned)ap.channel);
+            snprintf(buf, sizeof(buf), "%s  %d dBm  Ch%u", ap.bssid, (int)ap.rssi, (unsigned)ap.channel);
             return buf;
           });
     }
@@ -261,8 +267,7 @@ void WifiHeatMapActivity::render(RenderLock&&) {
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
 
   } else {  // SUMMARY
-    GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight},
-                   "Heat Map — Summary");
+    GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "Heat Map — Summary");
 
     unsigned long duration = (millis() - startTime) / 1000;
     int y = contentTop + 16;
@@ -286,7 +291,7 @@ void WifiHeatMapActivity::render(RenderLock&&) {
 
     // HEATMAP-001: notify user when logging stopped due to the data point cap
     if (maxPointsReached) {
-      renderer.drawCenteredText(UI_10_FONT_ID, y, "Max samples reached", true);
+      renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("Max samples reached"), true);
       y += 24;
     }
 

@@ -2,13 +2,13 @@
 // Source of truth: lib/I18n/translations/english.yaml and german.yaml
 static constexpr const char* kGermanWeapons[] = {
     "die Axt",
-    "den Schlaeger",
+    "den Schl\xC3""\xA4""ger",
     "den Gehstock",
     "den Dolch",
     "die Gabel",
     "die Pistole",
     "den Hammer",
-    "das Buegeleisen",
+    "das B\xC3""\xBC""geleisen",
     "das Glas",
     "das Messer",
     "die Lampe",
@@ -25,13 +25,13 @@ static constexpr const char* kGermanWeapons[] = {
 
 static constexpr const char* kGermanWeaponNames[] = {
     "AXT",
-    "SCHLAEGER",
+    "SCHL\xC3""\x84""GER",
     "GEHSTOCK",
     "DOLCH",
     "GABEL",
     "PISTOLE",
     "HAMMER",
-    "BUEGELEISEN",
+    "B\xC3""\x9C""GELEISEN",
     "GLAS",
     "MESSER",
     "LAMPE",
@@ -49,16 +49,16 @@ static constexpr const char* kGermanWeaponNames[] = {
 static constexpr const char* kGermanPlaces[] = {
     "auf dem Dachboden",
     "in der Scheune",
-    "in der Hoehle",
+    "in der H\xC3""\xB6""hle",
     "am Anleger",
     "auf dem Bauernhof",
     "im Garten",
     "in der Halle",
     "im Gasthaus",
-    "in der Kueche",
+    "in der K\xC3""\xBC""che",
     "am See",
-    "in der Muehle",
-    "im Buero",
+    "in der M\xC3""\xBC""hle",
+    "im B\xC3""\xBC""ro",
     "im Park",
     "auf dem Dach",
     "im Arbeitszimmer",
@@ -81,7 +81,7 @@ static constexpr const char* kGermanMotives[] = {
 };
 
 static constexpr const char* kGermanWeaponTraits[] = {
-    "Saegespaene daran",
+    "S\xC3""\xA4""gesp\xC3""\xA4""ne daran",
     "Band am Griff",
     "eine silberne Spitze",
     "Blut daran",

@@ -1,11 +1,12 @@
 #include "CountdownActivity.h"
-#include "../Shelf.h"
 
 #include <GfxRenderer.h>
 #include <I18n.h>
 
-#include "MappedInputManager.h"
 #include "../../components/UITheme.h"
+#include "../Shelf.h"
+#include "MappedInputManager.h"
+#include "components/GermanText.h"
 #include "fontIds.h"
 
 static constexpr int SEG_W = 52;
@@ -54,8 +55,7 @@ void CountdownActivity::drawLargeDigit(int x, int y, int digit, int segW, int se
   if (pat & 0x20) renderer.fillRect(x + segW + segH, y + 2 * segH + halfH, segH, halfH, true);
 }
 
-void CountdownActivity::drawLargeTime(int centerX, int y, int h, int m, int s,
-                                       int highlightField) const {
+void CountdownActivity::drawLargeTime(int centerX, int y, int h, int m, int s, int highlightField) const {
   const int sw = SEG_W;
   const int sh = SEG_H;
   const int dw = DIGIT_W;
@@ -141,25 +141,37 @@ void CountdownActivity::loop() {
       requestUpdate();
     }
     if (mappedInput.wasPressed(MappedInputManager::Button::Up)) {
-      if (editField == 0) { hours = (hours + 1) % 24; }
-      else if (editField == 1) { minutes = (minutes + 1) % 60; }
-      else { seconds = (seconds + 1) % 60; }
+      if (editField == 0) {
+        hours = (hours + 1) % 24;
+      } else if (editField == 1) {
+        minutes = (minutes + 1) % 60;
+      } else {
+        seconds = (seconds + 1) % 60;
+      }
       requestUpdate();
     }
     if (mappedInput.wasPressed(MappedInputManager::Button::Down)) {
-      if (editField == 0) { hours = (hours == 0) ? 23 : hours - 1; }
-      else if (editField == 1) { minutes = (minutes == 0) ? 59 : minutes - 1; }
-      else { seconds = (seconds == 0) ? 59 : seconds - 1; }
+      if (editField == 0) {
+        hours = (hours == 0) ? 23 : hours - 1;
+      } else if (editField == 1) {
+        minutes = (minutes == 0) ? 59 : minutes - 1;
+      } else {
+        seconds = (seconds == 0) ? 59 : seconds - 1;
+      }
       requestUpdate();
     }
     {
       int tx_, ty_;
-      if (mappedInput.wasPressed(MappedInputManager::Button::Confirm) ||
-          mappedInput.wasScreenTapped(tx_, ty_)) {
-        unsigned long totalMs =
-            static_cast<unsigned long>(hours) * 3600000UL +
-            static_cast<unsigned long>(minutes) * 60000UL +
-            static_cast<unsigned long>(seconds) * 1000UL;
+      // Antippen der linken, mittleren oder rechten Ziffern wählt das Feld.
+      if (mappedInput.wasScreenTapped(tx_, ty_) && !mappedInput.wasHeaderBackTapped() &&
+          ty_ < renderer.getScreenHeight() / 2) {
+        editField = tx_ * 3 / renderer.getScreenWidth();
+        requestUpdate();
+      }
+      if (mappedInput.wasPressed(MappedInputManager::Button::Confirm)) {
+        unsigned long totalMs = static_cast<unsigned long>(hours) * 3600000UL +
+                                static_cast<unsigned long>(minutes) * 60000UL +
+                                static_cast<unsigned long>(seconds) * 1000UL;
         if (totalMs == 0) return;
         origHours = hours;
         origMinutes = minutes;
@@ -207,8 +219,7 @@ void CountdownActivity::loop() {
   if (state == PAUSED) {
     {
       int tx_, ty_;
-      if (mappedInput.wasPressed(MappedInputManager::Button::Confirm) ||
-          mappedInput.wasScreenTapped(tx_, ty_)) {
+      if (mappedInput.wasPressed(MappedInputManager::Button::Confirm) || mappedInput.wasScreenTapped(tx_, ty_)) {
         targetTime = millis() + pauseRemaining;
         pauseRemaining = 0;
         state = RUNNING;
@@ -241,12 +252,10 @@ void CountdownActivity::loop() {
     }
     {
       int tx_, ty_;
-      if (mappedInput.wasPressed(MappedInputManager::Button::Confirm) ||
-          mappedInput.wasScreenTapped(tx_, ty_)) {
-        unsigned long totalMs =
-            static_cast<unsigned long>(origHours) * 3600000UL +
-            static_cast<unsigned long>(origMinutes) * 60000UL +
-            static_cast<unsigned long>(origSeconds) * 1000UL;
+      if (mappedInput.wasPressed(MappedInputManager::Button::Confirm) || mappedInput.wasScreenTapped(tx_, ty_)) {
+        unsigned long totalMs = static_cast<unsigned long>(origHours) * 3600000UL +
+                                static_cast<unsigned long>(origMinutes) * 60000UL +
+                                static_cast<unsigned long>(origSeconds) * 1000UL;
         targetTime = millis() + totalMs;
         state = RUNNING;
         lastDisplayMs = 0;
@@ -273,7 +282,7 @@ void CountdownActivity::render(RenderLock&&) {
   const int centerX = pageWidth / 2;
 
   if (state == SET_TIME) {
-    renderer.drawCenteredText(SMALL_FONT_ID, contentTop + 8, "Set countdown time");
+    renderer.drawCenteredText(SMALL_FONT_ID, contentTop + 8, uiText("Set countdown time"));
 
     const int timeY = contentTop + contentH / 2 - DIGIT_H / 2 - 10;
     drawLargeTime(centerX, timeY, hours, minutes, seconds, editField);
@@ -298,6 +307,8 @@ void CountdownActivity::render(RenderLock&&) {
     }
 
     const auto labels = mappedInput.mapLabels("Back", "Start", "+", "-");
+    mappedInput.capsulesActAs(MappedInputManager::Button::Back, MappedInputManager::Button::Confirm,
+                              MappedInputManager::Button::Up, MappedInputManager::Button::Down);
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
     renderer.displayBuffer();
     return;
@@ -310,10 +321,9 @@ void CountdownActivity::render(RenderLock&&) {
     const int timeY = contentTop + 20;
     drawLargeTime(centerX, timeY, h, m, s, -1);
 
-    unsigned long totalMs =
-        static_cast<unsigned long>(origHours) * 3600000UL +
-        static_cast<unsigned long>(origMinutes) * 60000UL +
-        static_cast<unsigned long>(origSeconds) * 1000UL;
+    unsigned long totalMs = static_cast<unsigned long>(origHours) * 3600000UL +
+                            static_cast<unsigned long>(origMinutes) * 60000UL +
+                            static_cast<unsigned long>(origSeconds) * 1000UL;
 
     const int barX = metrics.contentSidePadding;
     const int barW = pageWidth - 2 * metrics.contentSidePadding;
@@ -326,8 +336,7 @@ void CountdownActivity::render(RenderLock&&) {
       unsigned long elapsed = (now >= targetTime) ? totalMs : (totalMs - (targetTime - now));
       if (elapsed > totalMs) elapsed = totalMs;
       int fillW = static_cast<int>((long long)elapsed * (barW - 2) / (long long)totalMs);
-      if (fillW > 0)
-        renderer.fillRect(barX + 1, barY + 1, fillW, barH - 2, true);
+      if (fillW > 0) renderer.fillRect(barX + 1, barY + 1, fillW, barH - 2, true);
     }
 
     {
@@ -344,6 +353,8 @@ void CountdownActivity::render(RenderLock&&) {
     }
 
     const auto labels = mappedInput.mapLabels("Pause", "", "", "");
+    mappedInput.capsulesActAs(MappedInputManager::Button::Back, MappedInputManager::Button::Confirm,
+                              MappedInputManager::Button::Left, MappedInputManager::Button::Right);
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
     renderer.displayBuffer();
     return;
@@ -356,10 +367,12 @@ void CountdownActivity::render(RenderLock&&) {
     const int timeY = contentTop + 20;
     drawLargeTime(centerX, timeY, h, m, s, -1);
 
-    renderer.drawCenteredText(UI_12_FONT_ID, timeY + DIGIT_H + metrics.verticalSpacing + 6,
-                               "PAUSED", true, EpdFontFamily::BOLD);
+    renderer.drawCenteredText(UI_12_FONT_ID, timeY + DIGIT_H + metrics.verticalSpacing + 6, uiText("PAUSED"), true,
+                              EpdFontFamily::BOLD);
 
     const auto labels = mappedInput.mapLabels("Reset", "Resume", "", "");
+    mappedInput.capsulesActAs(MappedInputManager::Button::Back, MappedInputManager::Button::Confirm,
+                              MappedInputManager::Button::Left, MappedInputManager::Button::Right);
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
     renderer.displayBuffer();
     return;
@@ -367,18 +380,18 @@ void CountdownActivity::render(RenderLock&&) {
 
   if (state == FINISHED) {
     const int midY = contentTop + contentH / 2;
-    renderer.drawCenteredText(UI_12_FONT_ID, midY - 40, "TIME'S UP", true, EpdFontFamily::BOLD);
+    renderer.drawCenteredText(UI_12_FONT_ID, midY - 40, uiText("TIME'S UP"), true, EpdFontFamily::BOLD);
 
     char buf[32];
     snprintf(buf, sizeof(buf), "%02d:%02d:%02d", origHours, origMinutes, origSeconds);
     renderer.drawCenteredText(UI_10_FONT_ID, midY + 10, buf);
 
-    renderer.drawLine(metrics.contentSidePadding, midY - 48,
-                      pageWidth - metrics.contentSidePadding, midY - 48, true);
-    renderer.drawLine(metrics.contentSidePadding, midY + 30,
-                      pageWidth - metrics.contentSidePadding, midY + 30, true);
+    renderer.drawLine(metrics.contentSidePadding, midY - 48, pageWidth - metrics.contentSidePadding, midY - 48, true);
+    renderer.drawLine(metrics.contentSidePadding, midY + 30, pageWidth - metrics.contentSidePadding, midY + 30, true);
 
     const auto labels = mappedInput.mapLabels("Reset", "Restart", "", "");
+    mappedInput.capsulesActAs(MappedInputManager::Button::Back, MappedInputManager::Button::Confirm,
+                              MappedInputManager::Button::Left, MappedInputManager::Button::Right);
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
     renderer.displayBuffer();
     return;

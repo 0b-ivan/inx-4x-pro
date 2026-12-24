@@ -1,5 +1,4 @@
 #include "CredentialViewerActivity.h"
-#include "../Shelf.h"
 
 #include <HalStorage.h>
 #include <I18n.h>
@@ -7,7 +6,9 @@
 
 #include <string>
 
+#include "../Shelf.h"
 #include "MappedInputManager.h"
+#include "components/GermanText.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 
@@ -17,9 +18,7 @@ void CredentialViewerActivity::onEnter() {
   requestUpdate();
 }
 
-void CredentialViewerActivity::onExit() {
-  Activity::onExit();
-}
+void CredentialViewerActivity::onExit() { Activity::onExit(); }
 
 void CredentialViewerActivity::loadCredentials() {
   creds.clear();
@@ -55,11 +54,20 @@ void CredentialViewerActivity::loadCredentials() {
             if (j == lineEnd || content[j] == ',') {
               std::string val(content.c_str() + fieldStart, j - fieldStart);
               switch (field) {
-                case 0: cred.timestamp = val; break;
-                case 1: cred.ssid = val; break;
-                case 2: cred.username = val; break;
-                case 3: cred.password = val; break;
-                default: break;
+                case 0:
+                  cred.timestamp = val;
+                  break;
+                case 1:
+                  cred.ssid = val;
+                  break;
+                case 2:
+                  cred.username = val;
+                  break;
+                case 3:
+                  cred.password = val;
+                  break;
+                default:
+                  break;
               }
               field++;
               fieldStart = j + 1;
@@ -98,7 +106,9 @@ void CredentialViewerActivity::loop() {
       {
         int tx_ = 0, ty_ = 0;
         if (mappedInput.wasScreenTapped(tx_, ty_)) {
-          if (GUI.tappedAlwaysHintButton(tx_, ty_, renderer) == 1) { shelf::leave(renderer, mappedInput); }
+          if (GUI.tappedAlwaysHintButton(tx_, ty_, renderer) == 1) {
+            shelf::leave(renderer, mappedInput);
+          }
         }
       }
       break;
@@ -133,8 +143,15 @@ void CredentialViewerActivity::loop() {
         int tx_ = 0, ty_ = 0;
         if (mappedInput.wasScreenTapped(tx_, ty_)) {
           const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-          if (btn == 1) { shelf::leave(renderer, mappedInput); break; }
-          if (btn == 2 && !creds.empty()) { state = DETAIL_VIEW; requestUpdate(); break; }
+          if (btn == 1) {
+            shelf::leave(renderer, mappedInput);
+            break;
+          }
+          if (btn == 2 && !creds.empty()) {
+            state = CONFIRM_DELETE;
+            requestUpdate();
+            break;
+          }
           if (count > 0) {
             int touchRow = -1;
             const auto& m = UITheme::getInstance().getMetrics();
@@ -144,10 +161,12 @@ void CredentialViewerActivity::loop() {
             const int pageItems = std::max(1, contentH / rowStep);
             const int pageStart = (selectorIndex / pageItems) * pageItems;
             const int pageCount = std::min(pageItems, count - pageStart);
-            const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0,
-                                                  renderer.getScreenWidth(), m.listRowHeight);
+            const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0, renderer.getScreenWidth(),
+                                                 m.listRowHeight);
             if (rt == MappedInputManager::RowTouch::Tap && touchRow >= 0 && touchRow < pageCount) {
-              selectorIndex = pageStart + touchRow; requestUpdate();
+              mappedInput.tapConfirms();
+              selectorIndex = pageStart + touchRow;
+              requestUpdate();
             }
           }
         }
@@ -163,7 +182,10 @@ void CredentialViewerActivity::loop() {
       {
         int tx_ = 0, ty_ = 0;
         if (mappedInput.wasScreenTapped(tx_, ty_)) {
-          if (GUI.tappedAlwaysHintButton(tx_, ty_, renderer) == 1) { state = LIST_VIEW; requestUpdate(); }
+          if (GUI.tappedAlwaysHintButton(tx_, ty_, renderer) == 1) {
+            state = LIST_VIEW;
+            requestUpdate();
+          }
         }
       }
       break;
@@ -182,8 +204,14 @@ void CredentialViewerActivity::loop() {
         int tx_ = 0, ty_ = 0;
         if (mappedInput.wasScreenTapped(tx_, ty_)) {
           const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-          if (btn == 1) { state = LIST_VIEW; requestUpdate(); }
-          if (btn == 2) { deleteAllCredentials(); requestUpdate(); }
+          if (btn == 1) {
+            state = LIST_VIEW;
+            requestUpdate();
+          }
+          if (btn == 2) {
+            deleteAllCredentials();
+            requestUpdate();
+          }
         }
       }
       break;
@@ -201,8 +229,8 @@ void CredentialViewerActivity::render(RenderLock&&) {
   switch (state) {
     case EMPTY_VIEW: {
       GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "Credentials");
-      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 - 20, "No captured credentials");
-      renderer.drawCenteredText(SMALL_FONT_ID, pageHeight / 2 + 20, "Use portal to capture");
+      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 - 20, uiText("No captured credentials"));
+      renderer.drawCenteredText(SMALL_FONT_ID, pageHeight / 2 + 20, uiText("Use portal to capture"));
       const auto labels = mappedInput.mapLabels("Back", "", "", "");
       GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
       break;
@@ -218,14 +246,10 @@ void CredentialViewerActivity::render(RenderLock&&) {
 
       GUI.drawList(
           renderer, Rect{0, contentTop, pageWidth, contentHeight}, static_cast<int>(creds.size()), selectorIndex,
-          [this](int i) -> std::string {
-            return creds[i].username.empty() ? "(no username)" : creds[i].username;
-          },
-          [this](int i) -> std::string {
-            return creds[i].ssid + " - " + creds[i].timestamp;
-          });
+          [this](int i) -> std::string { return creds[i].username.empty() ? "(no username)" : creds[i].username; },
+          [this](int i) -> std::string { return creds[i].ssid + " - " + creds[i].timestamp; });
 
-      const auto labels = mappedInput.mapLabels("Exit", "Hold:Delete", "^", "v");
+      const auto labels = mappedInput.mapLabels("Exit", "Delete", "^", "v");
       GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
       break;
     }
@@ -239,7 +263,7 @@ void CredentialViewerActivity::render(RenderLock&&) {
         int y = metrics.topPadding + metrics.headerHeight + metrics.verticalSpacing + 20;
         const int lineH = 45;
 
-        renderer.drawText(SMALL_FONT_ID, leftPad, y, "Timestamp", true, EpdFontFamily::BOLD);
+        renderer.drawText(SMALL_FONT_ID, leftPad, y, uiText("Timestamp"), true, EpdFontFamily::BOLD);
         y += 22;
         renderer.drawText(UI_10_FONT_ID, leftPad, y, cred.timestamp.c_str());
         y += lineH;
@@ -249,16 +273,14 @@ void CredentialViewerActivity::render(RenderLock&&) {
         renderer.drawText(UI_10_FONT_ID, leftPad, y, cred.ssid.c_str());
         y += lineH;
 
-        renderer.drawText(SMALL_FONT_ID, leftPad, y, "Username", true, EpdFontFamily::BOLD);
+        renderer.drawText(SMALL_FONT_ID, leftPad, y, uiText("Username"), true, EpdFontFamily::BOLD);
         y += 22;
-        renderer.drawText(UI_10_FONT_ID, leftPad, y,
-                          cred.username.empty() ? "(empty)" : cred.username.c_str());
+        renderer.drawText(UI_10_FONT_ID, leftPad, y, cred.username.empty() ? "(empty)" : cred.username.c_str());
         y += lineH;
 
-        renderer.drawText(SMALL_FONT_ID, leftPad, y, "Password", true, EpdFontFamily::BOLD);
+        renderer.drawText(SMALL_FONT_ID, leftPad, y, uiText("Password"), true, EpdFontFamily::BOLD);
         y += 22;
-        renderer.drawText(UI_10_FONT_ID, leftPad, y,
-                          cred.password.empty() ? "(empty)" : cred.password.c_str());
+        renderer.drawText(UI_10_FONT_ID, leftPad, y, cred.password.empty() ? "(empty)" : cred.password.c_str());
       }
 
       const auto labels = mappedInput.mapLabels("Back", "", "", "");
@@ -268,7 +290,7 @@ void CredentialViewerActivity::render(RenderLock&&) {
 
     case CONFIRM_DELETE: {
       GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "Credentials");
-      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 - 10, "Delete all credentials?", true,
+      renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 - 10, uiText("Delete all credentials?"), true,
                                 EpdFontFamily::BOLD);
       const auto labels = mappedInput.mapLabels("Cancel", "Delete", "", "");
       GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);

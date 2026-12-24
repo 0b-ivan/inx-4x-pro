@@ -14,6 +14,8 @@
 #include <utility>
 #include <vector>
 
+#include "../../components/TouchChrome.h"
+#include "../../fontIds.h"
 #include "CardPartySentence.h"
 #include "CardPartySnapshot.h"
 #include "CardPartyTextWrap.h"
@@ -1208,7 +1210,12 @@ void CardPartyActivity::loop() {
 void CardPartyActivity::drawBase(const char* section) {
   renderer.clearScreen();
   const int width = renderer.getScreenWidth();
-  renderer.drawText(UI_10_FONT_ID, kGutter, 20, "C / A / W", true);
+  // „‹“ und Titel wie in den anderen Spielen.
+  renderer.drawLine(kGutter + 10, 24, kGutter, 34, 3, true);
+  renderer.drawLine(kGutter, 34, kGutter + 10, 44, 3, true);
+  touchchrome::headerBackShown = true;
+  renderer.drawText(UI_LARGE_FONT_ID, kGutter + 24, 34 - renderer.getLineHeight(UI_LARGE_FONT_ID) / 2, "Cards", true,
+                    EpdFontFamily::BOLD);
   renderer.drawText(SMALL_FONT_ID, width - kGutter - renderer.getTextWidth(SMALL_FONT_ID, section), 25, section, true);
   renderer.fillRect(kGutter, 63, width - 2 * kGutter, 2, true);
 }
@@ -1219,7 +1226,7 @@ void CardPartyActivity::drawChoice() {
   const int width = renderer.getScreenWidth();
   const int textWidth = width - 2 * kGutter;
   const auto box = [&](int i, const char* title, const char* detail) {
-    renderer.drawRect(kGutter, kBoxTop[i], textWidth, kBoxHeight, 2, true);
+    renderer.drawRoundedRect(kGutter, kBoxTop[i], textWidth, kBoxHeight, 2, 14, true);
     renderer.drawText(UI_10_FONT_ID, kGutter + 20, kBoxTop[i] + 21, title, true);
     drawWrapped(SMALL_FONT_ID, detail, kGutter + 20, kBoxTop[i] + 53, textWidth - 40, 22, 1);
   };
@@ -1234,7 +1241,7 @@ void CardPartyActivity::drawChoice() {
       if (enabled_ & (1u << i)) ++on;
     const int half = (textWidth - 12) / 2;
     const auto halfBox = [&](int x, const char* title, const char* detail) {
-      renderer.drawRect(x, kBoxTop[3], half, kBoxHeight, 2, true);
+      renderer.drawRoundedRect(x, kBoxTop[3], half, kBoxHeight, 2, 14, true);
       renderer.drawText(UI_10_FONT_ID, x + 14, kBoxTop[3] + 21, title, true);
       drawWrapped(SMALL_FONT_ID, detail, x + 14, kBoxTop[3] + 53, half - 28, 22, 1);
     };
@@ -1260,7 +1267,6 @@ void CardPartyActivity::drawChoice() {
   }
   // Setup's Fame entry is below the primary setup controls.
   renderer.drawText(UI_10_FONT_ID, kGutter, 594, tr(STR_CAW_FAME_OPEN), true);
-  renderer.drawText(SMALL_FONT_ID, kGutter, renderer.getScreenHeight() - 35, tr(STR_CAW_BACK_CANCEL), true);
 }
 void CardPartyActivity::drawDecks() {
   drawBase(tr(STR_CAW_DECK));

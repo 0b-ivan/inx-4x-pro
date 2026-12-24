@@ -1,31 +1,34 @@
 #include "WifiTestActivity.h"
-#include "DevMode.h"
-#include "../Shelf.h"
 
 #include <I18n.h>
 #include <Logging.h>
+
+#include "../Shelf.h"
+#include "DevMode.h"
+#include "components/GermanText.h"
 #ifndef SIMULATOR
 #include <WiFi.h>
 #include <esp_wifi.h>
 #else
-#include "platform/sim_biscuit_wifi_frames.h"
 #include <cstdio>
 #include <cstdlib>
+
+#include "platform/sim_biscuit_wifi_frames.h"
 #endif
 
 #include <algorithm>
 #include <string>
 
+#include "../util/RadioManager.h"
 #include "MappedInputManager.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
-#include "../util/RadioManager.h"
 
 #ifdef SIMULATOR
 static void wifiDeauthSimTrace(const char* state, unsigned frames, unsigned targets) {
   const char* env = std::getenv("CROSSPLAY_SIM_DEAUTH_TRACE");
   if (env && env[0] == '1' && env[1] == '\0')
-    std::fprintf(stderr,"[BISCUIT_SIM] WIFI_DEAUTH:%s:%u:%u\n",state,frames,targets);
+    std::fprintf(stderr, "[BISCUIT_SIM] WIFI_DEAUTH:%s:%u:%u\n", state, frames, targets);
 }
 #else
 // Deauth frame template (26 bytes)
@@ -80,8 +83,8 @@ void WifiTestActivity::onExit() {
 #endif
   RADIO.shutdown();
 #ifdef SIMULATOR
-  wifiDeauthSimTrace(RADIO.getState() == RadioManager::RadioState::OFF
-                        ? "radio-off" : "radio-leak", packetsSent, aps.size());
+  wifiDeauthSimTrace(RADIO.getState() == RadioManager::RadioState::OFF ? "radio-off" : "radio-leak", packetsSent,
+                     aps.size());
 #endif
   Activity::onExit();
   devmode::resume();
@@ -150,8 +153,7 @@ bool WifiTestActivity::sendDeauthFrame(const uint8_t* bssid, uint8_t channel) {
   // WIFI_IF_AP is required on ESP32-S3; STA interface returns
   // ESP_ERR_WIFI_IF when not associated with a network.
   esp_err_t err = esp_wifi_80211_tx(WIFI_IF_AP, deauthFrame, sizeof(deauthFrame), false);
-  if (err != ESP_OK)
-    err = esp_wifi_80211_tx(WIFI_IF_STA, deauthFrame, sizeof(deauthFrame), false);
+  if (err != ESP_OK) err = esp_wifi_80211_tx(WIFI_IF_STA, deauthFrame, sizeof(deauthFrame), false);
   LOG_DBG("DEAUTH", "tx ch%d err=%d sent=%u", (int)channel, (int)err, packetsSent);
   return err == ESP_OK;
 #endif
@@ -219,12 +221,21 @@ void WifiTestActivity::loop() {
     int tx_ = 0, ty_ = 0;
     if (mappedInput.wasScreenTapped(tx_, ty_)) {
       const int btn = GUI.tappedAlwaysHintButton(tx_, ty_, renderer);
-      if (btn == 1) { shelf::leave(renderer, mappedInput); return; }
+      if (btn == 1) {
+        shelf::leave(renderer, mappedInput);
+        return;
+      }
       if (btn == 2) {
-        if (!rawTxAvailable) { state = NOT_SUPPORTED; requestUpdate(); return; }
+        if (!rawTxAvailable) {
+          state = NOT_SUPPORTED;
+          requestUpdate();
+          return;
+        }
         if (!aps.empty()) {
-          targetIndex = selectorIndex; packetsSent = 0;
-          startTime = millis(); lastSendTime = 0;
+          targetIndex = selectorIndex;
+          packetsSent = 0;
+          startTime = millis();
+          lastSendTime = 0;
 #ifndef SIMULATOR
           WiFi.mode(WIFI_AP);
           WiFi.softAP("", nullptr, aps[selectorIndex].channel, 1, 1);
@@ -246,9 +257,10 @@ void WifiTestActivity::loop() {
       const int pageItems = std::max(1, contentH / rowStep);
       const int pageStart = (selectorIndex / pageItems) * pageItems;
       const int pageCount = std::min(pageItems, count - pageStart);
-      const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0,
-                                            renderer.getScreenWidth(), m.listWithSubtitleRowHeight);
+      const auto rt = mappedInput.rowTouch(touchRow, contentTop, rowStep, pageCount, 0, renderer.getScreenWidth(),
+                                           m.listWithSubtitleRowHeight);
       if (rt == MappedInputManager::RowTouch::Tap && touchRow >= 0 && touchRow < pageCount) {
+        mappedInput.tapConfirms();
         selectorIndex = pageStart + touchRow;
         requestUpdate();
       }
@@ -308,19 +320,18 @@ void WifiTestActivity::render(RenderLock&&) {
 
   GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.headerHeight}, "WiFi Deauther");
 #ifdef SIMULATOR
-  renderer.drawCenteredText(SMALL_FONT_ID, metrics.topPadding + metrics.headerHeight + 2,
-                            "OFFLINE SIMULATION - NO TX");
+  renderer.drawCenteredText(SMALL_FONT_ID, renderer.getScreenHeight() - 60, uiText("OFFLINE SIMULATION - NO TX"));
 #endif
 
   if (state == SCANNING) {
-    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, "Scanning...");
+    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, uiText("Scanning..."));
     renderer.displayBuffer();
     return;
   }
 
   if (state == NOT_SUPPORTED) {
-    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 - 15, "Raw TX not available");
-    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 + 15, "on this hardware");
+    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 - 15, uiText("Raw TX not available"));
+    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 + 15, uiText("on this hardware"));
     const auto labels = mappedInput.mapLabels("Back", "", "", "");
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
     renderer.displayBuffer();
@@ -332,18 +343,18 @@ void WifiTestActivity::render(RenderLock&&) {
     const int leftPad = metrics.contentSidePadding;
     int y = metrics.topPadding + metrics.headerHeight + 40;
 
-    renderer.drawCenteredText(UI_10_FONT_ID, y, "Target", true, EpdFontFamily::BOLD);
+    renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("Target"), true, EpdFontFamily::BOLD);
     y += 30;
     renderer.drawCenteredText(UI_10_FONT_ID, y, target.ssid.c_str());
     y += 60;
 
     std::string pktStr = std::to_string(packetsSent);
 #ifdef SIMULATOR
-    renderer.drawCenteredText(UI_10_FONT_ID, y, "Simulated Frames", true, EpdFontFamily::BOLD);
+    renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("Simulated Frames"), true, EpdFontFamily::BOLD);
 #else
     // An ESP_OK return only acknowledges the API call; the ESP-IDF driver
     // does not document support for deauthentication management frames.
-    renderer.drawCenteredText(UI_10_FONT_ID, y, "TX API accepted", true, EpdFontFamily::BOLD);
+    renderer.drawCenteredText(UI_10_FONT_ID, y, uiText("TX API accepted"), true, EpdFontFamily::BOLD);
 #endif
     y += 40;
     renderer.drawCenteredText(UI_10_FONT_ID, y, pktStr.c_str(), true, EpdFontFamily::BOLD);
@@ -353,7 +364,7 @@ void WifiTestActivity::render(RenderLock&&) {
     std::string timeStr = std::to_string(elapsed) + "s";
     renderer.drawCenteredText(UI_10_FONT_ID, y, timeStr.c_str());
 #ifndef SIMULATOR
-    renderer.drawCenteredText(SMALL_FONT_ID, y + 27, "RF delivery not verified");
+    renderer.drawCenteredText(SMALL_FONT_ID, y + 27, uiText("RF delivery not verified"));
 #endif
 
     const auto labels = mappedInput.mapLabels("Exit", "", "", "");
@@ -367,7 +378,7 @@ void WifiTestActivity::render(RenderLock&&) {
   const int contentHeight = pageHeight - contentTop - metrics.buttonHintsHeight - metrics.verticalSpacing;
 
   if (aps.empty()) {
-    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, "No entries");
+    renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2, uiText("No entries"));
   } else {
     GUI.drawList(
         renderer, Rect{0, contentTop, pageWidth, contentHeight}, static_cast<int>(aps.size()), selectorIndex,

@@ -362,6 +362,7 @@ void OpdsBookBrowserActivity::buildBrowsingScreen(UiScreen& screen) {
     rowHeight = static_cast<int16_t>(UITheme::getInstance().getMetrics().listWithSubtitleRowHeight);
     props.rowHeight = rowHeight;
   }
+  props.grouped = UITheme::getInstance().getMetrics().listSelectionStyle == 2;
   listNav.syncToProps(screen.body(), rowHeight, screen.theme().listRowGap, static_cast<int>(entries.size()), props);
   screen.list(props);
 }

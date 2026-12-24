@@ -59,23 +59,27 @@ ARABIC_INTERVALS=(
   --additional-intervals 0xFE80,0xFEFC  # Presentation Forms-B: core Arabic + Lam-Alef
 )
 
+# Oberflächenschrift: Inter. Medium statt Regular, weil 1-Bit dünne Striche
+# ausfransen lässt. Hebräisch und Arabisch kommen aus Noto Sans.
 for size in ${UI_FONT_SIZES[@]}; do
   for style in ${UI_FONT_STYLES[@]}; do
-    font_name="ubuntu_${size}_$(echo $style | tr '[:upper:]' '[:lower:]')"
-    font_path="../builtinFonts/source/Ubuntu/Ubuntu-${style}.ttf"
-    hebrew_path="../builtinFonts/source/NotoSansHebrew/NotoSansHebrew-${style}.ttf"
-    arabic_path="../builtinFonts/source/NotoSansArabic/NotoSansArabic-${style}.ttf"
-    # Ubuntu lacks the Latin Extended Additional block (U+1EA0-U+1EF9) used for
-    # Vietnamese tone marks. Append a Vietnamese-only Ubuntu cut so those glyphs
-    # are filled from it while every glyph Ubuntu already has stays unchanged
-    # (fontstack is ordered by descending priority).
-    viet_path="../builtinFonts/source/Ubuntu/Ubuntu-Vietnamese-${style}.ttf"
+    font_name="inter_${size}_$(echo $style | tr '[:upper:]' '[:lower:]')"
+    inter_style=$([ "$style" = "Regular" ] && echo Medium || echo "$style")
     output_path="../builtinFonts/${font_name}.h"
-    python fontconvert.py $font_name $size $font_path $hebrew_path $arabic_path $viet_path \
+    python fontconvert.py $font_name $size \
+      "../builtinFonts/source/Inter/Inter-${inter_style}.ttf" \
+      "../builtinFonts/source/NotoSansHebrew/NotoSansHebrew-${style}.ttf" \
+      "../builtinFonts/source/NotoSansArabic/NotoSansArabic-${style}.ttf" \
       --additional-intervals 0x05D0,0x05EA "${ARABIC_INTERVALS[@]}" > $output_path
     echo "Generated $output_path"
   done
 done
+
+# Große Überschrift im Seitenkopf.
+python fontconvert.py inter_22_bold 22 \
+  ../builtinFonts/source/Inter/Inter-Bold.ttf \
+  ../builtinFonts/source/NotoSansHebrew/NotoSansHebrew-Bold.ttf \
+  ../builtinFonts/source/NotoSansArabic/NotoSansArabic-Bold.ttf > ../builtinFonts/inter_22_bold.h
 
 python fontconvert.py notosans_8_regular 8 \
   ../builtinFonts/source/NotoSans/NotoSans-Regular.ttf \

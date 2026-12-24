@@ -995,20 +995,12 @@ void renderMenu(toybox::Screen& screen, const MenuModel& model) {
   const wavelength::Record blank;
   const wavelength::Record& rec = model.record ? *model.record : blank;
 
-  // The headline is also the hit target, so the commonest tap is on the largest
-  // thing on the screen and needs no button of its own.
-  const fui::Rect headline = fui::makeRect(toybox::kMargin, 14, inner, toybox::kDisplayCut.lineHeight);
-  // The display cut, not the huge one: WAVELENGTH is ten characters and the
-  // huge cut truncated it to WAVELE. The headline is still the loudest thing
-  // here because nothing else on the screen is near its size.
-  //
-  // And it is the GAME'S NAME whatever the session is doing. CARRY ON took the
-  // title slot the moment a round had been played, so the app you had opened
-  // stopped naming itself and the state was said twice: once where the name
-  // belongs and again in the row below.
-  caps(screen, headline, "WAVELENGTH", toybox::kBodyFont, fui::TextAlign::Left);
-  screen.frame().hit(fui::makeRect(headline.x, headline.y, headline.width, static_cast<int16_t>(headline.height + 40)),
-                     ActionStartRound);
+  // Dieselbe Kopfleiste wie in den anderen Spielen, samt „‹“. Gestartet wird
+  // über den Knopf unten.
+  fui::HeaderProps header;
+  header.title = "WAVELENGTH";
+  header.borderEdges = fui::EdgesNone;
+  toybox::headerBand(screen, header);
 
   // The session said ONCE, in the summary's own words and counted the summary's
   // own way. ROUND 7, 8 POINTS here against 8 POINTS IN 5 ROUNDS one tap away

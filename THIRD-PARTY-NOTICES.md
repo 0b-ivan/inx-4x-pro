@@ -77,6 +77,12 @@ knowingly outstanding; see the open item in
 texts ship beside the fonts at `site/assets/fonts/OFL-Jersey25.txt` and
 `site/assets/fonts/OFL-InstrumentSerif.txt`.
 
+## Schrift der Oberfläche
+
+**Inter** (The Inter Project Authors), SIL Open Font License 1.1. Der volle Text
+liegt neben den Schriftdateien unter
+`lib/EpdFont/builtinFonts/source/Inter/OFL.txt`.
+
 ## Games
 
 Jaipur, Insider, Murdle, Battleship and Connections are trademarks of their

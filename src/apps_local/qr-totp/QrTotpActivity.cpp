@@ -1,5 +1,4 @@
 #include "QrTotpActivity.h"
-#include "../Shelf.h"
 
 #include <GfxRenderer.h>
 #include <HalStorage.h>
@@ -8,7 +7,9 @@
 
 #include <cstring>
 
+#include "../Shelf.h"
 #include "MappedInputManager.h"
+#include "components/GermanText.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "util/ButtonNavigator.h"
@@ -36,7 +37,10 @@ int QrTotpActivity::base32Decode(const char* input, uint8_t* output, int outLen)
 
 uint32_t QrTotpActivity::generateTotp(const uint8_t* key, int keyLen, uint64_t counter, int digits) {
   uint8_t msg[8];
-  for (int i = 7; i >= 0; i--) { msg[i] = counter & 0xFF; counter >>= 8; }
+  for (int i = 7; i >= 0; i--) {
+    msg[i] = counter & 0xFF;
+    counter >>= 8;
+  }
   uint8_t hmac[20];
   mbedtls_md_context_t ctx;
   mbedtls_md_init(&ctx);
@@ -74,7 +78,11 @@ void QrTotpActivity::loadAccounts() {
   auto file = Storage.open(SAVE_PATH);
   if (!file) return;
   file.read(reinterpret_cast<uint8_t*>(&accountCount), sizeof(accountCount));
-  if (accountCount < 0 || accountCount > MAX_ACCOUNTS) { accountCount = 0; file.close(); return; }
+  if (accountCount < 0 || accountCount > MAX_ACCOUNTS) {
+    accountCount = 0;
+    file.close();
+    return;
+  }
   file.read(reinterpret_cast<uint8_t*>(accounts), sizeof(Account) * accountCount);
   file.close();
 }
@@ -100,7 +108,10 @@ void QrTotpActivity::onExit() { Activity::onExit(); }
 
 void QrTotpActivity::loop() {
   if (state == SELECT_ACCOUNT) {
-    if (mappedInput.wasPressed(MappedInputManager::Button::Back)) { shelf::leave(renderer, mappedInput); return; }
+    if (mappedInput.wasPressed(MappedInputManager::Button::Back)) {
+      shelf::leave(renderer, mappedInput);
+      return;
+    }
     if (mappedInput.wasPressed(MappedInputManager::Button::Up)) {
       selectedIndex = ButtonNavigator::previousIndex(selectedIndex, accountCount);
       requestUpdate();
@@ -119,7 +130,8 @@ void QrTotpActivity::loop() {
       const int pageItems = std::max(1, listH / rowStep);
       const int pageStart = (selectedIndex / pageItems) * pageItems;
       const int pageCount = std::min(pageItems, accountCount - pageStart);
-      const auto rt = mappedInput.rowTouch(touchRow, listTop, rowStep, pageCount, 0, renderer.getScreenWidth(), m.listRowHeight);
+      const auto rt =
+          mappedInput.rowTouch(touchRow, listTop, rowStep, pageCount, 0, renderer.getScreenWidth(), m.listRowHeight);
       if (rt != MappedInputManager::RowTouch::None && touchRow >= 0 && touchRow < pageCount) {
         const int actualIdx = pageStart + touchRow;
         if (actualIdx < accountCount) {
@@ -170,13 +182,13 @@ void QrTotpActivity::render(RenderLock&&) {
   if (state == SELECT_ACCOUNT) {
     if (accountCount == 0) {
       const int midY = pageHeight / 2;
-      renderer.drawCenteredText(UI_10_FONT_ID, midY - 12, "No accounts found.");
-      renderer.drawCenteredText(SMALL_FONT_ID, midY + 12, "Add accounts in Authenticator first.");
+      renderer.drawCenteredText(UI_10_FONT_ID, midY - 12, uiText("No accounts found."));
+      renderer.drawCenteredText(SMALL_FONT_ID, midY + 12, uiText("Add accounts in Authenticator first."));
     } else {
       const int listTop = metrics.topPadding + metrics.headerHeight;
       const int listH = pageHeight - listTop - metrics.buttonHintsHeight;
       GUI.drawList(renderer, Rect{0, listTop, pageWidth, listH}, accountCount, selectedIndex,
-          [this](int i) -> std::string { return accounts[i].name; });
+                   [this](int i) -> std::string { return accounts[i].name; });
     }
 
     const auto labels = mappedInput.mapLabels("Back", accountCount > 0 ? "Select" : "", "^", "v");
@@ -194,9 +206,9 @@ void QrTotpActivity::render(RenderLock&&) {
     if (!timeValid) {
       // Clock has not been synchronised — show a warning instead of a wrong code.
       const int midY = pageHeight / 2;
-      renderer.drawCenteredText(UI_12_FONT_ID, midY - 24, "Clock not set", true, EpdFontFamily::BOLD);
-      renderer.drawCenteredText(UI_10_FONT_ID, midY + 4, "Connect to WiFi to sync time.");
-      renderer.drawCenteredText(SMALL_FONT_ID, midY + 28, "TOTP codes require a valid clock.");
+      renderer.drawCenteredText(UI_12_FONT_ID, midY - 24, uiText("Clock not set"), true, EpdFontFamily::BOLD);
+      renderer.drawCenteredText(UI_10_FONT_ID, midY + 4, uiText("Connect to WiFi to sync time."));
+      renderer.drawCenteredText(SMALL_FONT_ID, midY + 28, uiText("TOTP codes require a valid clock."));
       GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
       renderer.displayBuffer();
       return;

@@ -10,33 +10,33 @@ constexpr ThemeMetrics values = {.batteryWidth = 16,
                                  .batteryHeight = 12,
                                  .topPadding = 5,
                                  .batteryBarHeight = 40,
-                                 .headerHeight = 84,
+                                 .headerHeight = 100,
                                  .verticalSpacing = 16,
                                  .previewPadding = 12,
                                  .previewHeightPercent = 30,
                                  .contentSidePadding = 20,
-                                 .listRowHeight = 40,
-                                 .listWithSubtitleRowHeight = 60,
+                                 .listRowHeight = 60,
+                                 .listWithSubtitleRowHeight = 76,
                                  .listRowGap = 0,
-                                 .listRowRadius = 6,
+                                 .listRowRadius = 14,
                                  .listInset = 20,
-                                 .listSidePadding = 8,
-                                 .listSelectionStyle = 1,  // light pill
+                                 .listSidePadding = 14,
+                                 .listSelectionStyle = 2,  // Unterstrich, kein Grauraster
                                  .listScrollWidth = 4,
                                  .listScrollSide = 0,
                                  .listTitleBold = false,
-                                 .headerSidePadding = 18,
-                                 .headerUnderlineSize = 3,
+                                 .headerSidePadding = 24,
+                                 .headerUnderlineSize = 0,
                                  .headerTitleAlign = 0,  // left
                                  .headerBatterySide = 0,
                                  .headerBatteryDetached = true,
                                  .menuRowHeight = 64,
-                                 .menuSpacing = 8,
+                                 .menuSpacing = 0,
                                  .tabSpacing = 8,
-                                 .tabBarHeight = 40,
+                                 .tabBarHeight = 52,
                                  .scrollBarWidth = 4,
                                  .scrollBarRightOffset = 5,
-                                 .homeTopPadding = 56,
+                                 .homeTopPadding = 105,
                                  .homeCoverHeight = 226,
                                  .homeCoverTileHeight = 242,
                                  .homeRecentBooksCount = 1,
@@ -88,6 +88,8 @@ constexpr ThemeMetrics values = {.batteryWidth = 16,
 class LyraTheme : public BaseTheme {
  public:
   // Component drawing methods
+  void drawHeader(const GfxRenderer& renderer, Rect rect, const char* title,
+                  const char* subtitle = nullptr) const override;
   void fillBatteryIcon(const GfxRenderer& renderer, Rect rect, uint16_t percentage) const override;
   void drawSubHeader(const GfxRenderer& renderer, Rect rect, const char* label,
                      const char* rightLabel = nullptr) const override;
@@ -105,7 +107,7 @@ class LyraTheme : public BaseTheme {
   void drawButtonHints(GfxRenderer& renderer, const char* btn1, const char* btn2, const char* btn3,
                        const char* btn4) const override;
   void drawButtonHintsAlways(GfxRenderer& renderer, const char* btn1, const char* btn2, const char* btn3,
-                              const char* btn4) const override;
+                             const char* btn4) const override;
   void drawSideButtonHints(const GfxRenderer& renderer, const char* topBtn, const char* bottomBtn) const override;
   void drawButtonMenu(GfxRenderer& renderer, Rect rect, int buttonCount, int selectedIndex,
                       const std::function<std::string(int index)>& buttonLabel,

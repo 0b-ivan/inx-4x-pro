@@ -1,11 +1,12 @@
 #include "WifiCredsActivity.h"
-#include "../Shelf.h"
 
 #include <GfxRenderer.h>
 #include <I18n.h>
 
-#include "MappedInputManager.h"
 #include "../../activities/util/KeyboardEntryActivity.h"
+#include "../Shelf.h"
+#include "MappedInputManager.h"
+#include "components/GermanText.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "util/QrUtils.h"
@@ -17,32 +18,30 @@ static constexpr int AUTH_COUNT = 3;
 
 void WifiCredsActivity::launchSsidKeyboard() {
   state = INPUT_SSID;
-  startActivityForResult(
-      makeUniqueNoThrow<KeyboardEntryActivity>(renderer, mappedInput, "WiFi SSID", "", 32),
-      [this](const ActivityResult& result) {
-        if (result.isCancelled) {
-          shelf::leave(renderer, mappedInput);
-        } else {
-          ssid = std::get<KeyboardResult>(result.data).text;
-          launchPassKeyboard();
-        }
-      });
+  startActivityForResult(makeUniqueNoThrow<KeyboardEntryActivity>(renderer, mappedInput, "WiFi SSID", "", 32),
+                         [this](const ActivityResult& result) {
+                           if (result.isCancelled) {
+                             shelf::leave(renderer, mappedInput);
+                           } else {
+                             ssid = std::get<KeyboardResult>(result.data).text;
+                             launchPassKeyboard();
+                           }
+                         });
 }
 
 void WifiCredsActivity::launchPassKeyboard() {
   state = INPUT_PASS;
-  startActivityForResult(
-      makeUniqueNoThrow<KeyboardEntryActivity>(renderer, mappedInput, "WiFi Password", "", 63),
-      [this](const ActivityResult& result) {
-        if (result.isCancelled) {
-          shelf::leave(renderer, mappedInput);
-        } else {
-          password = std::get<KeyboardResult>(result.data).text;
-          authType = 0;
-          state = SELECT_AUTH;
-          requestUpdate();
-        }
-      });
+  startActivityForResult(makeUniqueNoThrow<KeyboardEntryActivity>(renderer, mappedInput, "WiFi Password", "", 63),
+                         [this](const ActivityResult& result) {
+                           if (result.isCancelled) {
+                             shelf::leave(renderer, mappedInput);
+                           } else {
+                             password = std::get<KeyboardResult>(result.data).text;
+                             authType = 0;
+                             state = SELECT_AUTH;
+                             requestUpdate();
+                           }
+                         });
 }
 
 // ---- Activity lifecycle ----
@@ -69,7 +68,10 @@ void WifiCredsActivity::loop() {
       authType = (authType + 1) % AUTH_COUNT;
       requestUpdate();
     }
-    if (mappedInput.wasPressed(MappedInputManager::Button::Confirm)) {
+    int row = 0;
+    const bool tapped = mappedInput.tappedListRow(row);
+    if (tapped) authType = row;
+    if (tapped || mappedInput.wasPressed(MappedInputManager::Button::Confirm)) {
       state = DISPLAY_QR;
       requestUpdate();
     }
@@ -115,26 +117,15 @@ void WifiCredsActivity::render(RenderLock&&) {
     renderer.drawCenteredText(UI_10_FONT_ID, y, ssidBuf);
     y += 30;
 
-    renderer.drawCenteredText(SMALL_FONT_ID, y, "Select auth type:");
+    renderer.drawCenteredText(SMALL_FONT_ID, y, uiText("Select auth type:"));
     y += metrics.verticalSpacing * 2;
 
-    // Auth type list — draw each option, highlight the selected one
-    for (int i = 0; i < AUTH_COUNT; i++) {
-      if (i == authType) {
-        // Highlight row
-        const int rowH = metrics.headerHeight;
-        const int rowY = y - 4;
-        renderer.fillRect(20, rowY, pageWidth - 40, rowH, true);
-        renderer.drawCenteredText(UI_10_FONT_ID, y, AUTH_LABELS[i], false);
-      } else {
-        renderer.drawCenteredText(UI_10_FONT_ID, y, AUTH_LABELS[i]);
-      }
-      y += metrics.headerHeight + 4;
-    }
-
-    renderer.drawCenteredText(SMALL_FONT_ID, y + 8, "Up/Down: change  Confirm: generate QR");
+    GUI.drawList(renderer, Rect{0, y, pageWidth, AUTH_COUNT * metrics.listRowHeight}, AUTH_COUNT, authType,
+                 [](int i) -> std::string { return AUTH_LABELS[i]; });
 
     const auto labels = mappedInput.mapLabels("« Back", "Select", "^", "v");
+    mappedInput.capsulesActAs(MappedInputManager::Button::Back, MappedInputManager::Button::Confirm,
+                              MappedInputManager::Button::Up, MappedInputManager::Button::Down);
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
 
   } else if (state == DISPLAY_QR) {
@@ -142,8 +133,7 @@ void WifiCredsActivity::render(RenderLock&&) {
     const int hintH = metrics.buttonHintsHeight;
     const int ssidLabelH = 28;
     const int startY = headerBottom + metrics.verticalSpacing;
-    const int availableHeight =
-        pageHeight - startY - hintH - metrics.verticalSpacing - ssidLabelH;
+    const int availableHeight = pageHeight - startY - hintH - metrics.verticalSpacing - ssidLabelH;
     const int availableWidth = pageWidth - 40;
 
     const Rect qrBounds(20, startY, availableWidth, availableHeight);
@@ -161,6 +151,8 @@ void WifiCredsActivity::render(RenderLock&&) {
     renderer.drawCenteredText(UI_10_FONT_ID, labelY, ssidBuf, true, EpdFontFamily::BOLD);
 
     const auto labels = mappedInput.mapLabels("« Back", "New", "", "");
+    mappedInput.capsulesActAs(MappedInputManager::Button::Back, MappedInputManager::Button::Confirm,
+                              MappedInputManager::Button::Up, MappedInputManager::Button::Down);
     GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
   }
 
@@ -172,9 +164,15 @@ void WifiCredsActivity::render(RenderLock&&) {
 std::string WifiCredsActivity::buildWifiUri() const {
   std::string uri = "WIFI:T:";
   switch (authType) {
-    case 0: uri += "WPA";    break;
-    case 1: uri += "WEP";    break;
-    case 2: uri += "nopass"; break;
+    case 0:
+      uri += "WPA";
+      break;
+    case 1:
+      uri += "WEP";
+      break;
+    case 2:
+      uri += "nopass";
+      break;
   }
   uri += ";S:";
   for (char c : ssid) {

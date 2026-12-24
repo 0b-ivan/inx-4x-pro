@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdio>
 
+#include "../ui/LocalI18n.h"
 #include "PlayerAvatar.h"
 
 namespace playerprofileui {
@@ -11,17 +12,17 @@ namespace {
 const char* className(const player::PlayerClass value) {
   switch (value) {
     case player::PlayerClass::Commander:
-      return "COMMANDER";
+      return toybox::localize("COMMANDER");
     case player::PlayerClass::Strategist:
-      return "STRATEGIST";
+      return toybox::localize("STRATEGIST");
     case player::PlayerClass::Tactician:
-      return "TACTICIAN";
+      return toybox::localize("TACTICIAN");
     case player::PlayerClass::FortuneSeeker:
-      return "FORTUNE SEEKER";
+      return toybox::localize("FORTUNE SEEKER");
     case player::PlayerClass::AllRounder:
-      return "ALL-ROUNDER";
+      return toybox::localize("ALL-ROUNDER");
   }
-  return "ALL-ROUNDER";
+  return toybox::localize("ALL-ROUNDER");
 }
 
 int iabs(const int value) { return value < 0 ? -value : value; }
@@ -92,8 +93,8 @@ void drawRadar(const GfxRenderer& renderer, toybox::Screen& screen, const fui::R
     drawLine(renderer, cx, cy, x, y);
   }
 
-  const uint8_t values[6] = {style.strategy, style.tactics, style.precision,
-                             style.risk, style.endurance, style.versatility};
+  const uint8_t values[6] = {style.strategy, style.tactics,   style.precision,
+                             style.risk,     style.endurance, style.versatility};
   int pointsX[6]{};
   int pointsY[6]{};
   for (int axis = 0; axis < 6; ++axis) {
@@ -112,31 +113,30 @@ void drawRadar(const GfxRenderer& renderer, toybox::Screen& screen, const fui::R
 
   constexpr int16_t kLabelH = 18;
   constexpr int16_t kSideW = 92;
-  screen.target().text(fui::makeRect(static_cast<int16_t>(cx - 55), static_cast<int16_t>(cy - radius - 24), 110,
-                                     kLabelH),
-                       "STRATEGY", label);
-  screen.target().text(fui::makeRect(static_cast<int16_t>(cx + radius + 8), static_cast<int16_t>(cy - 48), kSideW,
-                                     kLabelH),
-                       "TACTICS", label);
-  screen.target().text(fui::makeRect(static_cast<int16_t>(cx + radius + 8), static_cast<int16_t>(cy + 30), kSideW,
-                                     kLabelH),
-                       "PRECISION", label);
-  screen.target().text(fui::makeRect(static_cast<int16_t>(cx - 45), static_cast<int16_t>(cy + radius + 5), 90,
-                                     kLabelH),
-                       "RISK", label);
-  screen.target().text(fui::makeRect(static_cast<int16_t>(cx - radius - kSideW - 8), static_cast<int16_t>(cy + 30),
-                                     kSideW, kLabelH),
-                       "ENDURANCE", label);
-  screen.target().text(fui::makeRect(static_cast<int16_t>(cx - radius - kSideW - 8), static_cast<int16_t>(cy - 48),
-                                     kSideW, kLabelH),
-                       "VERSATILITY", label);
+  screen.target().text(
+      fui::makeRect(static_cast<int16_t>(cx - 55), static_cast<int16_t>(cy - radius - 24), 110, kLabelH),
+      toybox::localize("STRATEGY"), label);
+  screen.target().text(
+      fui::makeRect(static_cast<int16_t>(cx + radius + 8), static_cast<int16_t>(cy - 48), kSideW, kLabelH),
+      toybox::localize("TACTICS"), label);
+  screen.target().text(
+      fui::makeRect(static_cast<int16_t>(cx + radius + 8), static_cast<int16_t>(cy + 30), kSideW, kLabelH),
+      toybox::localize("PRECISION"), label);
+  screen.target().text(fui::makeRect(static_cast<int16_t>(cx - 45), static_cast<int16_t>(cy + radius + 5), 90, kLabelH),
+                       toybox::localize("RISK"), label);
+  screen.target().text(
+      fui::makeRect(static_cast<int16_t>(cx - radius - kSideW - 8), static_cast<int16_t>(cy + 30), kSideW, kLabelH),
+      toybox::localize("ENDURANCE"), label);
+  screen.target().text(
+      fui::makeRect(static_cast<int16_t>(cx - radius - kSideW - 8), static_cast<int16_t>(cy - 48), kSideW, kLabelH),
+      toybox::localize("VERSATILITY"), label);
 }
 
 }  // namespace
 
 void buildPlayerProfile(toybox::Screen& screen, const Model& model, const GfxRenderer& renderer) {
   fui::HeaderProps header;
-  header.title = "PLAYER PROFILE";
+  header.title = toybox::localize("PLAYER PROFILE");
   header.borderEdges = fui::EdgesNone;
   toybox::absoluteChrome(screen);
   toybox::headerBand(screen, header);
@@ -168,7 +168,7 @@ void buildPlayerProfile(toybox::Screen& screen, const Model& model, const GfxRen
   screen.target().text(fui::makeRect(textX, static_cast<int16_t>(identity.y + 5), textW, 30), model.name, title);
   screen.target().text(fui::makeRect(textX, static_cast<int16_t>(identity.y + 38), textW, 20), model.callsign, small);
   screen.target().text(fui::makeRect(textX, static_cast<int16_t>(identity.y + 64), textW, 18),
-                       model.guest ? "GUEST PROFILE" : "SAVED PROFILE", small);
+                       model.guest ? toybox::localize("GUEST PROFILE") : toybox::localize("SAVED PROFILE"), small);
 
   // Progression uses three separate bands. Previously LEVEL/XP and class text
   // shared font bounds and visibly collided on real hardware.
@@ -176,16 +176,17 @@ void buildPlayerProfile(toybox::Screen& screen, const Model& model, const GfxRen
   screen.target().stroke(progression, fui::Paint::solid(fui::Color::Black), toybox::kHairline, 8);
 
   char levelLine[64]{};
-  std::snprintf(levelLine, sizeof(levelLine), "LEVEL %u", static_cast<unsigned>(model.progression.level));
+  std::snprintf(levelLine, sizeof(levelLine), toybox::localize("LEVEL %u"),
+                static_cast<unsigned>(model.progression.level));
   screen.target().text(fui::makeRect(progression.x + 10, progression.y + 7, 150, 28), levelLine, title);
 
   char xpLine[48]{};
   std::snprintf(xpLine, sizeof(xpLine), "%lu XP", static_cast<unsigned long>(model.progression.xp));
   fui::TextStyle rightSmall = small;
   rightSmall.align = fui::TextAlign::Right;
-  screen.target().text(fui::makeRect(static_cast<int16_t>(progression.x + progression.width - 150), progression.y + 10,
-                                     140, 22),
-                       xpLine, rightSmall);
+  screen.target().text(
+      fui::makeRect(static_cast<int16_t>(progression.x + progression.width - 150), progression.y + 10, 140, 22), xpLine,
+      rightSmall);
   screen.target().text(fui::makeRect(progression.x + 10, progression.y + 42, progression.width - 20, 20),
                        className(model.progression.playerClass), small);
 
@@ -208,14 +209,15 @@ void buildPlayerProfile(toybox::Screen& screen, const Model& model, const GfxRen
 
   const fui::Rect battleship = screen.takeTop(124, toybox::kGutter);
   screen.target().stroke(battleship, fui::Paint::solid(fui::Color::Black), toybox::kHairline, 8);
-  screen.target().text(fui::makeRect(battleship.x + 10, battleship.y + 6, battleship.width - 20, 28), "BATTLESHIP", title);
+  screen.target().text(fui::makeRect(battleship.x + 10, battleship.y + 6, battleship.width - 20, 28), "BATTLESHIP",
+                       title);
 
   const char* rank = model.battleshipRank;
-  if (rank == nullptr || rank[0] == '\0') rank = "NO RANK YET";
+  if (rank == nullptr || rank[0] == '\0') rank = toybox::localize("NO RANK YET");
   screen.target().text(fui::makeRect(battleship.x + 10, battleship.y + 38, battleship.width - 20, 20), rank, small);
 
   char record[96]{};
-  std::snprintf(record, sizeof(record), "%lu W   %lu L   %lu D   BEST %lu",
+  std::snprintf(record, sizeof(record), toybox::localize("%lu W   %lu L   %lu D   BEST %lu"),
                 static_cast<unsigned long>(model.battleship.wins), static_cast<unsigned long>(model.battleship.losses),
                 static_cast<unsigned long>(model.battleship.draws),
                 static_cast<unsigned long>(model.battleship.bestStreak));
@@ -223,10 +225,10 @@ void buildPlayerProfile(toybox::Screen& screen, const Model& model, const GfxRen
 
   char nextRank[64]{};
   if (model.nextBattleshipRankWins > 0) {
-    std::snprintf(nextRank, sizeof(nextRank), "NEXT RANK AT %lu WINS",
+    std::snprintf(nextRank, sizeof(nextRank), toybox::localize("NEXT RANK AT %lu WINS"),
                   static_cast<unsigned long>(model.nextBattleshipRankWins));
   } else {
-    std::snprintf(nextRank, sizeof(nextRank), "MAX BATTLESHIP RANK");
+    std::snprintf(nextRank, sizeof(nextRank), "%s", toybox::localize("MAX BATTLESHIP RANK"));
   }
   screen.target().text(fui::makeRect(battleship.x + 10, battleship.y + 96, battleship.width - 20, 18), nextRank, small);
 
@@ -234,9 +236,9 @@ void buildPlayerProfile(toybox::Screen& screen, const Model& model, const GfxRen
   if (radar.height < 190) return;
   fui::TextStyle radarTitle = title;
   radarTitle.align = fui::TextAlign::Center;
-  screen.target().text(fui::makeRect(radar.x, radar.y, radar.width, 26), "PLAY STYLE", radarTitle);
-  const fui::Rect radarPlot = fui::makeRect(radar.x, static_cast<int16_t>(radar.y + 30), radar.width,
-                                            static_cast<int16_t>(radar.height - 30));
+  screen.target().text(fui::makeRect(radar.x, radar.y, radar.width, 26), toybox::localize("PLAY STYLE"), radarTitle);
+  const fui::Rect radarPlot =
+      fui::makeRect(radar.x, static_cast<int16_t>(radar.y + 30), radar.width, static_cast<int16_t>(radar.height - 30));
   drawRadar(renderer, screen, radarPlot, model.progression.style);
 }
 

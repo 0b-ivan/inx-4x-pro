@@ -1,16 +1,14 @@
 #include "OtpGeneratorActivity.h"
-#include "../Shelf.h"
 
 #include <GfxRenderer.h>
 #include <esp_random.h>
 
-#include "MappedInputManager.h"
 #include "../../components/UITheme.h"
+#include "../Shelf.h"
+#include "MappedInputManager.h"
 #include "fontIds.h"
 
-void OtpGeneratorActivity::generatePage() {
-  esp_fill_random(pageData, sizeof(pageData));
-}
+void OtpGeneratorActivity::generatePage() { esp_fill_random(pageData, sizeof(pageData)); }
 
 void OtpGeneratorActivity::onEnter() {
   Activity::onEnter();
@@ -29,7 +27,11 @@ void OtpGeneratorActivity::loop() {
 
   if (mappedInput.wasPressed(MappedInputManager::Button::Left) ||
       mappedInput.wasPressed(MappedInputManager::Button::Up)) {
-    if (pageNumber > 0) { pageNumber--; generatePage(); requestUpdate(); }
+    if (pageNumber > 0) {
+      pageNumber--;
+      generatePage();
+      requestUpdate();
+    }
     return;
   }
 
@@ -81,6 +83,8 @@ void OtpGeneratorActivity::render(RenderLock&&) {
   }
 
   const auto labels = mappedInput.mapLabels("Back", "New", "Prev", "Next");
+  mappedInput.capsulesActAs(MappedInputManager::Button::Back, MappedInputManager::Button::Confirm,
+                            MappedInputManager::Button::Left, MappedInputManager::Button::Right);
   GUI.drawButtonHintsAlways(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
 
   renderer.displayBuffer();

@@ -4,6 +4,7 @@
 #include <cstring>
 
 #include "../link/LinkScreens.h"
+#include "../ui/LocalI18n.h"
 
 namespace bshipui {
 
@@ -59,8 +60,10 @@ fui::Rect buildStartMenu(toybox::Screen& screen, const StartModel& model) {
   // progression correctly but still showed the old Battleship-local counters,
   // which made the player system effectively invisible.
   char identity[96]{};
-  const char* rank = model.playerRank != nullptr && model.playerRank[0] != '\0' ? model.playerRank : "NO RANK";
-  std::snprintf(identity, sizeof(identity), "%s   LV %u   %s", model.playerName == nullptr ? "GUEST" : model.playerName,
+  const char* rank =
+      model.playerRank != nullptr && model.playerRank[0] != '\0' ? model.playerRank : toybox::localize("NO RANK");
+  std::snprintf(identity, sizeof(identity), toybox::localize("%s   LV %u   %s"),
+                model.playerName == nullptr ? toybox::localize("GUEST") : model.playerName,
                 static_cast<unsigned>(model.playerLevel), rank);
 
   fui::TextStyle recordStyle;
@@ -70,8 +73,8 @@ fui::Rect buildStartMenu(toybox::Screen& screen, const StartModel& model) {
   screen.target().text(identityLine, identity, recordStyle);
 
   char record[80]{};
-  std::snprintf(record, sizeof(record), "%d W   %d L   %d D   STREAK %d", model.won, model.losses, model.draws,
-                model.streak);
+  std::snprintf(record, sizeof(record), toybox::localize("%d W   %d L   %d D   STREAK %d"), model.won, model.losses,
+                model.draws, model.streak);
   const fui::Rect recordLine = screen.takeTop(26);
   screen.target().text(recordLine, record, recordStyle);
   screen.target().fill(
@@ -147,9 +150,9 @@ fui::Rect buildLocalPlayMenu(toybox::Screen& screen, const LocalPlayModel& model
   list.selectedIndex = static_cast<int16_t>(model.selected);
   list.action = ActionLocalPlayRow;
 
-  const int16_t listHeight = static_cast<int16_t>(static_cast<int>(LocalPlayRow::Count) * toybox::kRowHeight +
-                                                  (static_cast<int>(LocalPlayRow::Count) - 1) * toybox::kGutter / 2 +
-                                                  toybox::kGutter);
+  const int16_t listHeight =
+      static_cast<int16_t>(static_cast<int>(LocalPlayRow::Count) * toybox::kRowHeight +
+                           (static_cast<int>(LocalPlayRow::Count) - 1) * toybox::kGutter / 2 + toybox::kGutter);
   const fui::Rect content = screen.contentRect();
   const fui::Rect listBand =
       fui::makeRect(content.x, static_cast<int16_t>(content.bottom() - listHeight), content.width, listHeight);
