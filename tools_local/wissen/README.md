@@ -36,4 +36,15 @@ open register.html
 Eine Seite mit Suche über alle Bücher und den Stellen zu jedem Begriff. Braucht
 keine Installation. Sie enthält den Buchtext, also nicht weitergeben.
 
+## Bedeutungssuche
+
+```sh
+./start.sh suche ~/Documents/wissen-test
+open http://127.0.0.1:8765/
+```
+
+Findet Stellen nach Bedeutung, auch zu ganzen Fragen. Sie zeigt Buchstellen,
+keine formulierten Antworten. Beim ersten Start rechnet sie alle Passagen
+einmal und merkt sich das Ergebnis in `.vektoren/`.
+
 Test: `python3 test_verweise.py`

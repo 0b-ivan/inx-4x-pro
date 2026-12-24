@@ -9,6 +9,7 @@ import zipfile
 from pathlib import Path
 
 import register
+import suche
 import verweise
 
 CONTAINER = (
@@ -90,6 +91,11 @@ class Test(unittest.TestCase):
         passagen += [{"buch": 0, "text": "nichts"} for _ in range(40)]
         begriffe = [b for b, _ in register.register(passagen, ["A", "B"], 20)]
         self.assertEqual(begriffe, ["Cluster"])
+
+    def test_erklaerung_steht_vor_erwaehnung(self):
+        passagen = [{"text": "Wir nutzen GitOps jeden Tag."}, {"text": "GitOps ist eine Arbeitsweise."}]
+        self.assertEqual(suche.rangfolge("was ist gitops?", passagen, [0.85, 0.85]), [1, 0])
+        self.assertEqual(suche.zuschlag("was ist ci?", "Alles sehr speziell."), 0.0)
 
     def test_seite(self):
         ziel = self.ordner / "aus.html"
