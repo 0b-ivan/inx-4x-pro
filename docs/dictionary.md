@@ -56,7 +56,7 @@ Bekannte IT-Begriffe sind im Text gepunktet unterstrichen. **Ein Tipp** darauf �
 
 - Die Liste steckt in der Firmware (`src/util/TermList.h`), dazu die Kurznamen aus dem AWS-Glossar. Bei AWS-Begriffen steht dessen Erklärung als erster Reiter vorn.
 - Eigene Begriffe: `/dictionaries/begriffe.txt`, einer pro Zeile. Kürzel aus Großbuchstaben zählen nur in Großschreibung.
-- Bindestrich-Zusammensetzungen („DNS-Server“) und Begriffe aus mehreren Wörtern werden nicht angestrichen.
+- Bei Bindestrich-Wörtern („DNS-Server“) ist nur das bekannte Glied angestrichen und wird nachgeschlagen. Begriffe aus mehreren Wörtern und Zusammenschreibungen („Containerplattform“) werden nicht erkannt.
 - Was das Fenster erklärt, hängt vom Wörterbuch-Paket ab. Nicht jeder Begriff hat überall einen passenden Eintrag.
 
 ### Wie gesucht wird

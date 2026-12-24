@@ -141,6 +141,7 @@ void DictionaryWordSelectActivity::linkSplitWords() {
 bool DictionaryWordSelectActivity::lookUpSelected(std::string& definition, std::string& headword,
                                                   Dictionary::LookupResult& result) {
   const WordBox& word = words[selected];
+  if (!pressedTerm.empty()) return dict.lookup(pressedTerm.c_str(), definition, headword, &result);
   if (word.partner >= 0) {
     const bool isFirst = word.partner > selected;
     const WordBox& head = isFirst ? word : words[word.partner];
@@ -262,7 +263,7 @@ bool DictionaryWordSelectActivity::openDictionary(const std::string& name, Dicti
 }
 
 const trivia::GlossaryEntry* DictionaryWordSelectActivity::glossaryForSelected() const {
-  const std::string text = words[selected].text;
+  const std::string text = pressedTerm.empty() ? std::string(words[selected].text) : pressedTerm;
   const auto core = TermMarks::core(text.c_str());
   const std::string token = text.substr(core.start, core.length);
   for (const auto& entry : trivia::kAwsGlossary) {
@@ -282,7 +283,9 @@ void DictionaryWordSelectActivity::fillGlossary(const trivia::GlossaryEntry& ent
 bool DictionaryWordSelectActivity::loadTab(void* self, const int index, DictionaryDefinitionActivity::Content& out) {
   auto* activity = static_cast<DictionaryWordSelectActivity*>(self);
   // Ohne Treffer steht das angetippte Wort als Überschrift da.
-  const std::string tapped = Dictionary::cleanWord(activity->words[activity->selected].text);
+  const std::string tapped = activity->pressedTerm.empty()
+                                 ? Dictionary::cleanWord(activity->words[activity->selected].text)
+                                 : activity->pressedTerm;
   int dictionary = index;
   if (const auto* entry = activity->glossaryForSelected()) {
     if (index == 0) {

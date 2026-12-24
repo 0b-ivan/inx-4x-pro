@@ -58,10 +58,27 @@ class TermMarks {
 
   bool empty() const { return hashes.empty(); }
 
-  bool matches(const char* token) const {
-    const Core part = core(token);
-    if (part.length < 2 || hashes.empty()) return false;
-    const std::string word(token + part.start, part.length);
+  // Der bekannte Teil eines Tokens, Länge 0 ohne Treffer. Bei „DNS-Server“ ist
+  // das „DNS“: erst zählt das ganze Wort, dann jedes Glied für sich.
+  Core find(const char* token) const {
+    const Core whole = core(token);
+    if (hashes.empty() || known(token + whole.start, whole.length)) return hashes.empty() ? Core{0, 0} : whole;
+    const size_t end = whole.start + whole.length;
+    for (size_t start = whole.start; start < end;) {
+      size_t stop = start;
+      while (stop < end && token[stop] != '-') stop++;
+      if (known(token + start, stop - start)) return {start, stop - start};
+      start = stop + 1;
+    }
+    return {0, 0};
+  }
+
+  bool matches(const char* token) const { return find(token).length > 0; }
+
+ private:
+  bool known(const char* start, const size_t length) const {
+    if (length < 2) return false;
+    const std::string word(start, length);
     if (has(word) || has(lower(word))) return true;
     // Mehrzahl und Genitiv: „APIs“, „Containers“, „Firewalls“, „Prozessoren“.
     for (const char* suffix : {"s", "es", "n", "en"}) {
@@ -73,7 +90,6 @@ class TermMarks {
     return false;
   }
 
- private:
   static bool isAsciiPunctuation(const char c) { return c != '\0' && strchr(".,;:!?\"'()[]{}<>-/", c) != nullptr; }
 
   // Länge des Satzzeichens am Anfang von p, sonst 0.

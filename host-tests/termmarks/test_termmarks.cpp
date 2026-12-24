@@ -26,6 +26,14 @@ int main() {
   const TermMarks::Core core = TermMarks::core("(Docker),");
   assert(core.start == 1 && core.length == 6);
 
+  // Bindestrich-Wörter: nur das bekannte Glied.
+  const TermMarks::Core dns = marks.find("DNS-Server,");
+  assert(dns.start == 0 && dns.length == 3);
+  const TermMarks::Core wall = marks.find("Netz-Firewall");
+  assert(wall.start == 5 && wall.length == 8);
+  assert(marks.find("Hyper-V").length == 7);
+  assert(!marks.matches("Ost-West"));
+
   puts("termmarks: ok");
   return 0;
 }

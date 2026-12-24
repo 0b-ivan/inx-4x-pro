@@ -28,8 +28,10 @@ class DictionaryWordSelectActivity final : public Activity {
         marginTop(marginTop),
         german(german) {}
 
-  // Screen point of the long press that opened this activity.
-  void lookUpAt(int x, int y) {
+  // Screen point of the long press that opened this activity. `term` replaces the
+  // word under it, e.g. „DNS“ for a tap on „DNS-Server“.
+  void lookUpAt(int x, int y, std::string term = {}) {
+    pressedTerm = std::move(term);
     direct = true;
     pressX = x;
     pressY = y;
@@ -86,6 +88,7 @@ class DictionaryWordSelectActivity final : public Activity {
   bool directPending = false;
   int pressX = 0;
   int pressY = 0;
+  std::string pressedTerm;
   int fontId = 0;
   int lineHeight = 0;
 

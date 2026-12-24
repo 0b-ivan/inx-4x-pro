@@ -268,7 +268,7 @@ void EpubReaderActivity::showBuildPopup(GfxRenderer& renderer, int& pagesUntilFu
   buildPopupPending = false;
 }
 
-void EpubReaderActivity::openDictionaryWordSelect(const int* pressX, const int* pressY) {
+void EpubReaderActivity::openDictionaryWordSelect(const int* pressX, const int* pressY, std::string term) {
   if (SETTINGS.dictionaryName[0] == '\0') {
     showDictionaryMessage = true;
     dictionaryMessageTime = millis();
@@ -288,7 +288,7 @@ void EpubReaderActivity::openDictionaryWordSelect(const int* pressX, const int* 
   const bool german = epub && epub->getLanguage().compare(0, 2, "de") == 0;
   auto select = std::make_unique<DictionaryWordSelectActivity>(renderer, mappedInput, std::move(page),
                                                                orientedMarginLeft, orientedMarginTop, german);
-  if (pressX && pressY) select->lookUpAt(*pressX, *pressY);
+  if (pressX && pressY) select->lookUpAt(*pressX, *pressY, std::move(term));
   startActivityForResult(std::move(select), [this](const ActivityResult&) { requestUpdate(); });
 }
 
@@ -385,9 +385,12 @@ void EpubReaderActivity::loop() {
   // A tap on an underlined term looks it up instead of turning the page.
   int tapX = 0;
   int tapY = 0;
-  if (!automaticPageTurnActive && !atEndOfBook && mappedInput.wasScreenTapped(tapX, tapY) && tappedTerm(tapX, tapY)) {
-    openDictionaryWordSelect(&tapX, &tapY);
-    return;
+  if (!automaticPageTurnActive && !atEndOfBook && mappedInput.wasScreenTapped(tapX, tapY)) {
+    std::string term = tappedTerm(tapX, tapY);
+    if (!term.empty()) {
+      openDictionaryWordSelect(&tapX, &tapY, std::move(term));
+      return;
+    }
   }
 
   const auto touch = ReaderUtils::detectTouchPageTurn(renderer, mappedInput);
@@ -1433,27 +1436,28 @@ void EpubReaderActivity::markPageTerms(const Page& page, const int fontId, const
     const int top = line->yPos + marginTop + block->getRubyShift(ascender);
     for (uint16_t i = 0; i < block->wordCount(); i++) {
       const char* text = block->wordText(i);
-      if (!terms.matches(text)) continue;
+      const TermMarks::Core part = terms.find(text);
+      if (part.length == 0) continue;
       const auto style = block->wordStyle(i);
-      const TermMarks::Core core = TermMarks::core(text);
-      const std::string lead(text, core.start);
-      const std::string word(text + core.start, core.length);
+      const std::string lead(text, part.start);
+      const std::string word(text + part.start, part.length);
       const int x = line->xPos + block->wordXpos(i) + marginLeft +
                     (lead.empty() ? 0 : renderer.getTextAdvanceX(fontId, lead.c_str(), style));
       const int width = renderer.getTextAdvanceX(fontId, word.c_str(), style);
       for (int dot = x; dot + 2 <= x + width; dot += 5) renderer.fillRect(dot, top + ascender + 4, 2, 2, true);
-      termBoxes.push_back({static_cast<int16_t>(x), static_cast<int16_t>(top), static_cast<int16_t>(width)});
+      termBoxes.push_back({static_cast<int16_t>(x), static_cast<int16_t>(top), static_cast<int16_t>(width), word});
     }
   }
 }
 
-bool EpubReaderActivity::tappedTerm(const int x, const int y) const {
+std::string EpubReaderActivity::tappedTerm(const int x, const int y) const {
   constexpr int SLACK = 4;
   RenderLock lock;
   const int lineHeight = renderer.getLineHeight(SETTINGS.getReaderFontId());
-  return std::any_of(termBoxes.begin(), termBoxes.end(), [x, y, lineHeight](const TermBox& box) {
+  const auto hit = std::find_if(termBoxes.begin(), termBoxes.end(), [x, y, lineHeight](const TermBox& box) {
     return x >= box.x - SLACK && x < box.x + box.width + SLACK && y >= box.y && y < box.y + lineHeight;
   });
+  return hit == termBoxes.end() ? std::string() : hit->term;
 }
 
 void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int orientedMarginTop,
