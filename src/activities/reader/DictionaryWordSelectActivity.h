@@ -9,6 +9,7 @@
 
 #include "DictionaryDefinitionActivity.h"
 #include "activities/Activity.h"
+#include "apps_local/trivia/AwsGlossary.h"
 #include "util/Dictionary.h"
 
 // Word selection over the current reader page: Left/Right step through words
@@ -63,6 +64,9 @@ class DictionaryWordSelectActivity final : public Activity {
   int wordAt(int x, int y) const;
   void moveVertical(int direction);
   void linkSplitWords();
+  // AWS-Glossar: Eintrag zum gewählten Wort, sonst nullptr. Ist einer da, steht er als erster Reiter vorn.
+  const trivia::GlossaryEntry* glossaryForSelected() const;
+  static void fillGlossary(const trivia::GlossaryEntry& entry, DictionaryDefinitionActivity::Content& out);
   void performLookup();
   bool openDictionary(const std::string& name, Dictionary::IndexResult& indexResult, bool showProgress);
   static bool loadTab(void* self, int index, DictionaryDefinitionActivity::Content& out);

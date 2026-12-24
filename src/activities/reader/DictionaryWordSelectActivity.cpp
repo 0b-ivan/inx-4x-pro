@@ -17,6 +17,7 @@
 #include "util/DictForms.h"
 #include "util/DictTabs.h"
 #include "util/DictionaryRegistry.h"
+#include "util/TermMarks.h"
 
 namespace {
 
@@ -260,13 +261,38 @@ bool DictionaryWordSelectActivity::openDictionary(const std::string& name, Dicti
   return dict.buildIndex(&indexBuildYield, nullptr, &indexResult);
 }
 
+const trivia::GlossaryEntry* DictionaryWordSelectActivity::glossaryForSelected() const {
+  const std::string text = words[selected].text;
+  const auto core = TermMarks::core(text.c_str());
+  const std::string token = text.substr(core.start, core.length);
+  for (const auto& entry : trivia::kAwsGlossary) {
+    if (token == entry.match) return &entry;
+  }
+  return nullptr;
+}
+
+void DictionaryWordSelectActivity::fillGlossary(const trivia::GlossaryEntry& entry,
+                                                DictionaryDefinitionActivity::Content& out) {
+  out.headword = entry.term;
+  out.definition = I18N.getLanguage() == Language::DE ? entry.de : entry.en;
+  out.html = false;
+}
+
 // Called by the sheet when another tab is tapped.
 bool DictionaryWordSelectActivity::loadTab(void* self, const int index, DictionaryDefinitionActivity::Content& out) {
   auto* activity = static_cast<DictionaryWordSelectActivity*>(self);
   // Ohne Treffer steht das angetippte Wort als Überschrift da.
   const std::string tapped = Dictionary::cleanWord(activity->words[activity->selected].text);
+  int dictionary = index;
+  if (const auto* entry = activity->glossaryForSelected()) {
+    if (index == 0) {
+      fillGlossary(*entry, out);
+      return true;
+    }
+    dictionary--;
+  }
   Dictionary::IndexResult indexResult = Dictionary::IndexResult::Ok;
-  if (!activity->openDictionary(activity->dictionaries[index], indexResult, false)) {
+  if (!activity->openDictionary(activity->dictionaries[dictionary], indexResult, false)) {
     out.headword = tapped;
     out.definition = tr(STR_DICT_ERROR);
     return false;
@@ -306,7 +332,8 @@ void DictionaryWordSelectActivity::performLookup() {
   Dictionary::LookupResult result = Dictionary::LookupResult::NotFound;
   std::string definition;
   std::string headword;
-  for (size_t i = 0; i < dictionaries.size() && !found; i++) {
+  const auto* glossary = glossaryForSelected();
+  for (size_t i = 0; i < dictionaries.size() && !found && !glossary; i++) {
     Dictionary::IndexResult tabIndex = Dictionary::IndexResult::Ok;
     Dictionary::LookupResult tabResult = Dictionary::LookupResult::NotFound;
     const bool opened = openDictionary(dictionaries[i], tabIndex, true);
@@ -320,27 +347,33 @@ void DictionaryWordSelectActivity::performLookup() {
     if (found) active = static_cast<int>(i);
   }
 
-  if (found) {
+  if (found || glossary) {
     popup = Popup::None;
     DictionaryDefinitionActivity::Tabs tabs;
-    tabs.labels.reserve(dictionaries.size());
-    for (const auto& name : dictionaries) tabs.labels.push_back(DictTabs::label(name));
+    tabs.labels.reserve(DictTabs::MAX_TABS);
+    DictionaryDefinitionActivity::Content content;
+    if (glossary) {
+      tabs.labels.push_back("AWS");
+      fillGlossary(*glossary, content);
+    } else {
+      content = {std::move(headword), std::move(definition), dict.definitionsAreHtml()};
+    }
+    for (const auto& name : dictionaries) {
+      if (tabs.labels.size() < DictTabs::MAX_TABS) tabs.labels.push_back(DictTabs::label(name));
+    }
     tabs.active = active;
     tabs.load = &DictionaryWordSelectActivity::loadTab;
     tabs.context = this;
-    startActivityForResult(
-        std::make_unique<DictionaryDefinitionActivity>(
-            renderer, mappedInput,
-            DictionaryDefinitionActivity::Content{std::move(headword), std::move(definition),
-                                                  dict.definitionsAreHtml()},
-            std::move(tabs), &DictionaryWordSelectActivity::drawBackground, this, sheetFor(words[selected])),
-        [this](const ActivityResult&) {
-          if (direct) {
-            finish();
-            return;
-          }
-          requestUpdate();
-        });
+    startActivityForResult(std::make_unique<DictionaryDefinitionActivity>(
+                               renderer, mappedInput, std::move(content), std::move(tabs),
+                               &DictionaryWordSelectActivity::drawBackground, this, sheetFor(words[selected])),
+                           [this](const ActivityResult&) {
+                             if (direct) {
+                               finish();
+                               return;
+                             }
+                             requestUpdate();
+                           });
     return;
   }
   // Name the failure: a genuine miss is "Not found"; a word that WAS found but

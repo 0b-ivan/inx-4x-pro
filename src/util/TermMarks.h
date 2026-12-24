@@ -1,0 +1,112 @@
+#pragma once
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <string>
+#include <vector>
+
+// Erkennt Fachbegriffe unter den Wörtern einer Seite. Gespeichert sind nur
+// Prüfsummen, damit das Umblättern nicht auf die SD-Karte warten muss.
+class TermMarks {
+ public:
+  // Der Teil eines Tokens ohne Satzzeichen davor und dahinter.
+  struct Core {
+    size_t start;
+    size_t length;
+  };
+
+  static Core core(const char* token) {
+    const size_t len = strlen(token);
+    size_t start = 0;
+    size_t end = len;
+    while (start < end) {
+      const size_t skip = punctuationAt(token + start, end - start);
+      if (skip == 0) break;
+      start += skip;
+    }
+    while (end > start) {
+      if (isAsciiPunctuation(token[end - 1])) {
+        end--;
+      } else if (end - start >= 3 && punctuationAt(token + end - 3, 3) == 3) {
+        end -= 3;
+      } else if (end - start >= 2 && punctuationAt(token + end - 2, 2) == 2) {
+        end -= 2;
+      } else {
+        break;
+      }
+    }
+    return {start, end - start};
+  }
+
+  void reserve(const size_t count) { hashes.reserve(count); }
+
+  // Abkürzungen (ohne Kleinbuchstaben) zählen nur in genau dieser Schreibweise,
+  // sonst träfe „REST“ auch den Rest.
+  void add(const char* term) {
+    const std::string word(term);
+    if (word.size() < 2) return;
+    hashes.push_back(hash(isAcronym(word) ? word : lower(word)));
+  }
+
+  // Nach dem letzten add().
+  void finish() {
+    std::sort(hashes.begin(), hashes.end());
+    hashes.erase(std::unique(hashes.begin(), hashes.end()), hashes.end());
+  }
+
+  bool empty() const { return hashes.empty(); }
+
+  bool matches(const char* token) const {
+    const Core part = core(token);
+    if (part.length < 2 || hashes.empty()) return false;
+    const std::string word(token + part.start, part.length);
+    if (has(word) || has(lower(word))) return true;
+    // Mehrzahl und Genitiv: „APIs“, „Containers“, „Firewalls“, „Prozessoren“.
+    for (const char* suffix : {"s", "es", "n", "en"}) {
+      const size_t n = strlen(suffix);
+      if (word.size() <= n + 1 || word.compare(word.size() - n, n, suffix) != 0) continue;
+      const std::string stem = word.substr(0, word.size() - n);
+      if (has(stem) || (!isAcronym(stem) && has(lower(stem)))) return true;
+    }
+    return false;
+  }
+
+ private:
+  static bool isAsciiPunctuation(const char c) { return c != '\0' && strchr(".,;:!?\"'()[]{}<>-/", c) != nullptr; }
+
+  // Länge des Satzzeichens am Anfang von p, sonst 0.
+  static size_t punctuationAt(const char* p, const size_t available) {
+    const auto first = static_cast<unsigned char>(p[0]);
+    if (isAsciiPunctuation(p[0])) return 1;
+    // „ “ – … und « »
+    if (available >= 3 && first == 0xE2 && (static_cast<unsigned char>(p[1]) & 0xFE) == 0x80) return 3;
+    if (available >= 2 && first == 0xC2 &&
+        (static_cast<unsigned char>(p[1]) == 0xAB || static_cast<unsigned char>(p[1]) == 0xBB)) {
+      return 2;
+    }
+    return 0;
+  }
+
+  static bool isAcronym(const std::string& word) {
+    return std::none_of(word.begin(), word.end(), [](const char c) { return c >= 'a' && c <= 'z'; });
+  }
+
+  static std::string lower(std::string word) {
+    for (char& c : word) {
+      if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+    }
+    return word;
+  }
+
+  static uint32_t hash(const std::string& word) {
+    uint32_t value = 2166136261u;
+    for (const char c : word) value = (value ^ static_cast<unsigned char>(c)) * 16777619u;
+    return value;
+  }
+
+  bool has(const std::string& word) const { return std::binary_search(hashes.begin(), hashes.end(), hash(word)); }
+
+  std::vector<uint32_t> hashes;
+};

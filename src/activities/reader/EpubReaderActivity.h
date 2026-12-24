@@ -13,6 +13,7 @@
 #include "EpubReaderMenuActivity.h"
 #include "ProgressMapper.h"
 #include "ReaderActivity.h"
+#include "util/TermMarks.h"
 
 class EpubReaderActivity final : public ReaderActivity {
   std::shared_ptr<Epub> epub;
@@ -39,6 +40,17 @@ class EpubReaderActivity final : public ReaderActivity {
   bool automaticPageTurnActive = false;
   bool showBookmarkMessage = false;
   bool showDictionaryMessage = false;
+  // Underlined technical terms of the page on screen; written by the render
+  // task, read under RenderLock when a tap arrives.
+  struct TermBox {
+    int16_t x, y, width;
+  };
+  TermMarks terms;
+  bool termsLoaded = false;
+  std::vector<TermBox> termBoxes;
+  void loadTerms();
+  void markPageTerms(const Page& page, int fontId, int marginLeft, int marginTop);
+  bool tappedTerm(int x, int y) const;
   unsigned long dictionaryMessageTime = 0UL;
   bool currentPageBookmarked = false;
   int idlePrewarmSpine = -1;
