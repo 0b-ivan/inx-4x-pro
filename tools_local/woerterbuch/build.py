@@ -16,6 +16,7 @@ Nur Standardbibliothek.
 import argparse
 import gzip
 import json
+import re
 import struct
 import sys
 import zlib
@@ -56,6 +57,15 @@ def b64_number(text: str) -> int:
     return value
 
 
+# FreeDict setzt die Lautschrift als „/…/“ hinter das Stichwort. Den Leseschriften
+# fehlen die Lautzeichen, am Gerät stünden dort nur Ersatzzeichen.
+PRONUNCIATION = re.compile(r"\A([^\n]*?) /[^\n]*?/(?=[ \n,;<]|\Z)")
+
+
+def strip_pronunciation(text: str) -> str:
+    return PRONUNCIATION.sub(r"\1", text)
+
+
 def read_dictd(prefix: str):
     """Liest <prefix>.index und <prefix>.dict.dz (dictd, so liefert es apt)."""
     with gzip.open(prefix + ".dict.dz", "rb") as handle:
@@ -68,6 +78,7 @@ def read_dictd(prefix: str):
                 continue
             start = b64_number(offset)
             text = data[start : start + b64_number(length)].decode("utf-8", "replace").strip()
+            text = strip_pronunciation(text)
             if text and text not in entries.setdefault(word, []):
                 entries[word].append(text)
     return {word: "\n\n".join(texts) for word, texts in entries.items()}, {}

@@ -25,6 +25,11 @@ class BuildTest(unittest.TestCase):
         third = zlib.decompressobj(-15).decompress(packed[start : start + sizes[2]])
         self.assertEqual(third, data[2 * chunk : 3 * chunk])
 
+    def test_lautschrift_faellt_weg(self):
+        self.assertEqual(build.strip_pronunciation("Haus /haʊs/ <n>\nhouse"), "Haus <n>\nhouse")
+        self.assertEqual(build.strip_pronunciation("Haus /haʊs/\nhouse"), "Haus\nhouse")
+        self.assertEqual(build.strip_pronunciation("km\n/h/ bleibt"), "km\n/h/ bleibt")
+
     def test_wiktextract_mit_gebeugten_formen(self):
         lines = [
             {
