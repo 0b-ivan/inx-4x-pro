@@ -45,9 +45,9 @@ class TermMarks {
   // Abkürzungen (ohne Kleinbuchstaben) zählen nur in genau dieser Schreibweise,
   // sonst träfe „REST“ auch den Rest.
   void add(const char* term) {
-    const std::string word(term);
-    if (word.size() < 2) return;
-    hashes.push_back(hash(isAcronym(word) ? word : lower(word)));
+    const std::string candidate(term);
+    if (candidate.size() < 2) return;
+    hashes.push_back(hash(isAcronym(candidate) ? candidate : lower(candidate)));
   }
 
   // Nach dem letzten add().
@@ -78,13 +78,13 @@ class TermMarks {
  private:
   bool known(const char* start, const size_t length) const {
     if (length < 2) return false;
-    const std::string word(start, length);
-    if (has(word) || has(lower(word))) return true;
+    const std::string candidate(start, length);
+    if (has(candidate) || has(lower(candidate))) return true;
     // Mehrzahl und Genitiv: „APIs“, „Containers“, „Firewalls“, „Prozessoren“.
     for (const char* suffix : {"s", "es", "n", "en"}) {
       const size_t n = strlen(suffix);
-      if (word.size() <= n + 1 || word.compare(word.size() - n, n, suffix) != 0) continue;
-      const std::string stem = word.substr(0, word.size() - n);
+      if (candidate.size() <= n + 1 || candidate.compare(candidate.size() - n, n, suffix) != 0) continue;
+      const std::string stem = candidate.substr(0, candidate.size() - n);
       if (has(stem) || (!isAcronym(stem) && has(lower(stem)))) return true;
     }
     return false;
@@ -105,24 +105,26 @@ class TermMarks {
     return 0;
   }
 
-  static bool isAcronym(const std::string& word) {
-    return std::none_of(word.begin(), word.end(), [](const char c) { return c >= 'a' && c <= 'z'; });
+  static bool isAcronym(const std::string& candidate) {
+    return std::none_of(candidate.begin(), candidate.end(), [](const char c) { return c >= 'a' && c <= 'z'; });
   }
 
-  static std::string lower(std::string word) {
-    for (char& c : word) {
+  static std::string lower(std::string candidate) {
+    for (char& c : candidate) {
       if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
     }
-    return word;
+    return candidate;
   }
 
-  static uint32_t hash(const std::string& word) {
+  static uint32_t hash(const std::string& candidate) {
     uint32_t value = 2166136261u;
-    for (const char c : word) value = (value ^ static_cast<unsigned char>(c)) * 16777619u;
+    for (const char c : candidate) value = (value ^ static_cast<unsigned char>(c)) * 16777619u;
     return value;
   }
 
-  bool has(const std::string& word) const { return std::binary_search(hashes.begin(), hashes.end(), hash(word)); }
+  bool has(const std::string& candidate) const {
+    return std::binary_search(hashes.begin(), hashes.end(), hash(candidate));
+  }
 
   std::vector<uint32_t> hashes;
 };

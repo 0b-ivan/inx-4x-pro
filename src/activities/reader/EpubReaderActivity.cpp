@@ -1440,12 +1440,12 @@ void EpubReaderActivity::markPageTerms(const Page& page, const int fontId, const
       if (part.length == 0) continue;
       const auto style = block->wordStyle(i);
       const std::string lead(text, part.start);
-      const std::string word(text + part.start, part.length);
+      const std::string shown(text + part.start, part.length);
       const int x = line->xPos + block->wordXpos(i) + marginLeft +
                     (lead.empty() ? 0 : renderer.getTextAdvanceX(fontId, lead.c_str(), style));
-      const int width = renderer.getTextAdvanceX(fontId, word.c_str(), style);
+      const int width = renderer.getTextAdvanceX(fontId, shown.c_str(), style);
       for (int dot = x; dot + 2 <= x + width; dot += 5) renderer.fillRect(dot, top + ascender + 4, 2, 2, true);
-      termBoxes.push_back({static_cast<int16_t>(x), static_cast<int16_t>(top), static_cast<int16_t>(width), word});
+      termBoxes.push_back({static_cast<int16_t>(x), static_cast<int16_t>(top), static_cast<int16_t>(width), shown});
     }
   }
 }
