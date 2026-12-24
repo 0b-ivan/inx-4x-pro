@@ -15,6 +15,8 @@
 #include "SettingsList.h"
 #include "fontIds.h"
 
+static_assert(static_cast<int>(Language::DE) == 3, "Standardsprache in CrossPointSettings.h anpassen");
+
 namespace {
 
 // Stack buffer for "<key>_obf" key construction — avoids a std::string

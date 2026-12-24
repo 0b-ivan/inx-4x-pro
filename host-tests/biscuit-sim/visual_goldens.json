@@ -7,60 +7,60 @@
   "threshold": 128,
   "screenshots": {
     "CLOCK.bmp": {
-      "sha256": "7ca42431f67587f60565de82960ab1e64ae80cd12a8f48dfeb8e5680fbd77c3e",
-      "black_pixels": 5581,
+      "sha256": "b1904dd40839f10299d7e6e5a20f4504837b6e2b1858ee91e4c34abee8599eca",
+      "black_pixels": 5679,
       "quadrants": [
-        3092,
+        3190,
         933,
         1065,
         491
       ]
     },
     "DEVICE_INFO.bmp": {
-      "sha256": "09d696ffab4958b39dea605ac9fda13b91a6f3fae05f7841ecfc33d1a4cf4ab5",
-      "black_pixels": 16028,
+      "sha256": "e941b6924fa3fc17b15485fa3cc888960351e8aa56eebac6716509487d0f71a8",
+      "black_pixels": 16126,
       "quadrants": [
-        13899,
+        13997,
         1594,
         535,
         0
       ]
     },
     "BLE_SCANNER_value.bmp": {
-      "sha256": "66317c02a598bdfb1c44873aa1d81b91dd71e58dc725119bb6a7f40598ac40cf",
-      "black_pixels": 12487,
+      "sha256": "768deff4fa9a5d309e44dcdd70270cbbfc678a69e8828cd3b9cf6c416eb01616",
+      "black_pixels": 12585,
       "quadrants": [
-        8522,
+        8620,
         3261,
         704,
         0
       ]
     },
     "MDNS_BROWSER.bmp": {
-      "sha256": "4c233442f89a591423d95497efd625fed4e7139b3950b26738e1c61492658b9a",
-      "black_pixels": 15488,
+      "sha256": "9b3b18ef0a7fa3ce84ba752bf6fc23af9cbca06ced86faf3f1f4a2b547c6b1ff",
+      "black_pixels": 15586,
       "quadrants": [
-        10693,
+        10791,
         4066,
         729,
         0
       ]
     },
     "HOST_SCANNER_offline.bmp": {
-      "sha256": "1380f9cd3d9344635968836bc1b33df87eb24025ca8ac4777341f537517ee8c4",
-      "black_pixels": 6386,
+      "sha256": "30e054fc5f7751bdbc4e7618acca6dc68553e7d02833e396ceca9101d9843927",
+      "black_pixels": 6722,
       "quadrants": [
-        3737,
-        1659,
-        469,
-        521
+        3819,
+        1770,
+        551,
+        582
       ]
     },
     "PROBE_SNIFFER_list.bmp": {
-      "sha256": "ad7a0ca3b462757e2a0081153cb16ce58562fcc560027bd501598995b1ff5a79",
-      "black_pixels": 16020,
+      "sha256": "ce8545317f5a4931958940c949f58531f7c2d825ff4a67a4f86edd8747252f75",
+      "black_pixels": 16118,
       "quadrants": [
-        11243,
+        11341,
         4048,
         729,
         0

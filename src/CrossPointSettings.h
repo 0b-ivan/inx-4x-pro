@@ -325,8 +325,9 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // Restore the saved on/off state after a normal boot or wake. Brightness and
   // warmth are always remembered even when this is disabled.
   uint8_t frontlightRestoreOnWake = 1;
-  // Language setting (Language enum index, default 0 = EN)
-  uint8_t language = 0;
+  // Language setting (Language enum index).
+  // Deutsch als Standard: Index von Language::DE (in CrossPointSettings.cpp geprüft).
+  uint8_t language = 3;
   // Quick Resume: keep current content visible with moon icon instead of showing a static sleep screen.
   uint8_t quickResumeSleepScreen = QUICK_RESUME_NEVER;
 
