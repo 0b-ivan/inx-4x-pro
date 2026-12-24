@@ -25,6 +25,8 @@ int main() {
   assert(allowedFile("de-en.dict.dz"));
   assert(allowedFile("de-en.syn"));
   assert(allowedFile("LIZENZ.txt"));
+  assert(allowedFile("de-en.qidx"));
+  assert(allowedFile("de-en.sidx"));
   assert(!allowedFile(".ifo"));
   assert(!allowedFile("firmware.bin"));
   assert(!allowedFile("../x.idx"));
