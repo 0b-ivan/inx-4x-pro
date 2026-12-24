@@ -71,7 +71,7 @@ def modell_suche(passagen, zwischenspeicher):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("ordner", type=Path)
-    ap.add_argument("--begriffe", type=int, default=600)
+    ap.add_argument("--begriffe", type=int, default=2000)
     ap.add_argument("--ausgabe", type=Path, default=Path(NAME))
     ap.add_argument("--zwischenspeicher", type=Path, default=Path(__file__).parent / ".vektoren")
     args = ap.parse_args(argv)

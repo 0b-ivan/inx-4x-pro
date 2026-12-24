@@ -51,7 +51,7 @@ STOPP = set(
     your chapter figure table page example
     anzahl art weise ihrer ihren ihrem ihres teil fall fälle möglichkeit möglichkeiten problem probleme lösung frage fragen
     ende anfang zeit punkt sinn form reihe menge grund ziel folge bedarf regel seite seiten dinge ding hilfe
-    verwendung verfügung abschnitt wert werte projekt status datei dateien bauen benutzer informationen prüfen argument kunden testen maschine betrieb ich""".split()
+    verwendung verfügung abschnitt wert werte projekt status datei dateien bauen benutzer informationen prüfen argument kunden testen maschine betrieb ich jahr jahre abb folgenden folgende sekunden person beispiele""".split()
 )
 
 
