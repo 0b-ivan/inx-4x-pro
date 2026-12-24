@@ -90,4 +90,26 @@ with tempfile.TemporaryDirectory() as tmp:
     plan(repo, "--apply")
     assert "von Hand" in (repo / "docs/release-notes.md").read_text()
 
+    # Nightly: höher als das letzte Release, ohne die Version im Tag zu verlieren.
+    nightly = str(SCRIPT.with_name("nightly.py"))
+    repo = fresh(tmp)
+    commit(repo, "src/a.cpp", "fix: a")
+    got = run(repo, sys.executable, nightly, "plan", "--run", "412", "--pr", "74").strip()
+    assert got == "Nightly v1.2.4-nightly.412.pr74", got
+    assert "version = 1.2.4-nightly.412.pr74" in (repo / "platformio.ini").read_text()
+
+    repo = fresh(tmp)
+    commit(repo, "site/index.html", "feat: Seite")
+    got = run(repo, sys.executable, nightly, "plan", "--run", "413", "--pr", "75").strip()
+    assert got.startswith("Kein Nightly"), got
+
+# Gelöscht werden nur Nightlies, nach Laufnummer statt alphabetisch.
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(SCRIPT.parent))
+from nightly import stale  # noqa: E402
+
+tags = ["v1.2.3", "xkcd-pack", "v1.16.13-rc.1", "v1.2.4-nightly.9.pr1", "v1.2.4-nightly.100.pr2", "v1.2.4-nightly.11.pr1"]
+assert stale(tags, keep=2) == ["v1.2.4-nightly.9.pr1"], stale(tags, keep=2)
+assert stale(tags) == []
+
 print("release_plan: OK")
