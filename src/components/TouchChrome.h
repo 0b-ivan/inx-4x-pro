@@ -7,6 +7,8 @@ namespace touchchrome {
 
 // „‹ Zurück“ oben links wurde gezeichnet.
 inline bool headerBackShown = false;
+// Vor drawHeader gesetzt: Bereichsstartseite, also kein „‹ Zurück“.
+inline bool rootScreen = false;
 // Zuletzt wurde mit Tasten navigiert: nur dann zeigen Listen die Auswahl.
 inline bool keyNavigation = false;
 // Die zuletzt gezeichnete Tastenleiste bot Auf/Ab an: dann blättert Wischen.
@@ -28,6 +30,7 @@ inline Capsule capsules[4];
 
 inline void beginRender() {
   headerBackShown = false;
+  rootScreen = false;
   swipeScrolls = false;
   listRows = 0;
   listPageItems = 1;

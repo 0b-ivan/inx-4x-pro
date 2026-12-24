@@ -1,251 +1,285 @@
 #include "ShelfFolderActivity.h"
 
-#include <FreeInkUIIcon.h>
-#include <Logging.h>
-#include <Memory.h>
+#include <GfxRenderer.h>
 #include <I18n.h>
+#include <Memory.h>
 
+#include <algorithm>
+#include <cstdio>
+#include <cstring>
+
+#include "../MappedInputManager.h"
+#include "../components/TabBar.h"
+#include "../components/TouchChrome.h"
+#include "../components/UITheme.h"
+#include "../fontIds.h"
 #include "Shelf.h"
 #include "ShelfScreen.h"
 #include "player/PlayerName.h"
-#include "ui/Toybox.h"
-#include "ui/ToyboxFonts.h"
-#include "ui/ToyboxTheme.h"
 
-std::unique_ptr<Activity> ShelfFolderActivity::create(GfxRenderer& renderer, MappedInputManager& mappedInput,
-                                                      const int folderIndex) {
-  return makeUniqueNoThrow<ShelfFolderActivity>(renderer, mappedInput, folderIndex);
+namespace {
+
+constexpr int kRowHeight = 60;
+constexpr int kSide = 20;
+constexpr int kInset = 18;
+constexpr int kSectionHeight = 40;
+constexpr int kPagerHeight = 40;
+
+tabbar::Tab tabFor(const int folder) { return folder == 0 ? tabbar::Tab::Games : tabbar::Tab::Apps; }
+
+// „WIFI SCANNER“ -> „WiFi Scanner“. Kurzwörter behalten ihre Schreibweise.
+void displayName(const char* title, char* out, const size_t size) {
+  static constexpr const char* kKeep[] = {"AP",  "BLE", "DNS",  "HID",  "HTTP", "OTP",  "OUI",  "PIN", "QR",
+                                          "RSS", "SD",  "SSID", "TOTP", "USB",  "WiFi", "mDNS", "XKCD"};
+  size_t used = 0;
+  while (*title != '\0' && used + 1 < size) {
+    const size_t length = strcspn(title, " ");
+    char word[32];
+    snprintf(word, sizeof(word), "%.*s", static_cast<int>(length), title);
+    const char* shown = nullptr;
+    for (const char* keep : kKeep) {
+      if (strcasecmp(word, keep) == 0) shown = keep;
+    }
+    if (shown == nullptr) {
+      for (size_t i = 1; word[i] != '\0'; ++i) {
+        // Nach & beginnt ein neues Wort (D&Diagrams).
+        if (word[i - 1] != '&' && word[i] >= 'A' && word[i] <= 'Z') word[i] = static_cast<char>(word[i] - 'A' + 'a');
+      }
+      shown = word;
+    }
+    used += static_cast<size_t>(snprintf(out + used, size - used, "%s%s", used > 0 ? " " : "", shown));
+    title += length;
+    while (*title == ' ') ++title;
+  }
+  if (size > 0) out[std::min(used, size - 1)] = '\0';
 }
 
-void ShelfFolderActivity::buildPage(const int first, const int count) {
-  const shelf::Folder& self = shelf::folders()[folder];
-  // Cannot happen on this panel: the tallest band a folder can have fits ten
-  // rows and the array holds sixteen. Logged rather than clamped in silence
-  // because a page that quietly drew fewer rows than it was asked for is
-  // exactly the failure the registry cap used to have.
-  if (count > kMaxRowsPerPage) LOG_ERR("SHELF", "Page of %d exceeds %d rows", count, kMaxRowsPerPage);
-  for (int i = 0; i < count && i < kMaxRowsPerPage; ++i) {
-    items[i].label = self.items[first + i].title;
-    icons[i] = self.items[first + i].icon;
-    // The absolute index, so a tap says which game it is rather than which row
-    // of which page. The list component emits actionValue rather than the row,
-    // which is what lets the screen be handed a slice at all.
-    items[i].actionValue = static_cast<int16_t>(first + i);
-  }
+}  // namespace
+
+std::unique_ptr<Activity> ShelfFolderActivity::create(GfxRenderer& renderer, MappedInputManager& mappedInput,
+                                                      const int folderIndex, const int category) {
+  return makeUniqueNoThrow<ShelfFolderActivity>(renderer, mappedInput, folderIndex, category);
 }
 
 void ShelfFolderActivity::onEnter() {
   Activity::onEnter();
-  toybox::ensureFonts(renderer);
-  // Land where the folder was left standing: on the game that was opened from
-  // it, or on the first row of the page it was showing when it was walked out
-  // of. This activity is destroyed the moment it launches something and again
-  // the moment you leave, so neither can survive in a member.
-  itemCount = shelf::folders()[folder].count;
-  // resumeRowFor is the whole answer to "the folder shrank since": it pins a row
-  // past the end to the last one, so the folder opens on its last page rather
-  // than dropping the memory and opening on its first. Named there rather than
-  // clamped here, so it is one rule with one test instead of an `if`.
-  selected = shelfui::resumeRowFor(shelf::resumeRowIn(folder), itemCount);
-  // The page itself is built in render(), which is the only place that knows how
-  // many rows fit.
+  const shelf::Folder& self = shelf::folders()[folder];
+  if (category >= self.categoryCount) category = -1;
+  page = 0;
+  if (category >= 0) {
+    // Auf der Seite landen, die den zuletzt geöffneten Eintrag zeigt.
+    const int resume = shelf::resumeRowIn(folder);
+    int position = 0;
+    for (int i = 0; i < resume && i < self.count; ++i) {
+      if (self.items[i].category == category) ++position;
+    }
+    const int perPage = std::max(1, (renderer.getScreenHeight() - UITheme::getInstance().getMetrics().headerHeight -
+                                     tabbar::kHeight - kPagerHeight - 16) /
+                                        kRowHeight);
+    page = position / std::min(perPage, kMaxRows);
+  }
   requestUpdate();
 }
 
-bool ShelfFolderActivity::showPage(const int page) {
-  const int landing = shelfui::rowForPage(page, rowsPerPage);
-  // Which page a step actually landed on, because "it moved by two" and "it
-  // started somewhere else" look identical from outside and cost three cold
-  // testers an evening between them.
-  LOG_DBG("SHELF", "Page %d -> %d of %d (row %d of %d)", shelfui::pageFor(selected, rowsPerPage), page,
-          shelfui::pageCountFor(itemCount, rowsPerPage), landing, itemCount);
-  if (landing < 0 || landing >= itemCount) return false;
-  // Within this screen the page is DERIVED from the selection and held nowhere
-  // else, so changing page means moving the selection onto the page's first row.
-  selected = landing;
-  // And that row is what the folder comes back to. Written here rather than on
-  // the way out because there is no way out to hook: Back destroys this
-  // activity, and the idle timeout deep-sleeps wherever you happen to be, with
-  // wake a chip reset. Paging is a deliberate act a handful of times a session,
-  // and the write is twenty bytes beside a full-panel repaint.
-  shelf::rememberRowIn(folder, landing);
+int ShelfFolderActivity::itemsInCategory() const {
+  const shelf::Folder& self = shelf::folders()[folder];
+  int total = 0;
+  for (int i = 0; i < self.count; ++i) {
+    if (self.items[i].category == category) ++total;
+  }
+  return total;
+}
+
+void ShelfFolderActivity::showCategory(const int next) {
+  RenderLock lock(*this);
+  category = next;
+  page = 0;
+  rowCount = 0;
   requestUpdate();
-  return true;
+}
+
+void ShelfFolderActivity::showPage(const int next) {
+  const int pages = shelfui::pageCountFor(itemsInCategory(), rowsPerPage);
+  const int target = shelfui::pageStepClamped(page, pages, next);
+  if (target == page) return;
+  RenderLock lock(*this);
+  page = target;
+  rowCount = 0;
+  requestUpdate();
 }
 
 void ShelfFolderActivity::loop() {
-  namespace fui = freeink::ui;
-
   if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
-    // A folder's parent is Home. It does not name Home; leave() knows.
-    shelf::leave(renderer, mappedInput);
-    return;
-  }
-
-  fui::InputSnapshot input;
-  int tapX = 0;
-  int tapY = 0;
-  if (mappedInput.wasScreenTapped(tapX, tapY)) {
-    input.touchReleased = true;
-    input.touchX = static_cast<int16_t>(tapX);
-    input.touchY = static_cast<int16_t>(tapY);
-  }
-  // The two side keys PAGE. They are the only physical buttons the X4 Pro has,
-  // the case labels them previous and next page, and the reader turns pages with
-  // them -- so paging the shelf with them is consistency with what the hardware
-  // already says, not a new thing to learn. That is also why there is no
-  // on-screen hint for it: the affordance is moulded into the case.
-  //
-  // They used to move a CURSOR, opened with Confirm. On this device that was a
-  // dead end in the most literal way: `frontButtonConfirm` resolves to
-  // PIN_UNASSIGNED, which InputManager::begin skips entirely, so Confirm can
-  // never fire. You could move a selection you had no way to act on. The
-  // design language had already removed this exact input model from Chess and
-  // Connections for being a second, worse one running beside the real one;
-  // here it was second, worse, and broken.
-  //
-  // The page marks stay tappable. A button must never be the only route to
-  // something, or the invisible input model wins arguments it should not.
-  //
-  // Left and Right page as well. They are PIN_UNASSIGNED on both target boards
-  // and can never fire there, but the simulator and the browser emulator wire
-  // all six keys to the arrow keys, and on Home every arrow moves the cursor.
-  // One level in, two of the four did nothing, which is the only place a person
-  // meets these keys at all.
-  const bool keyNext = mappedInput.wasReleased(MappedInputManager::Button::Down) ||
-                       mappedInput.wasReleased(MappedInputManager::Button::Right);
-  const bool keyPrev = mappedInput.wasReleased(MappedInputManager::Button::Up) ||
-                       mappedInput.wasReleased(MappedInputManager::Button::Left);
-
-  // And a VERTICAL swipe pages, both ways: up carries the list upwards to the
-  // next page, the way the content moves under a finger, which is the same way
-  // round as Hacker News's story list and the reader. Learn it once.
-  //
-  // Vertical because it is the only axis Back does not own. Back is a
-  // left-to-right swipe anchored in the left 25% of the panel (120px of 480),
-  // so on the horizontal axis the backward page turn and the exit are the SAME
-  // visible gesture separated by an invisible boundary -- and this list paged
-  // sideways for exactly that reason until a cold tester swiped back from page
-  // two and landed on Home. A gesture whose meaning flips on a line nothing
-  // draws cannot be made discoverable; it can only be moved off that axis. So
-  // the horizontal axis carries Back and nothing else here, and the whole
-  // paired step lives where it is symmetrical.
-  //
-  // One band is consumed above this activity and cannot be had: a down-swipe
-  // STARTING in the top 14% (y <= 112) is the light-panel gesture, taken by
-  // ActivityManager before any activity sees it. That band is the header, and
-  // the list starts at 112, so a swipe that starts on a row is never eaten.
-  //
-  // The bottom edge is free on the X4 Pro and is not free on the Sticky. The
-  // Home gesture is a bottom-edge UP swipe only where the board has no home
-  // key (`MappedInputManager::wasHomeGesture`); the X4 Pro's profile carries
-  // `hasHomeKey = true` for the capacitive key under the panel, so its Home
-  // gesture is that key and an up-swipe from the bottom pages here. The Sticky
-  // has no such key, so on that board an up-swipe starting below y=688 goes
-  // Home instead. What sits below 688 on this screen is the page bar and the
-  // player bar, so the cost is a swipe begun on chrome.
-  const MappedInputManager::SwipeDir swipe = mappedInput.wasSwipe();
-  const bool next = keyNext || swipe == MappedInputManager::SwipeDir::Up;
-  const bool prev = keyPrev || swipe == MappedInputManager::SwipeDir::Down;
-
-  if (itemCount > 0 && (next || prev)) {
-    // A folder that fits on one page has no page to step to, and moving the
-    // resumed row to the top instead would be a step that changed something
-    // without going anywhere.
-    const int pages = shelfui::pageCountFor(itemCount, rowsPerPage);
-    if (pages > 1) {
-      const int from = shelfui::pageFor(selected, rowsPerPage);
-      const int to = shelfui::pageStepClamped(from, pages, next ? 1 : -1);
-      // Nothing happens at the ends, and nothing repaints either: a full-panel
-      // refresh that redraws the same eight rows is half a second of blink
-      // saying a step was taken when none was. What says so instead is the page
-      // bar, which reads 3 of 1 2 3.
-      if (to != from) {
-        showPage(to);
-      } else {
-        LOG_DBG("SHELF", "Page %d of %d is an end; step refused", from, pages);
-      }
+    if (category >= 0) {
+      showCategory(-1);
+    } else {
+      shelf::leave(renderer, mappedInput);
     }
     return;
   }
 
-  if (!input.touchReleased || !interactionsReady) return;
+  if (tabbar::handle(renderer, mappedInput, tabFor(folder))) return;
 
-  const fui::ActionEvent event = interactions.route(input);
-  if (event.action == shelfui::ActionOpen) {
-    selected = event.value;
-    shelf::openItem(folder, selected, renderer, mappedInput);
-    return;
+  if (category >= 0) {
+    const auto swipe = mappedInput.wasSwipe();
+    if (swipe == MappedInputManager::SwipeDir::Up || mappedInput.wasReleased(MappedInputManager::Button::Down) ||
+        mappedInput.wasReleased(MappedInputManager::Button::Right)) {
+      showPage(1);
+      return;
+    }
+    if (swipe == MappedInputManager::SwipeDir::Down || mappedInput.wasReleased(MappedInputManager::Button::Up) ||
+        mappedInput.wasReleased(MappedInputManager::Button::Left)) {
+      showPage(-1);
+      return;
+    }
   }
-  if (event.action == shelfui::ActionGoToPage) {
-    showPage(event.value);
-    return;
+
+  int x = 0;
+  int y = 0;
+  if (!mappedInput.wasScreenTapped(x, y)) return;
+  for (int i = 0; i < rowCount; ++i) {
+    const Row row = rows[i];
+    if (y < row.top || y >= row.top + kRowHeight) continue;
+    switch (row.kind) {
+      case Kind::Item:
+        shelf::openItem(folder, row.index, renderer, mappedInput);
+        return;
+      case Kind::Category:
+        showCategory(row.index);
+        return;
+      case Kind::Player:
+        shelf::openPlayer(renderer, mappedInput);
+        return;
+    }
   }
-  if (event.action == shelfui::ActionOpenPlayer) {
-    // A destination, not an edit. Nothing about the name changes here any more;
-    // PLAYER owns it, and this bar is only how you get there.
-    shelf::openPlayer(renderer, mappedInput);
+}
+
+int ShelfFolderActivity::drawSection(const int y, const char* title) const {
+  renderer.drawText(SMALL_FONT_ID, kSide + kInset, y + 14, title, true, EpdFontFamily::BOLD);
+  return y + kSectionHeight;
+}
+
+void ShelfFolderActivity::drawCard(const int y, const int rowTotal) const {
+  if (rowTotal <= 0) return;
+  const int width = renderer.getScreenWidth() - 2 * kSide;
+  renderer.drawRoundedRect(kSide, y, width, rowTotal * kRowHeight, 2, 16, true);
+  for (int i = 1; i < rowTotal; ++i) {
+    renderer.drawLine(kSide + kInset, y + i * kRowHeight, kSide + width - 1, y + i * kRowHeight, true);
+  }
+}
+
+void ShelfFolderActivity::addRow(const int y, const Kind kind, const int index, const char* label,
+                                 const freeink::Icon* icon, const int count) {
+  if (rowCount >= kMaxRows) return;
+  rows[rowCount++] = Row{static_cast<int16_t>(y), kind, static_cast<int16_t>(index)};
+
+  const int right = renderer.getScreenWidth() - kSide - 16;
+  const int midY = y + kRowHeight / 2;
+  int textX = kSide + kInset;
+  if (icon != nullptr) {
+    tabbar::drawIcon(renderer, *icon, textX, midY - icon->h / 2);
+    textX += icon->w + 14;
+  }
+
+  // Pfeil nach rechts: die Zeile führt eine Ebene tiefer.
+  renderer.drawLine(right - 7, midY - 7, right, midY, 2, true);
+  renderer.drawLine(right, midY, right - 7, midY + 7, 2, true);
+
+  int textRight = right - 20;
+  if (count >= 0) {
+    char number[8];
+    snprintf(number, sizeof(number), "%d", count);
+    textRight -= renderer.getTextWidth(UI_10_FONT_ID, number);
+    renderer.drawText(UI_10_FONT_ID, textRight, midY - renderer.getLineHeight(UI_10_FONT_ID) / 2, number);
+    textRight -= 12;
+  }
+  const auto shown = renderer.truncatedText(UI_10_FONT_ID, label, textRight - textX);
+  renderer.drawText(UI_10_FONT_ID, textX, midY - renderer.getLineHeight(UI_10_FONT_ID) / 2, shown.c_str());
+}
+
+void ShelfFolderActivity::drawOverview(int y) {
+  const shelf::Folder& self = shelf::folders()[folder];
+  char name[32];
+
+  int recent[2] = {};
+  const int recentCount = shelf::recentItems(folder, recent, 2);
+  if (recentCount > 0) {
+    y = drawSection(y, folder == 0 ? tr(STR_RECENTLY_PLAYED) : tr(STR_RECENTLY_USED));
+    drawCard(y, recentCount);
+    for (int i = 0; i < recentCount; ++i) {
+      displayName(self.items[recent[i]].title, name, sizeof(name));
+      addRow(y, Kind::Item, recent[i], name, self.items[recent[i]].icon, -1);
+      y += kRowHeight;
+    }
+  }
+
+  y = drawSection(y, tr(STR_CATEGORIES));
+  drawCard(y, self.categoryCount);
+  for (int c = 0; c < self.categoryCount; ++c) {
+    int total = 0;
+    for (int i = 0; i < self.count; ++i) {
+      if (self.items[i].category == c) ++total;
+    }
+    addRow(y, Kind::Category, c, I18N.get(self.categories[c].title), self.categories[c].icon, total);
+    y += kRowHeight;
+  }
+
+  // Der Gerätename für das Spiel zu zweit; die Zeile führt zu PLAYER.
+  if (self.showsDeviceName) {
+    y += 16;
+    drawCard(y, 1);
+    char label[64];
+    snprintf(label, sizeof(label), "%s: %s", tr(STR_PROFILE), player::name());
+    addRow(y, Kind::Player, 0, label, nullptr, -1);
+  }
+}
+
+void ShelfFolderActivity::drawCategory(int y) {
+  const shelf::Folder& self = shelf::folders()[folder];
+  const int total = itemsInCategory();
+  const int bottom = renderer.getScreenHeight() - tabbar::kHeight;
+  rowsPerPage = std::min(kMaxRows, std::max(1, (bottom - y - kPagerHeight) / kRowHeight));
+  const int pages = shelfui::pageCountFor(total, rowsPerPage);
+  if (page >= pages) page = pages - 1;
+
+  const int first = shelfui::rowForPage(page, rowsPerPage);
+  const int shown = std::min(rowsPerPage, total - first);
+  drawCard(y, shown);
+  char name[32];
+  int position = 0;
+  for (int i = 0; i < self.count; ++i) {
+    if (self.items[i].category != category) continue;
+    if (position >= first && position < first + shown) {
+      displayName(self.items[i].title, name, sizeof(name));
+      addRow(y, Kind::Item, i, name, self.items[i].icon, -1);
+      y += kRowHeight;
+    }
+    ++position;
+  }
+
+  if (pages > 1) {
+    char counter[16];
+    snprintf(counter, sizeof(counter), "%d / %d", page + 1, pages);
+    renderer.drawCenteredText(SMALL_FONT_ID, bottom - kPagerHeight + 10, counter);
   }
 }
 
 void ShelfFolderActivity::render(RenderLock&&) {
-  namespace fui = freeink::ui;
-
+  const auto& metrics = UITheme::getInstance().getMetrics();
   const shelf::Folder& self = shelf::folders()[folder];
-  const char* localizedTitle = shelf::folderTitle(folder);
-
   renderer.clearScreen();
-  auto target = toybox::makeTarget(renderer);
-  const fui::DeviceContext device = target.deviceContext();
-  const fui::ThemeTokens& tokens = toybox::themeTokens();
-  const fui::InputSnapshot noInput{};
-  interactionsReady = false;
-  toybox::Frame frame(target, device, noInput, interactions);
-  toybox::Screen screen(frame);
+  rowCount = 0;
 
-  // Keep the selection on screen. The list is virtualized, so a selection below
-  // the fold would otherwise be styled on a row that is never drawn.
-  //
-  // The page is derived from the selection rather than held beside it in a
-  // member. Two facts that must agree are one fact stored once: a page member
-  // would drift the moment a button moved the cursor off it, and the screen
-  // would style a row it was not showing -- which is the bug the icons had, in a
-  // second place. What crosses a reboot is that same one fact, the row; see
-  // shelfui::rowForPage for why a row and not a page number.
-  const shelfui::Paging paging = shelfui::pagingFor(device, tokens, self.showsDeviceName, itemCount);
-  rowsPerPage = paging.rowsPerPage;
-  const int page = shelfui::pageFor(selected, rowsPerPage);
-  const int first = shelfui::rowForPage(page, rowsPerPage);
-  // Short on the last page, which is the whole reason the screen is handed a
-  // slice rather than the folder plus an offset. See MenuModel::items.
-  const int onThisPage = itemCount - first < rowsPerPage ? itemCount - first : rowsPerPage;
-  buildPage(first, onThisPage);
+  touchchrome::rootScreen = category < 0;
+  const char* title = category < 0 ? shelf::folderTitle(folder) : I18N.get(self.categories[category].title);
+  GUI.drawHeader(renderer, Rect{0, metrics.topPadding, renderer.getScreenWidth(), metrics.headerHeight}, title);
 
-  // Toybox chrome is capitals; upstream's Home list is Title Case. The registry
-  // stores the Title Case name because that is the one a person reads on Home,
-  // and the shout happens here, where our own design language starts.
-  char shouted[24];
-  size_t n = 0;
-  for (const char* c = localizedTitle; *c != '\0' && n + 1 < sizeof(shouted); ++c, ++n) {
-    shouted[n] = *c >= 'a' && *c <= 'z' ? static_cast<char>(*c - 'a' + 'A') : *c;
+  const int top = metrics.topPadding + metrics.headerHeight;
+  if (category < 0) {
+    drawOverview(top);
+  } else {
+    drawCategory(top + 8);
   }
-  shouted[n] = '\0';
-
-  shelfui::MenuModel model;
-  model.title = shouted;
-  model.mark = self.mark;
-  model.items = items;
-  model.icons = icons;
-  model.count = onThisPage;
-  model.playerName = self.showsDeviceName ? player::name() : nullptr;
-  model.page = page;
-  model.pageCount = paging.pageCount;
-  shelfui::buildMenu(screen, model);
-
-  interactionsReady = true;
-  toybox::reportOverflow(interactions, self.title);
-
-  // The shelf is entirely touch-driven; its page marks and rows already
-  // provide navigation. Never paint a persistent Biscuit-style footer here.
+  tabbar::draw(renderer, tabFor(folder));
   renderer.displayBuffer();
 }

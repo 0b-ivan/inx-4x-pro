@@ -127,7 +127,7 @@ void LyraTheme::drawHeader(const GfxRenderer& renderer, Rect rect, const char* t
   }
 
   // „‹ Zurück“ oben links, auf jedem Bildschirm mit Überschrift.
-  if (title != nullptr && gpio.hasTouch()) {
+  if (title != nullptr && gpio.hasTouch() && !touchchrome::rootScreen) {
     const int tipX = rect.x + m.headerSidePadding;
     const int midY = rect.y + 6 + renderer.getLineHeight(UI_10_FONT_ID) / 2;
     renderer.drawLine(tipX + 9, midY - 9, tipX, midY, 3, true);

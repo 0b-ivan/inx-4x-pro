@@ -18,6 +18,7 @@
 #include "cardparty/CardPartyActivity.h"
 #include "checkers/CheckersActivity.h"
 #include "chess/ChessActivity.h"
+#include "components/icons/uiIcons.h"
 #include "connectfour/ConnectFourActivity.h"
 #include "connections/ConnectionsActivity.h"
 #include "dungeon/DungeonActivity.h"
@@ -28,83 +29,83 @@
 #include "jaipur/JaipurActivity.h"
 #include "wifi-scanner/WifiScannerActivity.h"
 // WiFi scan/softAP and display-only apps: run in the simulator with fake data.
-#include "network-change/NetworkChangeActivity.h"
-#include "ap-history-logger/ApHistoryLoggerActivity.h"
-#include "wardriving/WardrivingActivity.h"
-#include "wifi-heatmap/WifiHeatMapActivity.h"
-#include "signal-triangulation/SignalTriangulationActivity.h"
-#include "vendor-oui/VendorOuiActivity.h"
-#include "wifi-creds/WifiCredsActivity.h"
-#include "perimeter-watch/PerimeterWatchActivity.h"
-#include "credential-viewer/CredentialViewerActivity.h"
-#include "barcode/BarcodeActivity.h"
-#include "key-copier/KeyCopierActivity.h"
-#include "beacon-test/BeaconTestActivity.h"
 #include "ap-cloner/ApClonerActivity.h"
+#include "ap-history-logger/ApHistoryLoggerActivity.h"
+#include "barcode/BarcodeActivity.h"
+#include "beacon-test/BeaconTestActivity.h"
+#include "bulletin-board/BulletinBoardActivity.h"
 #include "captive-portal/CaptivePortalActivity.h"
+#include "credential-viewer/CredentialViewerActivity.h"
+#include "dead-drop/DeadDropActivity.h"
+#include "key-copier/KeyCopierActivity.h"
+#include "network-change/NetworkChangeActivity.h"
+#include "perimeter-watch/PerimeterWatchActivity.h"
+#include "signal-triangulation/SignalTriangulationActivity.h"
 #include "ssid-channel/SsidChannelActivity.h"
 #include "usb-hid/UsbHidActivity.h"
-#include "dead-drop/DeadDropActivity.h"
-#include "bulletin-board/BulletinBoardActivity.h"
 #include "vehicle-finder/VehicleFinderActivity.h"
+#include "vendor-oui/VendorOuiActivity.h"
+#include "wardriving/WardrivingActivity.h"
+#include "wifi-creds/WifiCredsActivity.h"
+#include "wifi-heatmap/WifiHeatMapActivity.h"
 // Real network app bodies share virtual WiFi and deterministic fixtures.
-#include "ping/PingActivity.h"
-#include "dns-lookup/DnsLookupActivity.h"
-#include "wifi-connect/WifiConnectActivity.h"
+#include "airtag-test/AirTagTestActivity.h"
+#include "ble-beacon/BleBeaconActivity.h"
+#include "ble-contact/BleContactExchangeActivity.h"
+#include "ble-keyboard/BleKeyboardActivity.h"
 #include "ble-proximity/BleProximityActivity.h"
 #include "ble-scanner/BleScannerActivity.h"
-#include "ble-contact/BleContactExchangeActivity.h"
-#include "tracker-detector/TrackerDetectorActivity.h"
-#include "probe-sniffer/ProbeSnifferActivity.h"
-#include "crowd-density/CrowdDensityActivity.h"
-#include "device-fingerprinter/DeviceFingerprinterActivity.h"
-#include "deauth-detector/DeauthDetectorActivity.h"
-#include "packet-monitor/PacketMonitorActivity.h"
-#include "network-monitor/NetworkMonitorActivity.h"
-#include "ble-beacon/BleBeaconActivity.h"
-#include "airtag-test/AirTagTestActivity.h"
-#include "wifi-test/WifiTestActivity.h"
 #include "ble-spam/BleSpamActivity.h"
-#include "ble-keyboard/BleKeyboardActivity.h"
-#include "mesh-chat/MeshChatActivity.h"
-#include "fire/FireActivity.h"
-#include "host-scanner/HostScannerActivity.h"
-#include "http-client/HttpClientActivity.h"
-#include "mdns-browser/MdnsBrowserActivity.h"
 #include "calculator/CalculatorActivity.h"
 #include "cipher/CipherActivity.h"
 #include "clock/ClockActivity.h"
 #include "countdown/CountdownActivity.h"
+#include "crowd-density/CrowdDensityActivity.h"
+#include "deauth-detector/DeauthDetectorActivity.h"
+#include "device-fingerprinter/DeviceFingerprinterActivity.h"
 #include "device-info/DeviceInfoActivity.h"
-#include "wifi-diagnostics/WifiDiagnosticsActivity.h"
+#include "dns-lookup/DnsLookupActivity.h"
+#include "fire/FireActivity.h"
+#include "host-scanner/HostScannerActivity.h"
+#include "http-client/HttpClientActivity.h"
+#include "knucklebones/KnucklebonesActivity.h"
+#include "mdns-browser/MdnsBrowserActivity.h"
+#include "mesh-chat/MeshChatActivity.h"
+#include "minesweeper/MinesweeperActivity.h"
 #include "morse-code/MorseCodeActivity.h"
+#include "murdle/MurdleActivity.h"
+#include "network-monitor/NetworkMonitorActivity.h"
 #include "otp-generator/OtpGeneratorActivity.h"
+#include "packet-monitor/PacketMonitorActivity.h"
 #include "password-manager/PasswordManagerActivity.h"
+#include "ping/PingActivity.h"
+#include "player/PlayerActivity.h"
+#include "probe-sniffer/ProbeSnifferActivity.h"
 #include "qr-generator/QrGeneratorActivity.h"
-#include "sd-file-browser/SdFileBrowserActivity.h"
-#include "unit-converter/UnitConverterActivity.h"
-#include "steganography/SteganographyActivity.h"
-#include "sd-encryption/SdEncryptionActivity.h"
-#include "security-pin/SecurityPinActivity.h"
+#include "qr-totp/QrTotpActivity.h"
 #include "quick-wipe/QuickWipeActivity.h"
 #include "screen-decoy/ScreenDecoyActivity.h"
-#include "qr-totp/QrTotpActivity.h"
-#include "usb-mass-storage/UsbMassStorageActivity.h"
-#include "knucklebones/KnucklebonesActivity.h"
-#include "minesweeper/MinesweeperActivity.h"
-#include "murdle/MurdleActivity.h"
-#include "player/PlayerActivity.h"
+#include "sd-encryption/SdEncryptionActivity.h"
+#include "sd-file-browser/SdFileBrowserActivity.h"
 #include "seasalt/SeaSaltActivity.h"
+#include "security-pin/SecurityPinActivity.h"
 #include "solitaire/SolitaireActivity.h"
+#include "steganography/SteganographyActivity.h"
 #include "study/StudyActivity.h"
 #include "sudoku/SudokuActivity.h"
 #include "tarot/TarotActivity.h"
 #include "totp/TotpActivity.h"
 #include "toybattle/ToyBattleActivity.h"
+#include "tracker-detector/TrackerDetectorActivity.h"
 #include "trivia/TriviaActivity.h"
 #include "ui/ToyboxIcons.h"
+#include "unit-converter/UnitConverterActivity.h"
+#include "usb-mass-storage/UsbMassStorageActivity.h"
 #include "wavelength/WavelengthActivity.h"
+#include "wifi-connect/WifiConnectActivity.h"
+#include "wifi-diagnostics/WifiDiagnosticsActivity.h"
 #include "wifi-scanner/WifiScannerActivity.h"
+#include "wifi-test/WifiTestActivity.h"
 #include "xkcd/XkcdActivity.h"
 #include "yahtzee/YahtzeeActivity.h"
 
@@ -114,103 +115,115 @@ namespace {
 // rather than literalness: a crown, a hull, a grid and a card suit share no
 // shape, so a row is scannable before the label is read.
 constexpr shelf::Item kGames[] = {
-    {"CHESS", &icon_chess_32, &ChessActivity::create},
-    {"BATTLESHIP", &icon_battleship_32, &BattleshipActivity::create},
-    {"CARDS WHATEVER", &icon_trivia_32, &CardPartyActivity::create},
-    {"CONNECTIONS", &icon_connections_32, &ConnectionsActivity::create},
-    {"SOLITAIRE", &icon_solitaire_32, &SolitaireActivity::create},
-    {"D&DIAGRAMS", &icon_dungeon_32, &DungeonActivity::create},
-    {"INSIDER", &icon_insider_32, &InsiderActivity::create},
-    {"JAIPUR", &icon_jaipur_32, &JaipurActivity::create},
-    {"SEA SALT", &icon_seasalt_32, &SeaSaltActivity::create},
-    {"MURDLE", &icon_murdle_32, &MurdleActivity::create},
-    {"CHECKERS", &icon_checkers_32, &CheckersActivity::create},
-    {"CONNECT FOUR", &icon_connectfour_32, &ConnectFourActivity::create},
-    {"YAHTZEE", &icon_yahtzee_32, &YahtzeeActivity::create},
-    {"KNUCKLEBONES", &icon_knucklebones_32, &KnucklebonesActivity::create},
-    {"MINESWEEPER", &icon_minesweeper_32, &MinesweeperActivity::create},
-    {"SUDOKU", &icon_sudoku_32, &SudokuActivity::create},
-    {"TAROT", &icon_games_32, &TarotActivity::create},
-    {"TOY BATTLE", &icon_toybattle_32, &ToyBattleActivity::create},
-    {"FOREHEAD", &icon_forehead_32, &ForeheadActivity::create},
-    {"TRIVIA", &icon_trivia_32, &TriviaActivity::create},
-    {"WAVELENGTH", &icon_wavelength_32, &WavelengthActivity::create},
+    {"CHESS", &icon_chess_32, &ChessActivity::create, 1},
+    {"BATTLESHIP", &icon_battleship_32, &BattleshipActivity::create, 1},
+    {"CARDS WHATEVER", &icon_trivia_32, &CardPartyActivity::create, 2},
+    {"CONNECTIONS", &icon_connections_32, &ConnectionsActivity::create, 0},
+    {"SOLITAIRE", &icon_solitaire_32, &SolitaireActivity::create, 0},
+    {"D&DIAGRAMS", &icon_dungeon_32, &DungeonActivity::create, 0},
+    {"INSIDER", &icon_insider_32, &InsiderActivity::create, 2},
+    {"JAIPUR", &icon_jaipur_32, &JaipurActivity::create, 1},
+    {"SEA SALT", &icon_seasalt_32, &SeaSaltActivity::create, 1},
+    {"MURDLE", &icon_murdle_32, &MurdleActivity::create, 0},
+    {"CHECKERS", &icon_checkers_32, &CheckersActivity::create, 1},
+    {"CONNECT FOUR", &icon_connectfour_32, &ConnectFourActivity::create, 1},
+    {"YAHTZEE", &icon_yahtzee_32, &YahtzeeActivity::create, 1},
+    {"KNUCKLEBONES", &icon_knucklebones_32, &KnucklebonesActivity::create, 1},
+    {"MINESWEEPER", &icon_minesweeper_32, &MinesweeperActivity::create, 0},
+    {"SUDOKU", &icon_sudoku_32, &SudokuActivity::create, 0},
+    {"TAROT", &icon_games_32, &TarotActivity::create, 0},
+    {"TOY BATTLE", &icon_toybattle_32, &ToyBattleActivity::create, 1},
+    {"FOREHEAD", &icon_forehead_32, &ForeheadActivity::create, 2},
+    {"TRIVIA", &icon_trivia_32, &TriviaActivity::create, 0},
+    {"WAVELENGTH", &icon_wavelength_32, &WavelengthActivity::create, 2},
 };
 constexpr shelf::Item kApps[] = {
-    {"PLAYER", &icon_study_32, &PlayerActivity::create},
-    {"WIFI SCANNER", &icon_study_32, &WifiScannerActivity::create},
-    {"STUDY", &icon_study_32, &StudyActivity::create},
-    {"HACKER NEWS", &icon_hackernews_32, &HackerNewsActivity::create},
-    {"XKCD", &icon_xkcd_32, &XkcdActivity::create},
-    {"RSS READER", &icon_hackernews_32, &RssFeedListActivity::create},
-    {"AUTHENTICATOR", &icon_study_32, &TotpActivity::create},
-    {"GET BOOKS", &icon_getbooks_32, &OpdsBookBrowserActivity::create},
-    {"INSTAPAPER", &icon_instapaper_32, &InstapaperActivity::create},
-    {"WIFI SCANNER", &icon_study_32, &WifiScannerActivity::create},
+    {"PLAYER", &icon_user_28, &PlayerActivity::create, 1},
+    {"STUDY", &icon_study_32, &StudyActivity::create, 0},
+    {"HACKER NEWS", &icon_hackernews_32, &HackerNewsActivity::create, 0},
+    {"XKCD", &icon_xkcd_32, &XkcdActivity::create, 0},
+    {"RSS READER", &icon_hackernews_32, &RssFeedListActivity::create, 0},
+    {"AUTHENTICATOR", &icon_lock_28, &TotpActivity::create, 2},
+    {"GET BOOKS", &icon_getbooks_32, &OpdsBookBrowserActivity::create, 0},
+    {"INSTAPAPER", &icon_instapaper_32, &InstapaperActivity::create, 0},
+    {"WIFI SCANNER", &icon_wifi_28, &WifiScannerActivity::create, 3},
     // WiFi scan-only apps: no promiscuous mode, simulator WiFi returns fake APs.
-    {"NET CHANGE", &icon_study_32, &NetworkChangeActivity::create},
-    {"AP HISTORY", &icon_study_32, &ApHistoryLoggerActivity::create},
-    {"WARDRIVING", &icon_study_32, &WardrivingActivity::create},
-    {"WIFI HEATMAP", &icon_study_32, &WifiHeatMapActivity::create},
-    {"TRIANGULATION", &icon_study_32, &SignalTriangulationActivity::create},
-    {"VENDOR OUI", &icon_study_32, &VendorOuiActivity::create},
-    {"PERIMETER WATCH", &icon_minesweeper_32, &PerimeterWatchActivity::create},
-    {"VEHICLE FINDER", &icon_study_32, &VehicleFinderActivity::create},
+    {"NET CHANGE", &icon_wifi_28, &NetworkChangeActivity::create, 3},
+    {"AP HISTORY", &icon_wifi_28, &ApHistoryLoggerActivity::create, 3},
+    {"WARDRIVING", &icon_wifi_28, &WardrivingActivity::create, 3},
+    {"WIFI HEATMAP", &icon_wifi_28, &WifiHeatMapActivity::create, 3},
+    {"TRIANGULATION", &icon_wifi_28, &SignalTriangulationActivity::create, 3},
+    {"VENDOR OUI", &icon_wifi_28, &VendorOuiActivity::create, 3},
+    {"PERIMETER WATCH", &icon_minesweeper_32, &PerimeterWatchActivity::create, 3},
+    {"VEHICLE FINDER", &icon_wifi_28, &VehicleFinderActivity::create, 3},
     // SoftAP apps: create a fake AP, no real radio needed.
-    {"BEACON FLOOD", &icon_minesweeper_32, &BeaconTestActivity::create},
-    {"AP CLONER", &icon_minesweeper_32, &ApClonerActivity::create},
-    {"CAPTIVE PORTAL", &icon_minesweeper_32, &CaptivePortalActivity::create},
-    {"SSID CHANNEL", &icon_study_32, &SsidChannelActivity::create},
-    {"DEAD DROP", &icon_study_32, &DeadDropActivity::create},
-    {"BULLETIN BOARD", &icon_study_32, &BulletinBoardActivity::create},
+    {"BEACON FLOOD", &icon_minesweeper_32, &BeaconTestActivity::create, 4},
+    {"AP CLONER", &icon_minesweeper_32, &ApClonerActivity::create, 4},
+    {"CAPTIVE PORTAL", &icon_minesweeper_32, &CaptivePortalActivity::create, 4},
+    {"SSID CHANNEL", &icon_wifi_28, &SsidChannelActivity::create, 3},
+    {"DEAD DROP", &icon_network_28, &DeadDropActivity::create, 6},
+    {"BULLETIN BOARD", &icon_network_28, &BulletinBoardActivity::create, 6},
     // Display/storage-only apps: no hardware radios used.
-    {"WIFI CREDS QR", &icon_study_32, &WifiCredsActivity::create},
-    {"CRED VIEWER", &icon_study_32, &CredentialViewerActivity::create},
-    {"BARCODE GEN", &icon_study_32, &BarcodeActivity::create},
-    {"KEY COPIER", &icon_study_32, &KeyCopierActivity::create},
-    {"USB HID", &icon_study_32, &UsbHidActivity::create},
-    {"BLE PROXIMITY",  &icon_nearby_32, &BleProximityActivity::create},
-    {"BLE SCANNER",    &icon_nearby_32, &BleScannerActivity::create},
-    {"BLE CONTACT",    &icon_nearby_32, &BleContactExchangeActivity::create},
-    {"TRACKER DETECT", &icon_minesweeper_32, &TrackerDetectorActivity::create},
-    {"PROBE SNIFFER", &icon_nearby_32, &ProbeSnifferActivity::create},
-    {"CROWD DENSITY", &icon_nearby_32, &CrowdDensityActivity::create},
-    {"DEV FINGERPRINT", &icon_nearby_32, &DeviceFingerprinterActivity::create},
-    {"DEAUTH DETECTOR", &icon_minesweeper_32, &DeauthDetectorActivity::create},
-    {"PACKET MONITOR", &icon_study_32, &PacketMonitorActivity::create},
-    {"NETWORK MONITOR", &icon_study_32, &NetworkMonitorActivity::create},
-    {"BLE BEACON", &icon_nearby_32, &BleBeaconActivity::create},
-    {"AIRTAG SPOOF", &icon_nearby_32, &AirTagTestActivity::create},
-    {"WIFI DEAUTH", &icon_minesweeper_32, &WifiTestActivity::create},
-    {"BLE SPAM", &icon_nearby_32, &BleSpamActivity::create},
-    {"BLE KEYBOARD", &icon_nearby_32, &BleKeyboardActivity::create},
-    {"MESH CHAT", &icon_study_32, &MeshChatActivity::create},
-    {"FIRE", &icon_minesweeper_32, &FireActivity::create},
-    {"HOST SCANNER",   &icon_study_32,  &HostScannerActivity::create},
-    {"HTTP CLIENT",    &icon_study_32,  &HttpClientActivity::create},
-    {"MDNS BROWSER",   &icon_study_32,  &MdnsBrowserActivity::create},
-    {"DNS LOOKUP", &icon_study_32, &DnsLookupActivity::create},
-    {"WIFI CONNECT", &icon_study_32, &WifiConnectActivity::create},
-    {"PING", &icon_study_32, &PingActivity::create},
-    {"CALCULATOR",     &icon_study_32,  &CalculatorActivity::create},
-    {"CIPHER TOOLS",   &icon_study_32,  &CipherActivity::create},
-    {"CLOCK",          &icon_study_32,  &ClockActivity::create},
-    {"COUNTDOWN",      &icon_study_32,  &CountdownActivity::create},
-    {"DEVICE INFO",    &icon_study_32,  &DeviceInfoActivity::create},
-    {"WIFI DIAG",       &icon_study_32,  &WifiDiagnosticsActivity::create},
-    {"MORSE CODE",     &icon_study_32,  &MorseCodeActivity::create},
-    {"OTP GENERATOR",  &icon_study_32,  &OtpGeneratorActivity::create},
-    {"PASSWORD MANAGER", &icon_study_32, &PasswordManagerActivity::create},
-    {"QR GENERATOR",   &icon_study_32,  &QrGeneratorActivity::create},
-    {"SD FILE BROWSER", &icon_study_32, &SdFileBrowserActivity::create},
-    {"UNIT CONVERTER",  &icon_study_32,  &UnitConverterActivity::create},
-    {"STEGANOGRAPHY",   &icon_study_32,  &SteganographyActivity::create},
-    {"SD ENCRYPTION",   &icon_study_32,  &SdEncryptionActivity::create},
-    {"SECURITY PIN",    &icon_study_32,  &SecurityPinActivity::create},
-    {"QUICK WIPE",      &icon_study_32,  &QuickWipeActivity::create},
-    {"SCREEN DECOY",    &icon_study_32,  &ScreenDecoyActivity::create},
-    {"QR TOTP",         &icon_study_32,  &QrTotpActivity::create},
-    {"USB STORAGE",     &icon_study_32,  &UsbMassStorageActivity::create},
+    {"WIFI CREDS QR", &icon_wifi_28, &WifiCredsActivity::create, 3},
+    {"CRED VIEWER", &icon_lock_28, &CredentialViewerActivity::create, 2},
+    {"BARCODE GEN", &icon_wrench_28, &BarcodeActivity::create, 1},
+    {"KEY COPIER", &icon_wrench_28, &KeyCopierActivity::create, 1},
+    {"USB HID", &icon_wrench_28, &UsbHidActivity::create, 1},
+    {"BLE PROXIMITY", &icon_nearby_32, &BleProximityActivity::create, 5},
+    {"BLE SCANNER", &icon_nearby_32, &BleScannerActivity::create, 5},
+    {"BLE CONTACT", &icon_nearby_32, &BleContactExchangeActivity::create, 5},
+    {"TRACKER DETECT", &icon_minesweeper_32, &TrackerDetectorActivity::create, 5},
+    {"PROBE SNIFFER", &icon_nearby_32, &ProbeSnifferActivity::create, 3},
+    {"CROWD DENSITY", &icon_nearby_32, &CrowdDensityActivity::create, 3},
+    {"DEV FINGERPRINT", &icon_nearby_32, &DeviceFingerprinterActivity::create, 3},
+    {"DEAUTH DETECTOR", &icon_minesweeper_32, &DeauthDetectorActivity::create, 3},
+    {"PACKET MONITOR", &icon_wifi_28, &PacketMonitorActivity::create, 3},
+    {"NETWORK MONITOR", &icon_wifi_28, &NetworkMonitorActivity::create, 3},
+    {"BLE BEACON", &icon_nearby_32, &BleBeaconActivity::create, 4},
+    {"AIRTAG SPOOF", &icon_nearby_32, &AirTagTestActivity::create, 4},
+    {"WIFI DEAUTH", &icon_minesweeper_32, &WifiTestActivity::create, 4},
+    {"BLE SPAM", &icon_nearby_32, &BleSpamActivity::create, 4},
+    {"BLE KEYBOARD", &icon_nearby_32, &BleKeyboardActivity::create, 5},
+    {"MESH CHAT", &icon_network_28, &MeshChatActivity::create, 6},
+    {"FIRE", &icon_minesweeper_32, &FireActivity::create, 4},
+    {"HOST SCANNER", &icon_study_32, &HostScannerActivity::create, 6},
+    {"HTTP CLIENT", &icon_study_32, &HttpClientActivity::create, 6},
+    {"MDNS BROWSER", &icon_study_32, &MdnsBrowserActivity::create, 6},
+    {"DNS LOOKUP", &icon_network_28, &DnsLookupActivity::create, 6},
+    {"WIFI CONNECT", &icon_wifi_28, &WifiConnectActivity::create, 3},
+    {"PING", &icon_network_28, &PingActivity::create, 6},
+    {"CALCULATOR", &icon_study_32, &CalculatorActivity::create, 1},
+    {"CIPHER TOOLS", &icon_study_32, &CipherActivity::create, 2},
+    {"CLOCK", &icon_study_32, &ClockActivity::create, 1},
+    {"COUNTDOWN", &icon_study_32, &CountdownActivity::create, 1},
+    {"DEVICE INFO", &icon_study_32, &DeviceInfoActivity::create, 1},
+    {"WIFI DIAG", &icon_study_32, &WifiDiagnosticsActivity::create, 3},
+    {"MORSE CODE", &icon_study_32, &MorseCodeActivity::create, 1},
+    {"OTP GENERATOR", &icon_study_32, &OtpGeneratorActivity::create, 2},
+    {"PASSWORD MANAGER", &icon_lock_28, &PasswordManagerActivity::create, 2},
+    {"QR GENERATOR", &icon_study_32, &QrGeneratorActivity::create, 1},
+    {"SD FILE BROWSER", &icon_wrench_28, &SdFileBrowserActivity::create, 1},
+    {"UNIT CONVERTER", &icon_study_32, &UnitConverterActivity::create, 1},
+    {"STEGANOGRAPHY", &icon_study_32, &SteganographyActivity::create, 2},
+    {"SD ENCRYPTION", &icon_study_32, &SdEncryptionActivity::create, 2},
+    {"SECURITY PIN", &icon_study_32, &SecurityPinActivity::create, 2},
+    {"QUICK WIPE", &icon_study_32, &QuickWipeActivity::create, 2},
+    {"SCREEN DECOY", &icon_study_32, &ScreenDecoyActivity::create, 2},
+    {"QR TOTP", &icon_study_32, &QrTotpActivity::create, 2},
+    {"USB STORAGE", &icon_study_32, &UsbMassStorageActivity::create, 1},
+};
+
+// Kategorien je Ordner; Item::category ist der Index hierein.
+constexpr shelf::Category kGameCategories[] = {
+    {StrId::STR_CAT_SOLO, &icon_user_28},
+    {StrId::STR_CAT_TWO, &icon_users_28},
+    {StrId::STR_CAT_GROUP, &icon_party_28},
+};
+constexpr shelf::Category kAppCategories[] = {
+    {StrId::STR_CAT_LEARN, &icon_newspaper_28}, {StrId::STR_CAT_TOOLS, &icon_wrench_28},
+    {StrId::STR_CAT_SECURITY, &icon_lock_28},   {StrId::STR_CAT_WIFI, &icon_wifi_28},
+    {StrId::STR_CAT_RADIO, &icon_radio_28},     {StrId::STR_CAT_BLUETOOTH, &icon_bluetooth_28},
+    {StrId::STR_CAT_NETWORK, &icon_network_28},
 };
 
 // The two rows Home grows, in reading order. Titles are Title Case because
@@ -218,8 +231,10 @@ constexpr shelf::Item kApps[] = {
 // shouts its own header, which is our side of the line. A third folder is one row here and
 // nothing else: the Home hook counts this table rather than knowing its length.
 constexpr shelf::Folder kFolders[] = {
-    {"Games", UIIcon::Games, &icon_games_32, kGames, static_cast<int>(sizeof(kGames) / sizeof(shelf::Item)), true},
-    {"Apps", UIIcon::Apps, &icon_apps_32, kApps, static_cast<int>(sizeof(kApps) / sizeof(shelf::Item)), false},
+    {"Games", UIIcon::Games, &icon_games_32, kGames, static_cast<int>(sizeof(kGames) / sizeof(shelf::Item)), true,
+     kGameCategories, static_cast<int>(std::size(kGameCategories))},
+    {"Apps", UIIcon::Apps, &icon_apps_32, kApps, static_cast<int>(sizeof(kApps) / sizeof(shelf::Item)), false,
+     kAppCategories, static_cast<int>(std::size(kAppCategories))},
 };
 
 constexpr int kFolderCount = static_cast<int>(sizeof(kFolders) / sizeof(kFolders[0]));
@@ -290,6 +305,53 @@ bool stateLoaded = false;
 // (the frontlight panel) also fails this check, and falls back to Home the way
 // every wake used to.
 std::string openActivityName;
+
+// Zuletzt geöffnete Einträge, neueste zuerst, ein Titel je Zeile.
+#if defined(ARDUINO_ARCH_ESP32) || defined(SIMULATOR)
+constexpr char kRecentPath[] = "/.crosspoint/shelf-recent.cfg";
+#endif
+constexpr int kRecentMax = 6;
+char recentTitles[kRecentMax][shelf::MAX_ITEM_TITLE + 1] = {};
+bool recentLoaded = false;
+
+void loadRecent() {
+  if (recentLoaded) return;
+  recentLoaded = true;
+#if defined(ARDUINO_ARCH_ESP32) || defined(SIMULATOR)
+  if (!Storage.exists(kRecentPath)) return;
+  char buffer[kRecentMax * (shelf::MAX_ITEM_TITLE + 1) + 1] = {};
+  if (Storage.readFileToBuffer(kRecentPath, buffer, sizeof(buffer)) == 0) return;
+  const char* line = buffer;
+  for (int i = 0; i < kRecentMax && *line != '\0';) {
+    const size_t length = strcspn(line, "\n");
+    if (length > 0 && length <= shelf::MAX_ITEM_TITLE) {
+      memcpy(recentTitles[i], line, length);
+      recentTitles[i][length] = '\0';
+      ++i;
+    }
+    line += length;
+    if (*line == '\n') ++line;
+  }
+#endif
+}
+
+void rememberRecent(const char* title) {
+  loadRecent();
+  if (strcmp(recentTitles[0], title) == 0) return;
+  int from = 1;
+  while (from < kRecentMax - 1 && strcmp(recentTitles[from], title) != 0) ++from;
+  for (int i = from; i > 0; --i) memcpy(recentTitles[i], recentTitles[i - 1], sizeof(recentTitles[i]));
+  snprintf(recentTitles[0], sizeof(recentTitles[0]), "%s", title);
+#if defined(ARDUINO_ARCH_ESP32) || defined(SIMULATOR)
+  String out;
+  for (const auto& entry : recentTitles) {
+    if (entry[0] == '\0') break;
+    out += entry;
+    out += '\n';
+  }
+  Storage.writeFile(kRecentPath, out);
+#endif
+}
 
 // A title that does not fit the state file cannot be resumed, and would fail
 // silently at the write. Caught at compile time instead, next to the icon and
@@ -419,7 +481,7 @@ const char* folderTitle(const int index) {
   return index >= 0 && index < kFolderCount ? kFolders[index].title : "";
 }
 
-void openFolder(const int index, GfxRenderer& renderer, MappedInputManager& mappedInput) {
+void openFolder(const int index, GfxRenderer& renderer, MappedInputManager& mappedInput, const int category) {
   if (index < 0 || index >= kFolderCount) {
     LOG_ERR("SHELF", "Bad folder index: %d", index);
     return;
@@ -431,7 +493,7 @@ void openFolder(const int index, GfxRenderer& renderer, MappedInputManager& mapp
   ensureLoaded();
   saveIfChanged(index, state.resumeRow[index]);
   setOpenTitle(nullptr);
-  replaceWith(ShelfFolderActivity::create(renderer, mappedInput, index), kFolders[index].title);
+  replaceWith(ShelfFolderActivity::create(renderer, mappedInput, index, category), kFolders[index].title);
 }
 
 bool openItem(const int folder, const int item, GfxRenderer& renderer, MappedInputManager& mappedInput) {
@@ -450,6 +512,7 @@ bool openItem(const int folder, const int item, GfxRenderer& renderer, MappedInp
   openFolderIndex = folder;
   saveIfChanged(folder, item);
   setOpenTitle(parent.items[item].title);
+  rememberRecent(parent.items[item].title);
   if (!replaceWith(parent.items[item].create(renderer, mappedInput), parent.items[item].title)) {
     openFolderIndex = -1;
     setOpenTitle(nullptr);
@@ -523,17 +586,33 @@ void openPlayer(GfxRenderer& renderer, MappedInputManager& mappedInput) {
   }
 }
 
+int recentItems(const int folder, int* out, const int max) {
+  if (folder < 0 || folder >= kFolderCount) return 0;
+  loadRecent();
+  int found = 0;
+  for (int r = 0; r < kRecentMax && found < max; ++r) {
+    for (int i = 0; i < kFolders[folder].count; ++i) {
+      if (strcmp(recentTitles[r], kFolders[folder].items[i].title) == 0) {
+        out[found++] = i;
+        break;
+      }
+    }
+  }
+  return found;
+}
+
 void leave(GfxRenderer& renderer, MappedInputManager& mappedInput) {
   if (openFolderIndex >= 0) {
-    openFolder(openFolderIndex, renderer, mappedInput);
+    // Aus einer App zurück: in die Kategorie, aus der sie kam. PLAYER hat
+    // keinen Eintrag und führt auf die Übersicht.
+    ensureLoaded();
+    const Folder& parent = kFolders[openFolderIndex];
+    const int row = state.resumeRow[openFolderIndex];
+    const bool fromItem = state.openTitle[0] != '\0' && row >= 0 && row < parent.count;
+    openFolder(openFolderIndex, renderer, mappedInput, fromItem ? parent.items[row].category : -1);
     return;
   }
   activityManager.goHome();
-}
-
-int lastFolderOnHome() {
-  ensureLoaded();
-  return state.lastFolder;
 }
 
 int resumeRowIn(const int index) {
