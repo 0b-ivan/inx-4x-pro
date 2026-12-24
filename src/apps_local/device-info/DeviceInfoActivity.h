@@ -1,6 +1,8 @@
 #pragma once
-#include <memory>
 #include <Memory.h>
+
+#include <memory>
+
 #include "../../activities/Activity.h"
 #include "../../util/ButtonNavigator.h"
 
@@ -22,5 +24,5 @@ class DeviceInfoActivity final : public Activity {
   ButtonNavigator buttonNavigator;
   int scrollOffset = 0;
   // 9 Gerätezeilen und je zwei für die letzten vier Starts.
-  static constexpr int MAX_LINES = 17;
+  static constexpr int MAX_LINES = 18;
 };

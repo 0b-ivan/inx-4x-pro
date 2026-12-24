@@ -1,18 +1,20 @@
 #include "DeviceInfoActivity.h"
-#include "../Shelf.h"
 
 #include <GfxRenderer.h>
 #include <HalStorage.h>
+#include <I18n.h>
 #include <WiFi.h>
+
+#include "../Shelf.h"
 #ifndef SIMULATOR
 #include <BootTrace.h>
+#include <Esp.h>
 #include <esp_system.h>
 #include <esp_timer.h>
-#include <Esp.h>
 #endif
 
-#include "MappedInputManager.h"
 #include "../../components/UITheme.h"
+#include "MappedInputManager.h"
 #include "fontIds.h"
 
 #ifndef CROSSPOINT_VERSION
@@ -47,7 +49,10 @@ void DeviceInfoActivity::loop() {
     if (mappedInput.wasScreenTapped(tx_, ty_)) {
       const int half = renderer.getScreenHeight() / 2;
       if (ty_ < half) {
-        if (scrollOffset > 0) { scrollOffset--; requestUpdate(); }
+        if (scrollOffset > 0) {
+          scrollOffset--;
+          requestUpdate();
+        }
       } else {
         scrollOffset++;
         requestUpdate();
@@ -75,6 +80,7 @@ void DeviceInfoActivity::render(RenderLock&&) {
   int n = 0;
 
   snprintf(lines[n++], 80, "Firmware:  %s", CROSSPOINT_VERSION);
+  snprintf(lines[n++], 80, "Design:    %s", I18N.get(StrId::STR_THEME_TUSCHE));
 #ifndef SIMULATOR
   // Die letzten Starts, neuester zuerst.
   for (int age = 0; age < boottrace::RECORDS; age++) {
