@@ -105,6 +105,7 @@ void LyraTheme::drawHeader(const GfxRenderer& renderer, Rect rect, const char* t
   const auto& m = LyraMetrics::values;
   title = uiText(title);
   renderer.fillRect(rect.x, rect.y, rect.width, rect.height, false);
+  renderer.drawSketchGuides(rect.y + 36, rect.y + rect.height - 4);
 
   // Statuszeile: Akku rechts oben.
   const bool showPercentage =
@@ -157,7 +158,9 @@ void LyraTheme::drawHeader(const GfxRenderer& renderer, Rect rect, const char* t
     // Unterstreichung mit leicht ansteigendem Federstrich.
     const int lineY = std::min(titleY + renderer.getLineHeight(fontId), rect.y + rect.height - 3);
     const int endX = titleX + renderer.getTextWidth(fontId, shown.c_str(), EpdFontFamily::BOLD) + 14;
-    renderer.drawLine(titleX - 6, lineY + 1, std::min(endX, rect.x + rect.width - 1), lineY - 2, 2, true);
+    const int lineEnd = std::min(endX, rect.x + rect.width - 1);
+    renderer.drawLine(titleX - 6, lineY + 1, lineEnd, lineY - 3, 3, true);
+    renderer.drawLine(titleX + 4, lineY + 6, lineEnd - 20, lineY + 3, true);
   }
 }
 
@@ -598,7 +601,19 @@ void LyraTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, const std:
     const int titleLineHeight = renderer.getLineHeight(UI_12_FONT_ID);
     const int titleBlockHeight = titleLineHeight * static_cast<int>(titleLines.size());
     const int authorHeight = book.author.empty() ? 0 : (renderer.getLineHeight(UI_10_FONT_ID) * 3 / 2);
-    const int totalBlockHeight = titleBlockHeight + authorHeight;
+    // Skizze: Fortschritt in ganzen Prozent, sobald der Reader einen Stand gespeichert hat.
+    int percent = -1;
+    const size_t slash = book.coverBmpPath.rfind('/');
+    if (GfxRenderer::isSketchStyle() && slash != std::string::npos) {
+      uint8_t value = 0;
+      HalFile file;
+      if (Storage.openFileForRead("HOME", book.coverBmpPath.substr(0, slash) + "/percent.bin", file) &&
+          file.read(&value, 1) == 1 && value <= 100) {
+        percent = value;
+      }
+    }
+    constexpr int PROGRESS_HEIGHT = 56;
+    const int totalBlockHeight = titleBlockHeight + authorHeight + (percent >= 0 ? PROGRESS_HEIGHT : 0);
     int titleY = tileY + tileHeight / 2 - totalBlockHeight / 2;
     const int textX = tileX + hPaddingInSelection + coverWidth + LyraMetrics::values.verticalSpacing;
     for (const auto& line : titleLines) {
@@ -608,6 +623,20 @@ void LyraTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, const std:
     if (!book.author.empty()) {
       titleY += renderer.getLineHeight(UI_10_FONT_ID) / 2;
       renderer.drawText(UI_10_FONT_ID, textX, titleY, author.c_str(), true);
+    }
+
+    if (percent >= 0) {
+      const int barWidth = tileX + tileWidth - textX - 2 * hPaddingInSelection;
+      const int barY = tileY + tileHeight / 2 - totalBlockHeight / 2 + titleBlockHeight + authorHeight + 18;
+      renderer.drawLine(textX, barY, textX + barWidth, barY, 2, true);
+      renderer.drawLine(textX, barY + 13, textX + barWidth, barY + 13, 2, true);
+      renderer.fillRect(textX, barY - 3, 2, 20, true);
+      renderer.fillRect(textX + barWidth - 1, barY - 3, 2, 20, true);
+      renderer.sketchHatch(textX, barY + 2, barWidth * percent / 100, 11, 5, true);
+      char label[8];
+      snprintf(label, sizeof(label), "%d %%", percent);
+      renderer.drawText(SMALL_FONT_ID, textX + barWidth - renderer.getTextWidth(SMALL_FONT_ID, label), barY + 20,
+                        label);
     }
   } else {
     drawEmptyRecents(renderer, rect);

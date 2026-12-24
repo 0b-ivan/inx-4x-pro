@@ -53,11 +53,16 @@ class GfxRenderer {
   std::vector<uint8_t*> bwBufferChunks;
   std::map<int, EpdFontFamily> fontMap;
   static inline bool sketchStyle = false;
-  int sketchTitleBaseId = 0;
-  int sketchTitleFontId = 0;
-  void sketchEdge(int x1, int y1, int x2, int y2, bool state) const;
+  static inline int sketchPaused = 0;
+  static bool sketchActive() { return sketchStyle && sketchPaused == 0; }
+  struct SketchFontAlias {
+    int from = 0;
+    int to = 0;
+  };
+  SketchFontAlias sketchFontAliases[3];
+  void plainLine(int x1, int y1, int x2, int y2, bool state) const;
+  void sketchStroke(int x1, int y1, int x2, int y2, int lineWidth, int over, int wobble, bool state) const;
   void sketchFrame(int x, int y, int width, int height, int lineWidth, bool state) const;
-  void sketchHatch(int x, int y, int width, int height, bool state) const;
   // Mutable because ensureSdCardFontReady() is const (called from layout code
   // that holds a const GfxRenderer&) but triggers SD card reads and heap
   // allocation inside the SdCardFont objects. Same pragmatic compromise as
@@ -239,11 +244,29 @@ class GfxRenderer {
   // Gilt für alles, was Rahmen über den Renderer zeichnet; Buchseiten nutzen keine.
   static void setSketchStyle(const bool enabled) { sketchStyle = enabled; }
   static bool isSketchStyle() { return sketchStyle; }
-  // Überschriften in `fontId` erscheinen im Skizzenstil in `sketchFontId`, sofern diese alle Zeichen kennt.
-  void setSketchTitleFont(const int fontId, const int sketchFontId) {
-    sketchTitleBaseId = fontId;
-    sketchTitleFontId = sketchFontId;
+  // Text in `fontId` erscheint im Skizzenstil in `sketchFontId`, sofern diese alle Zeichen kennt.
+  void addSketchFont(const int fontId, const int sketchFontId) {
+    for (auto& alias : sketchFontAliases) {
+      if (alias.to != 0) continue;
+      alias = {fontId, sketchFontId};
+      return;
+    }
   }
+  // Solange eine Instanz lebt, wird exakt gezeichnet (Buchseiten).
+  struct PlainStrokes {
+    PlainStrokes() { sketchPaused++; }
+    ~PlainStrokes() { sketchPaused--; }
+    PlainStrokes(const PlainStrokes&) = delete;
+    PlainStrokes& operator=(const PlainStrokes&) = delete;
+  };
+  // Schraffur, etwa als Füllung eines Reglers.
+  void sketchHatch(int x, int y, int width, int height, int gap, bool state) const;
+  // Gepunktete Hilfslinien: zwei waagrechte bei `top` und `bottom`, zwei senkrechte am Rand.
+  void drawSketchGuides(int top, int bottom) const;
+  // Überschießender Rahmen aus Einzelstrichen, für markierte Wörter.
+  void sketchBox(int x, int y, int width, int height) const;
+  // So weit reicht `sketchBox` höchstens über das Rechteck hinaus.
+  static constexpr int SKETCH_BOX_MARGIN = 10;
 
   // Drawing
   void drawPixel(int x, int y, bool state = true) const;

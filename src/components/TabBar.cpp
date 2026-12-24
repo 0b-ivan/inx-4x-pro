@@ -20,11 +20,16 @@ constexpr int kPillHeight = 36;
 
 void drawIcon(const GfxRenderer& renderer, const freeink::Icon& icon, const int x, const int y, const bool black) {
   const int rowBytes = (icon.w + 7) / 8;
+  // Skizze: Zeilen und Spalten leicht versetzt, damit Symbole wie von Hand gezogen wirken.
+  const bool sketch = GfxRenderer::isSketchStyle();
+  constexpr int WAVE[] = {0, 1, 0, -1};
   for (int row = 0; row < icon.h; row++) {
     for (int col = 0; col < icon.w; col++) {
       // Bit 0 ist Tinte.
       if ((icon.bits[row * rowBytes + col / 8] & (0x80 >> (col % 8))) == 0) {
-        renderer.drawPixel(x + col, y + row, black);
+        const int dx = sketch ? WAVE[(row / 5 + x) & 3] : 0;
+        const int dy = sketch ? WAVE[(col / 7 + y) & 3] : 0;
+        renderer.drawPixel(x + col + dx, y + row + dy, black);
       }
     }
   }
@@ -35,6 +40,10 @@ void draw(const GfxRenderer& renderer, const Tab selected) {
   const int top = renderer.getScreenHeight() - kHeight;
   renderer.fillRect(0, top, width, kHeight, false);
   renderer.fillRect(0, top, width, 2, true);
+  if (GfxRenderer::isSketchStyle()) {
+    renderer.drawLine(0, top, width - 1, top, true);
+    renderer.drawLine(0, top + 5, width - 1, top + 5, true);
+  }
 
   const freeink::Icon* const icons[kTabs] = {&icon_tab_read_28, &icon_tab_games_28, &icon_tab_apps_28,
                                              &icon_tab_settings_28};

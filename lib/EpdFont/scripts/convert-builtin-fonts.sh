@@ -81,9 +81,11 @@ python fontconvert.py inter_22_bold 22 \
   ../builtinFonts/source/NotoSansHebrew/NotoSansHebrew-Bold.ttf \
   ../builtinFonts/source/NotoSansArabic/NotoSansArabic-Bold.ttf > ../builtinFonts/inter_22_bold.h
 
-# Handschrift für die Titel im Design „Skizze“ (nur Latein).
-python fontconvert.py architects_22 22 \
-  ../builtinFonts/source/ArchitectsDaughter/ArchitectsDaughter-Regular.ttf > ../builtinFonts/architects_22.h
+# Handschrift für Titel und Abschnittsnamen im Design „Skizze“ (nur Latein).
+for size in 11 26; do
+  python fontconvert.py architects_${size} $size \
+    ../builtinFonts/source/ArchitectsDaughter/ArchitectsDaughter-Regular.ttf > ../builtinFonts/architects_${size}.h
+done
 
 python fontconvert.py notosans_8_regular 8 \
   ../builtinFonts/source/NotoSans/NotoSans-Regular.ttf \

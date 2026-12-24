@@ -42,6 +42,7 @@
 #include "activities/settings/SdFirmwareUpdateActivity.h"
 #include "apps_local/Shelf.h"
 #include "apps_local/rss/RssSync.h"
+#include "apps_local/ui/ToyboxFonts.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "images/LoadingIcon.h"
@@ -90,8 +91,10 @@ EpdFontFamily ui12FontFamily(&ui12RegularFont, &ui12BoldFont);
 
 EpdFont uiLargeBoldFont(&inter_22_bold);
 EpdFontFamily uiLargeFontFamily(&uiLargeBoldFont);
-EpdFont sketchTitleFont(&architects_22);
+EpdFont sketchTitleFont(&architects_26);
 EpdFontFamily sketchTitleFontFamily(&sketchTitleFont);
+EpdFont sketchLabelFont(&architects_11);
+EpdFontFamily sketchLabelFontFamily(&sketchLabelFont);
 
 // measurement of power button press duration calibration value
 unsigned long t1 = 0;
@@ -292,7 +295,10 @@ void setupDisplayAndFonts(bool seamless = false) {
   renderer.insertFont(SMALL_FONT_ID, smallFontFamily);
   renderer.insertFont(UI_LARGE_FONT_ID, uiLargeFontFamily);
   renderer.insertFont(SKETCH_TITLE_FONT_ID, sketchTitleFontFamily);
-  renderer.setSketchTitleFont(UI_LARGE_FONT_ID, SKETCH_TITLE_FONT_ID);
+  renderer.insertFont(SKETCH_LABEL_FONT_ID, sketchLabelFontFamily);
+  renderer.addSketchFont(UI_LARGE_FONT_ID, SKETCH_TITLE_FONT_ID);
+  // Große Zahlen und Überschriften der Spiele.
+  renderer.addSketchFont(toybox::kDisplayFontId, SKETCH_TITLE_FONT_ID);
 
   // Discover and load SD card fonts
   sdFontSystem.begin(renderer);

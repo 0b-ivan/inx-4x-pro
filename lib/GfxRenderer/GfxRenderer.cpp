@@ -14,6 +14,35 @@
 #include "FontCacheManager.h"
 
 namespace {
+// Kleinste Fläche, die skizziert wird; darunter (Punkte, Symbole) bleibt alles exakt.
+constexpr int SKETCH_MIN_WIDTH = 28;
+constexpr int SKETCH_MIN_HEIGHT = 20;
+// Kürzere Striche (Pfeile, Symbole) bleiben gerade.
+constexpr int SKETCH_MIN_STROKE = 40;
+// Einzelne Haarlinien ab dieser Länge sind Trennlinien.
+constexpr int SKETCH_MIN_SEPARATOR = 100;
+// Ab dieser Größe gilt ein Rahmen als Karte und bekommt eine Schraffurkante.
+constexpr int SKETCH_CARD_WIDTH = 160;
+constexpr int SKETCH_CARD_HEIGHT = 44;
+constexpr int SKETCH_SHADOW = 9;
+constexpr int SKETCH_SHADOW_GAP = 6;
+constexpr int SKETCH_CELL_GAP = 7;
+constexpr int SKETCH_CELL_MAX = 120;
+
+bool sketchable(const int width, const int height) { return width >= SKETCH_MIN_WIDTH && height >= SKETCH_MIN_HEIGHT; }
+
+// Zufall, der nur von den Koordinaten abhängt, damit ein Neuzeichnen gleich aussieht.
+int sketchRandom(const int a, const int b, const int salt, const int low, const int high) {
+  uint32_t h =
+      static_cast<uint32_t>(a) * 2654435761u ^ static_cast<uint32_t>(b) * 40503u ^ static_cast<uint32_t>(salt) * 97531u;
+  h ^= h >> 15;
+  h *= 2246822519u;
+  h ^= h >> 13;
+  return low + static_cast<int>(h % static_cast<uint32_t>(high - low + 1));
+}
+}  // namespace
+
+namespace {
 
 /**
  * Resolves the requested style to the best available style in the given SD card font.
@@ -181,15 +210,16 @@ void GfxRenderer::insertFont(const int fontId, EpdFontFamily font) {
 }
 
 int GfxRenderer::resolveTextFontId(const int fontId, const char* text, const EpdFontFamily::Style style) const {
-  if (sketchStyle && sketchTitleFontId != 0 && fontId == sketchTitleBaseId && text != nullptr) {
-    const auto sketchIt = fontMap.find(sketchTitleFontId);
+  for (const auto& alias : sketchFontAliases) {
+    if (!sketchActive() || text == nullptr || alias.to == 0 || fontId != alias.from) continue;
+    const auto sketchIt = fontMap.find(alias.to);
     if (sketchIt != fontMap.end()) {
       const char* cursor = text;
       uint32_t cp;
       while ((cp = utf8NextCodepoint(reinterpret_cast<const uint8_t**>(&cursor)))) {
         if (!sketchIt->second.hasCodepoint(cp, style)) return fontId;
       }
-      return sketchTitleFontId;
+      return alias.to;
     }
   }
   if (fallbackFontMap_.empty() || text == nullptr || *text == '\0') {
@@ -767,7 +797,16 @@ const char* resolveVisualText(const char* text, std::string& visualBuffer, const
 }
 }  // namespace
 
-void GfxRenderer::drawLine(int x1, int y1, int x2, int y2, const bool state) const {
+void GfxRenderer::drawLine(const int x1, const int y1, const int x2, const int y2, const bool state) const {
+  if (sketchActive() && state &&
+      ((y1 == y2 && std::abs(x2 - x1) >= SKETCH_MIN_STROKE) || (x1 == x2 && std::abs(y2 - y1) >= SKETCH_MIN_STROKE))) {
+    sketchStroke(x1, y1, x2, y2, 1, 4, 1, true);
+    return;
+  }
+  plainLine(x1, y1, x2, y2, state);
+}
+
+void GfxRenderer::plainLine(int x1, int y1, int x2, int y2, const bool state) const {
   if (fontCacheManager_ && fontCacheManager_->isScanning()) return;
   if (x1 == x2) {
     if (y2 < y1) {
@@ -810,6 +849,11 @@ void GfxRenderer::drawLine(int x1, int y1, int x2, int y2, const bool state) con
 }
 
 void GfxRenderer::drawLine(int x1, int y1, int x2, int y2, const int lineWidth, const bool state) const {
+  if (lineWidth > 1 && sketchActive() && state &&
+      ((y1 == y2 && std::abs(x2 - x1) >= SKETCH_MIN_STROKE) || (x1 == x2 && std::abs(y2 - y1) >= SKETCH_MIN_STROKE))) {
+    sketchStroke(x1, y1, x2, y2, lineWidth, 4, 1, true);
+    return;
+  }
   if (lineWidth <= 1) {
     drawLine(x1, y1, x2, y2, state);
     return;
@@ -835,72 +879,107 @@ void GfxRenderer::drawLine(int x1, int y1, int x2, int y2, const int lineWidth, 
   }
 }
 
-namespace {
-// Kleinste Fläche, die skizziert wird; darunter (Punkte, Symbole) bleibt alles exakt.
-constexpr int SKETCH_MIN_WIDTH = 28;
-constexpr int SKETCH_MIN_HEIGHT = 20;
-// Ab dieser Größe gilt ein Rahmen als Karte und bekommt eine Schraffurkante.
-constexpr int SKETCH_CARD_WIDTH = 160;
-constexpr int SKETCH_CARD_HEIGHT = 44;
-constexpr int SKETCH_SHADOW = 5;
-constexpr int SKETCH_HATCH_GAP = 5;
-constexpr int SKETCH_CELL_MAX = 120;
-
-bool sketchable(const int width, const int height) { return width >= SKETCH_MIN_WIDTH && height >= SKETCH_MIN_HEIGHT; }
-
-// Überstand einer Ecke, 2 bis 5 px. Hängt nur von den Koordinaten ab, damit ein Neuzeichnen gleich aussieht.
-int sketchJitter(const int a, const int b) {
-  const uint32_t h = static_cast<uint32_t>(a) * 2654435761u ^ static_cast<uint32_t>(b) * 40503u;
-  return 2 + static_cast<int>((h >> 13) & 3u);
-}
-}  // namespace
-
-// Gerade Kante (waagrecht oder senkrecht), an beiden Enden verlängert und auf den Schirm beschnitten.
-void GfxRenderer::sketchEdge(int x1, int y1, int x2, int y2, const bool state) const {
-  const int maxX = getScreenWidth() - 1;
-  const int maxY = getScreenHeight() - 1;
+// Waagrechter oder senkrechter Federstrich: leicht schief, in der Mitte gebogen, an den Enden bis `over` verlängert.
+void GfxRenderer::sketchStroke(const int x1, const int y1, const int x2, const int y2, const int lineWidth,
+                               const int over, const int wobble, const bool state) const {
   const bool horizontal = y1 == y2;
-  if (horizontal) {
-    if (y1 < 0 || y1 > maxY) return;
-    x1 -= sketchJitter(x1, y1);
-    x2 += sketchJitter(x2, y1);
-  } else {
-    if (x1 < 0 || x1 > maxX) return;
-    y1 -= sketchJitter(x1, y1);
-    y2 += sketchJitter(x1, y2);
+  const int maxAlong = (horizontal ? getScreenWidth() : getScreenHeight()) - 1;
+  const int maxAcross = (horizontal ? getScreenHeight() : getScreenWidth()) - 1;
+  int from = horizontal ? std::min(x1, x2) : std::min(y1, y2);
+  int to = horizontal ? std::max(x1, x2) : std::max(y1, y2);
+  const int across = horizontal ? y1 : x1;
+  if (across < 0 || across > maxAcross) return;
+  if (over > 0) {
+    from -= sketchRandom(x1, y1, lineWidth, over / 2, over + over / 2);
+    to += sketchRandom(x2, y2, lineWidth, over / 2, over + over / 2);
   }
-  drawLine(std::clamp(x1, 0, maxX), std::clamp(y1, 0, maxY), std::clamp(x2, 0, maxX), std::clamp(y2, 0, maxY), state);
+  from = std::clamp(from, 0, maxAlong);
+  to = std::clamp(to, 0, maxAlong);
+
+  const int startOff = sketchRandom(across, from, 1 + wobble, -wobble, wobble);
+  const int endOff = sketchRandom(across, to, 2 + wobble, -wobble, wobble);
+  const int bend = sketchRandom(across, from + to, 3 + wobble, -wobble - 1, wobble + 1);
+  constexpr int SEGMENTS = 6;
+  int prevAlong = from;
+  int prevAcross = across + startOff;
+  for (int i = 1; i <= SEGMENTS; i++) {
+    const int along = from + (to - from) * i / SEGMENTS;
+    const int off =
+        startOff + (endOff - startOff) * i / SEGMENTS + bend * 4 * i * (SEGMENTS - i) / (SEGMENTS * SEGMENTS);
+    for (int w = 0; w < lineWidth; w++) {
+      const int a = std::clamp(prevAcross + w, 0, maxAcross);
+      const int b = std::clamp(across + off + w, 0, maxAcross);
+      if (horizontal) {
+        plainLine(prevAlong, a, along, b, state);
+      } else {
+        plainLine(a, prevAlong, b, along, state);
+      }
+    }
+    prevAlong = along;
+    prevAcross = across + off;
+  }
 }
 
 void GfxRenderer::sketchFrame(const int x, const int y, const int width, const int height, const int lineWidth,
                               const bool state) const {
   const int right = x + width - 1;
   const int bottom = y + height - 1;
-  for (int i = 0; i < std::max(lineWidth, 2); i++) {
-    sketchEdge(x, y + i, right, y + i, state);
-    sketchEdge(x, bottom - i, right, bottom - i, state);
-    sketchEdge(x + i, y, x + i, bottom, state);
-    sketchEdge(right - i, y, right - i, bottom, state);
-  }
+  const int stroke = std::max(lineWidth, 2);
+  constexpr int OVER = 6;
+  sketchStroke(x, y, right, y, stroke, OVER, 1, state);
+  sketchStroke(x, bottom - stroke + 1, right, bottom - stroke + 1, stroke, OVER, 1, state);
+  sketchStroke(x, y, x, bottom, stroke, OVER, 1, state);
+  sketchStroke(right - stroke + 1, y, right - stroke + 1, bottom, stroke, OVER, 1, state);
+  // Zweiter, dünner Strich wie beim Nachziehen mit dem Stift.
+  sketchStroke(x, y + 1, right, y + 1, 1, OVER / 2, 2, state);
+  sketchStroke(x, bottom - 1, right, bottom - 1, 1, OVER / 2, 2, state);
+  sketchStroke(x + 1, y, x + 1, bottom, 1, OVER / 2, 2, state);
+  sketchStroke(right - 1, y, right - 1, bottom, 1, OVER / 2, 2, state);
   if (width >= SKETCH_CARD_WIDTH && height >= SKETCH_CARD_HEIGHT) {
-    sketchHatch(right + 2, y + SKETCH_SHADOW, SKETCH_SHADOW, height - 1, state);
-    sketchHatch(x + SKETCH_SHADOW, bottom + 2, width - SKETCH_SHADOW, SKETCH_SHADOW, state);
+    sketchHatch(right + 2, y + SKETCH_SHADOW, SKETCH_SHADOW, height, SKETCH_SHADOW_GAP, state);
+    sketchHatch(x + SKETCH_SHADOW, bottom + 2, width - SKETCH_SHADOW, SKETCH_SHADOW, SKETCH_SHADOW_GAP, state);
   }
 }
 
-// Schräge Schraffur (45 Grad) innerhalb des Rechtecks.
-void GfxRenderer::sketchHatch(const int x, const int y, const int width, const int height, const bool state) const {
+void GfxRenderer::sketchBox(const int x, const int y, const int width, const int height) const {
+  if (!sketchActive()) return;
+  const int right = x + width - 1;
+  const int bottom = y + height - 1;
+  sketchStroke(x, y, right, y, 2, 5, 1, true);
+  sketchStroke(x, bottom, right, bottom, 2, 5, 1, true);
+  sketchStroke(x, y, x, bottom, 2, 5, 1, true);
+  sketchStroke(right, y, right, bottom, 2, 5, 1, true);
+}
+
+// Steile Schraffur (rund 55 Grad) innerhalb des Rechtecks, `gap` Pixel waagrecht zwischen den Strichen.
+void GfxRenderer::sketchHatch(const int x, const int y, const int width, const int height, const int gap,
+                              const bool state) const {
   const int x0 = std::max(x, 0);
   const int x1 = std::min(x + width, getScreenWidth());
   const int y1 = std::min(y + height, getScreenHeight());
   for (int py = std::max(y, 0); py < y1; py++) {
-    int px = x0 + (SKETCH_HATCH_GAP - (x0 + py) % SKETCH_HATCH_GAP) % SKETCH_HATCH_GAP;
-    for (; px < x1; px += SKETCH_HATCH_GAP) drawPixel(px, py, state);
+    for (int px = x0; px < x1; px++) {
+      if ((px * 10 + py * 7) % (gap * 10) < 10) drawPixel(px, py, state);
+    }
+  }
+}
+
+void GfxRenderer::drawSketchGuides(const int top, const int bottom) const {
+  if (!sketchActive()) return;
+  const int width = getScreenWidth();
+  const int height = getScreenHeight();
+  for (int px = 0; px < width; px += 5) {
+    drawPixel(px, top, true);
+    drawPixel(px, bottom, true);
+  }
+  for (int py = 0; py < height; py += 5) {
+    drawPixel(20, py, true);
+    drawPixel(width - 26, py, true);
   }
 }
 
 void GfxRenderer::drawRect(const int x, const int y, const int width, const int height, const bool state) const {
-  if (sketchStyle && sketchable(width, height)) {
+  if (sketchActive() && sketchable(width, height)) {
     sketchFrame(x, y, width, height, 1, state);
     return;
   }
@@ -913,7 +992,7 @@ void GfxRenderer::drawRect(const int x, const int y, const int width, const int 
 // Border is inside the rectangle
 void GfxRenderer::drawRect(const int x, const int y, const int width, const int height, const int lineWidth,
                            const bool state) const {
-  if (sketchStyle && sketchable(width, height)) {
+  if (sketchActive() && sketchable(width, height)) {
     sketchFrame(x, y, width, height, lineWidth, state);
     return;
   }
@@ -986,7 +1065,7 @@ void GfxRenderer::drawRoundedRect(const int x, const int y, const int width, con
 
   // Kreise (Regler, Punkte) bleiben rund.
   const bool circle = width == height && cornerRadius * 2 >= width;
-  if (sketchStyle && !circle && sketchable(width, height)) {
+  if (sketchActive() && !circle && sketchable(width, height)) {
     sketchFrame(x, y, width, height, lineWidth, state);
     return;
   }
@@ -1036,6 +1115,10 @@ void GfxRenderer::drawRoundedRect(const int x, const int y, const int width, con
 }
 
 void GfxRenderer::fillRect(const int x, const int y, const int width, const int height, const bool state) const {
+  if (sketchActive() && state && height == 1 && width >= SKETCH_MIN_SEPARATOR) {
+    sketchStroke(x, y, x + width - 1, y, 1, 4, 1, true);
+    return;
+  }
   if (state) {
     fillRectImpl<Color::Black>(x, y, width, height);
   } else {
@@ -1072,10 +1155,10 @@ void GfxRenderer::drawPixelDither<Color::DarkGray>(const int x, const int y) con
 
 void GfxRenderer::fillRectDither(const int x, const int y, const int width, const int height, Color color) const {
   // Skizze: graue Spielfelder werden schraffiert. Größere Flächen bleiben Raster.
-  if (sketchStyle && color == Color::LightGray && sketchable(width, height) && width <= SKETCH_CELL_MAX &&
+  if (sketchActive() && color == Color::LightGray && sketchable(width, height) && width <= SKETCH_CELL_MAX &&
       height <= SKETCH_CELL_MAX) {
     fillRect(x, y, width, height, false);
-    sketchHatch(x, y, width, height, true);
+    sketchHatch(x, y, width, height, SKETCH_CELL_GAP, true);
     return;
   }
   switch (color) {
@@ -1352,7 +1435,7 @@ void GfxRenderer::fillRoundedRect(const int x, const int y, const int width, con
     return;
   }
 
-  if (sketchStyle && color == Color::Black && !(width == height && cornerRadius * 2 >= width) &&
+  if (sketchActive() && color == Color::Black && !(width == height && cornerRadius * 2 >= width) &&
       sketchable(width, height)) {
     fillRect(x, y, width, height, true);
     sketchFrame(x, y, width, height, 2, true);
