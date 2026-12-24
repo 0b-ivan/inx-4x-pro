@@ -63,6 +63,92 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(sorted(entries), ["Angela Merkel", "Haus"])
         self.assertEqual(forms, {"Merkel": {"Angela Merkel"}})
 
+    def test_cirrus_klammertitel_und_mehrdeutiges(self):
+        def doc(title, score, categories=(), redirects=(), text=None):
+            return {
+                "title": title,
+                "namespace": 0,
+                "opening_text": text or f"Über {title}.",
+                "popularity_score": score,
+                "category": list(categories),
+                "redirect": [{"namespace": 0, "title": r} for r in redirects],
+            }
+
+        docs = [
+            doc("Python", 0.9, ["Begriffsklärung"], text="Python steht für:"),
+            doc("Python (Mythologie)", 0.8),
+            doc("Python (Programmiersprache)", 0.3, ["Objektorientierte Programmiersprache"]),
+            doc("Docker (Software)", 0.01, ["Virtualisierungssoftware"]),
+            doc("Franz Kafka", 0.7, redirects=["Kafka"]),
+            doc("Apache Kafka", 0.02, ["Freie Software"]),
+            doc("Domain Name System", 0.5, redirects=["Domänennamensystem", "DNS"]),
+            doc("SWIFT", 0.6),
+            doc("Swift (Programmiersprache)", 0.02, ["Programmiersprache"]),
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "dump.json"
+            source.write_text(
+                "".join('{"index":{}}\n' + json.dumps(d) + "\n" for d in docs), encoding="utf-8"
+            )
+            # Nur 5 nach Beliebtheit: die Technikartikel kommen trotzdem mit.
+            entries, forms = build.read_cirrus(str(source), limit=5)
+        self.assertTrue(entries["Python"].startswith("Python (Programmiersprache)\n"))
+        self.assertIn("Python (Mythologie)", entries["Python"])
+        self.assertEqual(forms["Docker"], {"Docker (Software)"})
+        self.assertTrue(entries["Kafka"].startswith("Apache Kafka\n"))
+        self.assertIn("Franz Kafka", entries["Kafka"])
+        self.assertEqual(forms["DNS"], {"Domain Name System"})
+        # Ein Eintrag für „Swift“ und „SWIFT“, die Technik zuerst.
+        self.assertTrue(entries["SWIFT"].startswith("Swift (Programmiersprache)\n"))
+        self.assertIn("\n\nSWIFT\n", entries["SWIFT"])
+        self.assertEqual(build.probe(["python", "docker", "dns", "Terraform"], entries, forms), ["Terraform"])
+
+    def test_abkuerzungen_aus_der_einleitung(self):
+        self.assertEqual(build.abbreviations("Secure Shell oder SSH bezeichnet ein Protokoll."), ["SSH"])
+        self.assertEqual(build.abbreviations("Das Domain Name System, deutsch Domain-Namen-System, (DNS) ist"), ["DNS"])
+        self.assertEqual(build.abbreviations("Eine Schnittstelle (englisch interface, kurz API) ist"), ["API"])
+        self.assertEqual(build.abbreviations("Transport Layer Security (TLS, deutsch X) ist"), ["TLS"])
+        self.assertEqual(build.clean_intro("Git [] ist. Python ([], []) auch."), "Git ist. Python auch.")
+        docs = [
+            {
+                "title": "Secure Shell",
+                "namespace": 0,
+                "opening_text": "Secure Shell oder SSH bezeichnet ein Netzwerkprotokoll.",
+                "popularity_score": 0.1,
+                "category": ["Netzwerkprotokoll"],
+            }
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "dump.json"
+            source.write_text("".join('{"index":{}}\n' + json.dumps(d) + "\n" for d in docs), encoding="utf-8")
+            entries, forms = build.read_cirrus(str(source))
+        self.assertEqual(build.probe(["ssh"], entries, forms), [])
+
+    def test_herkunft_und_fremde_schrift_fallen_weg(self):
+        intro = "Ein Phänomen (bildungssprachlich auch Phänomenon, Plural Phänomene; von altgriechisch x) ist etwas."
+        self.assertEqual(build.drop_etymology(intro), "Ein Phänomen ist etwas.")
+        kurz = "Das Domain Name System (DNS) ist ein System."
+        self.assertEqual(build.drop_etymology(kurz), kurz)
+        self.assertEqual(build.clean_intro("von φαινόμενον phainomenon, Kreiszahl π"), "von phainomenon, Kreiszahl π")
+
+    def test_passende_abkuerzung_steht_vorn(self):
+        def doc(title, score, text):
+            return {"title": title, "namespace": 0, "opening_text": text, "popularity_score": score,
+                    "category": ["Netzwerkprotokoll"]}
+
+        docs = [
+            doc("Let’s Encrypt", 0.9, "Let’s Encrypt stellt Zertifikate aus (TLS)."),
+            doc("Transport Layer Security", 0.1, "Transport Layer Security (TLS) ist ein Protokoll."),
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "dump.json"
+            source.write_text("".join('{"index":{}}\n' + json.dumps(d) + "\n" for d in docs), encoding="utf-8")
+            entries, _ = build.read_cirrus(str(source))
+        self.assertTrue(entries["TLS"].startswith("Transport Layer Security\n"))
+
+    def test_computing_ist_ueber_das_erste_wort_erreichbar(self):
+        self.assertEqual(build.title_key("Cloud Computing"), "Cloud")
+
     def test_kuerzen_am_satzende(self):
         self.assertEqual(build.shorten("Erster Satz. Zweiter Satz.", 20), "Erster Satz.")
 

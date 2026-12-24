@@ -3,8 +3,6 @@
 #include <GfxRenderer.h>
 #include <Logging.h>
 
-#include <iterator>
-
 #include "CrossPointSettings.h"
 #include "ReaderFontSizes.h"
 #include "fontIds.h"
@@ -46,23 +44,7 @@ void SdCardFontSystem::begin(GfxRenderer& renderer) {
   };
   SETTINGS.sdFontResolverCtx = this;
 
-  // If user has a saved SD font selection, load it
-  if (SETTINGS.sdFontFamilyName[0] != '\0') {
-    const auto* family = registry_.findFamily(SETTINGS.sdFontFamilyName);
-    if (family) {
-      if (manager_.loadFamily(*family, renderer, SETTINGS.fontPointSize)) {
-        snapFontPointSizeTo(manager_.currentPointSize());
-        setupUiFallbacks(renderer);
-        LOG_DBG("SDFS", "Loaded SD card font family: %s", SETTINGS.sdFontFamilyName);
-      } else {
-        LOG_ERR("SDFS", "Failed to load SD font family: %s (clearing)", SETTINGS.sdFontFamilyName);
-        SETTINGS.clearSdFontFamily();
-      }
-    } else {
-      LOG_DBG("SDFS", "SD font family not found on card: %s (clearing)", SETTINGS.sdFontFamilyName);
-      SETTINGS.clearSdFontFamily();
-    }
-  }
+  ensureLoaded(renderer);
 
   LOG_DBG("SDFS", "SD font system ready (%d families discovered)", registry_.getFamilyCount());
 }
@@ -78,28 +60,24 @@ void SdCardFontSystem::ensureLoaded(GfxRenderer& renderer) {
     registry_.discover();
   }
 
-  const char* wantedFamily = SETTINGS.sdFontFamilyName;
+  const char* wanted = wantedFamily();
   const std::string& currentFamily = manager_.currentFamilyName();
 
-  if (wantedFamily[0] == '\0') {
+  if (wanted[0] == '\0') {
     if (!currentFamily.empty()) {
       manager_.unloadAll(renderer);
     }
-    // Back on a built-in family, which exists only at BUILTIN_READER_POINT_SIZES:
-    // a size inherited from an SD family has to come back into that set.
-    snapFontPointSizeTo(snapToNearestPointSize(BUILTIN_READER_POINT_SIZES, std::size(BUILTIN_READER_POINT_SIZES),
-                                               SETTINGS.fontPointSize));
     return;
   }
 
   // Reload if family changed OR if the user-selected size maps to a
   // different file than what's currently loaded OR if the registry was
   // just rediscovered (file may have been replaced on disk).
-  bool familyMatches = (currentFamily == wantedFamily);
+  bool familyMatches = (currentFamily == wanted);
   if (familyMatches) {
-    const auto* family = registry_.findFamily(wantedFamily);
+    const auto* family = registry_.findFamily(wanted);
     if (!family) {
-      LOG_DBG("SDFS", "SD font family disappeared: %s (clearing)", wantedFamily);
+      LOG_DBG("SDFS", "SD font family disappeared: %s (clearing)", wanted);
       manager_.unloadAll(renderer);
       SETTINGS.clearSdFontFamily();
       return;
@@ -110,7 +88,7 @@ void SdCardFontSystem::ensureLoaded(GfxRenderer& renderer) {
     // the setting still names a size this family does not ship.
     snapFontPointSizeTo(wantedPt);
     if (!registryWasDirty && wantedPt == manager_.currentPointSize()) return;
-    LOG_DBG("SDFS", "Reloading %s: size %u -> %u%s", wantedFamily, manager_.currentPointSize(), wantedPt,
+    LOG_DBG("SDFS", "Reloading %s: size %u -> %u%s", wanted, manager_.currentPointSize(), wantedPt,
             registryWasDirty ? " [registry dirty]" : "");
   }
 
@@ -118,20 +96,49 @@ void SdCardFontSystem::ensureLoaded(GfxRenderer& renderer) {
     manager_.unloadAll(renderer);
   }
 
-  const auto* family = registry_.findFamily(wantedFamily);
+  const auto* family = registry_.findFamily(wanted);
   if (family) {
     if (manager_.loadFamily(*family, renderer, SETTINGS.fontPointSize)) {
       snapFontPointSizeTo(manager_.currentPointSize());
       setupUiFallbacks(renderer);
-      LOG_DBG("SDFS", "Loaded SD font family: %s", wantedFamily);
+      LOG_DBG("SDFS", "Loaded SD font family: %s", wanted);
     } else {
-      LOG_ERR("SDFS", "Failed to load SD font family: %s (clearing)", wantedFamily);
+      LOG_ERR("SDFS", "Failed to load SD font family: %s (clearing)", wanted);
       SETTINGS.clearSdFontFamily();
     }
   } else {
-    LOG_DBG("SDFS", "SD font family not found: %s (clearing)", wantedFamily);
+    LOG_DBG("SDFS", "SD font family not found: %s (clearing)", wanted);
     SETTINGS.clearSdFontFamily();
   }
+}
+
+const char* SdCardFontSystem::wantedFamily() const {
+  if (SETTINGS.sdFontFamilyName[0] != '\0') return SETTINGS.sdFontFamilyName;
+  if (SETTINGS.fontPointSize != BUILTIN_READER_POINT_SIZE && registry_.findFamily(BUILTIN_READER_SD_FAMILY)) {
+    return BUILTIN_READER_SD_FAMILY;
+  }
+  return "";
+}
+
+void SdCardFontSystem::loadSerifSizes(GfxRenderer& renderer, const uint8_t* pointSizes, const size_t count) {
+  manager_.unloadAll(renderer);
+  const auto* family = registry_.findFamily(BUILTIN_READER_SD_FAMILY);
+  if (!family) return;
+  for (size_t i = 0; i < count; i++) {
+    manager_.loadFamilyExtraSize(*family, renderer, pointSizes[i]);
+  }
+}
+
+int SdCardFontSystem::serifFontId(GfxRenderer& renderer, const uint8_t pointSize) {
+  const auto* family = registry_.findFamily(BUILTIN_READER_SD_FAMILY);
+  // loadFamilyExtraSize returns the already loaded font of that size.
+  const int id = family ? manager_.loadFamilyExtraSize(*family, renderer, pointSize) : 0;
+  return id != 0 ? id : NOTOSERIF_14_FONT_ID;
+}
+
+void SdCardFontSystem::releaseSerifSizes(GfxRenderer& renderer) {
+  manager_.unloadAll(renderer);
+  ensureLoaded(renderer);
 }
 
 void SdCardFontSystem::setupUiFallbacks(GfxRenderer& renderer) {
