@@ -17,6 +17,7 @@
 #include "util/DictForms.h"
 #include "util/DictTabs.h"
 #include "util/DictionaryRegistry.h"
+#include "util/TermAliases.h"
 #include "util/TermMarks.h"
 
 namespace {
@@ -141,6 +142,17 @@ void DictionaryWordSelectActivity::linkSplitWords() {
 bool DictionaryWordSelectActivity::lookUpSelected(std::string& definition, std::string& headword,
                                                   Dictionary::LookupResult& result) {
   const WordBox& word = words[selected];
+  if (openName == "de-wikipedia") {
+    // Die Zuordnung braucht die Schreibweise im Buch, cleanWord schriebe klein.
+    const std::string printed = word.text;
+    const auto core = TermMarks::core(printed.c_str());
+    const char* article =
+        TermAliases::wikipediaArticle(pressedTerm.empty() ? printed.substr(core.start, core.length) : pressedTerm);
+    if (article) {
+      if (dict.lookup(article, definition, headword, &result)) return true;
+      if (result != Dictionary::LookupResult::NotFound) return false;
+    }
+  }
   if (!pressedTerm.empty()) return dict.lookup(pressedTerm.c_str(), definition, headword, &result);
   if (word.partner >= 0) {
     const bool isFirst = word.partner > selected;

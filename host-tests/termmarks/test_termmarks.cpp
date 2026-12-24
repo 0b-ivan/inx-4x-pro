@@ -2,6 +2,7 @@
 #include <cstdio>
 #include <string>
 
+#include "util/TermAliases.h"
 #include "util/TermList.h"
 #include "util/TermMarks.h"
 
@@ -33,6 +34,12 @@ int main() {
   assert(wall.start == 5 && wall.length == 8);
   assert(marks.find("Hyper-V").length == 7);
   assert(!marks.matches("Ost-West"));
+
+  assert(std::string(TermAliases::wikipediaArticle("TLS")) == "Transport Layer Security");
+  assert(std::string(TermAliases::wikipediaArticle("CPUs")) == "Mikroprozessor");
+  assert(!TermAliases::wikipediaArticle("Ram"));
+  assert(!TermAliases::wikipediaArticle("Containerschiff"));
+  for (const auto& alias : TermAliases::WIKIPEDIA) assert(marks.matches(alias.term));
 
   puts("termmarks: ok");
   return 0;
