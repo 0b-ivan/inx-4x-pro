@@ -13,6 +13,7 @@
 #include "EpubReaderMenuActivity.h"
 #include "ProgressMapper.h"
 #include "ReaderActivity.h"
+#include "util/TermMarks.h"
 
 class EpubReaderActivity final : public ReaderActivity {
   std::shared_ptr<Epub> epub;
@@ -39,6 +40,19 @@ class EpubReaderActivity final : public ReaderActivity {
   bool automaticPageTurnActive = false;
   bool showBookmarkMessage = false;
   bool showDictionaryMessage = false;
+  // Underlined technical terms of the page on screen; written by the render
+  // task, read under RenderLock when a tap arrives.
+  struct TermBox {
+    int16_t x, y, width;
+    std::string term;
+  };
+  TermMarks terms;
+  bool termsLoaded = false;
+  std::vector<TermBox> termBoxes;
+  void loadTerms();
+  void markPageTerms(const Page& page, int fontId, int marginLeft, int marginTop);
+  // The term under the point, empty if there is none.
+  std::string tappedTerm(int x, int y) const;
   unsigned long dictionaryMessageTime = 0UL;
   bool currentPageBookmarked = false;
   int idlePrewarmSpine = -1;
@@ -90,7 +104,7 @@ class EpubReaderActivity final : public ReaderActivity {
   void onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction action);
   void openReaderMenu();
   // With a screen point, looks up the word under it directly.
-  void openDictionaryWordSelect(const int* pressX = nullptr, const int* pressY = nullptr);
+  void openDictionaryWordSelect(const int* pressX = nullptr, const int* pressY = nullptr, std::string term = {});
   bool launchKOReaderSync();
   void toggleAutoPageTurn(uint8_t selectedPageTurnOption);
   void loadCachedBookmarks();
@@ -124,6 +138,7 @@ class EpubReaderActivity final : public ReaderActivity {
   bool skipPages(int amount) override;
   bool isAtEndOfBook() const override;
   void onReturnFromEndOfBook() override;
+  void onReaderSettingsChanged() override;
 
   bool skipLoopDelay() override;
 

@@ -36,10 +36,12 @@
 #include "RecentBooksStore.h"
 #include "SdCardFontSystem.h"
 #include "activities/settings/TextSettingsActivity.h"
+#include "apps_local/trivia/AwsGlossary.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "util/BookmarkUtil.h"
 #include "util/ScreenshotUtil.h"
+#include "util/TermList.h"
 
 namespace {
 constexpr int PAGE_TURN_RATES[] = {1, 1, 3, 6, 12};
@@ -266,7 +268,7 @@ void EpubReaderActivity::showBuildPopup(GfxRenderer& renderer, int& pagesUntilFu
   buildPopupPending = false;
 }
 
-void EpubReaderActivity::openDictionaryWordSelect(const int* pressX, const int* pressY) {
+void EpubReaderActivity::openDictionaryWordSelect(const int* pressX, const int* pressY, std::string term) {
   if (SETTINGS.dictionaryName[0] == '\0') {
     showDictionaryMessage = true;
     dictionaryMessageTime = millis();
@@ -286,7 +288,7 @@ void EpubReaderActivity::openDictionaryWordSelect(const int* pressX, const int* 
   const bool german = epub && epub->getLanguage().compare(0, 2, "de") == 0;
   auto select = std::make_unique<DictionaryWordSelectActivity>(renderer, mappedInput, std::move(page),
                                                                orientedMarginLeft, orientedMarginTop, german);
-  if (pressX && pressY) select->lookUpAt(*pressX, *pressY);
+  if (pressX && pressY) select->lookUpAt(*pressX, *pressY, std::move(term));
   startActivityForResult(std::move(select), [this](const ActivityResult&) { requestUpdate(); });
 }
 
@@ -376,6 +378,17 @@ void EpubReaderActivity::loop() {
     int pressY = 0;
     if (mappedInput.wasScreenLongPress(pressX, pressY)) {
       openDictionaryWordSelect(&pressX, &pressY);
+      return;
+    }
+  }
+
+  // A tap on an underlined term looks it up instead of turning the page.
+  int tapX = 0;
+  int tapY = 0;
+  if (!automaticPageTurnActive && !atEndOfBook && mappedInput.wasScreenTapped(tapX, tapY)) {
+    std::string term = tappedTerm(tapX, tapY);
+    if (!term.empty()) {
+      openDictionaryWordSelect(&tapX, &tapY, std::move(term));
       return;
     }
   }
@@ -886,6 +899,17 @@ bool EpubReaderActivity::launchKOReaderSync() {
   return true;
 }
 
+void EpubReaderActivity::onReaderSettingsChanged() {
+  if (section) {
+    rememberCurrentContentOffset();
+    cachedSpineIndex = currentSpineIndex;
+    cachedChapterTotalPageCount = section->pageCount;
+    nextPageNumber = section->currentPage;
+  }
+  ReaderUtils::applyOrientation(renderer, SETTINGS.orientation);
+  section.reset();
+}
+
 void EpubReaderActivity::applyOrientation(const uint8_t orientation) {
   if (SETTINGS.orientation == orientation) {
     return;
@@ -1009,6 +1033,7 @@ bool EpubReaderActivity::skipLoopDelay() {
 
 void EpubReaderActivity::renderBook() {
   if (!epub) return;
+  termBoxes.clear();  // filled again once a text page is drawn
 
   const auto showPendingSyncSaveError = [this]() {
     if (!pendingSyncSaveError) return;
@@ -1373,6 +1398,79 @@ void EpubReaderActivity::rememberCurrentContentOffset() {
   }
 }
 
+void EpubReaderActivity::loadTerms() {
+  terms = TermMarks();
+  if (!termsLoaded) return;
+  terms.reserve(std::size(TermList::TERMS) + std::size(trivia::kAwsGlossary));
+  for (const char* term : TermList::TERMS) terms.add(term);
+  for (const auto& entry : trivia::kAwsGlossary) terms.add(entry.match);
+
+  // Own terms, one per line.
+  HalFile file;
+  if (Storage.openFileForRead("ERS", "/dictionaries/begriffe.txt", file)) {
+    constexpr size_t MAX_OWN_TERMS = 2000;
+    std::string line;
+    size_t count = 0;
+    while (count < MAX_OWN_TERMS) {
+      const int c = file.read();
+      if (c < 0 || c == '\n' || c == '\r') {
+        if (!line.empty()) {
+          terms.add(line.c_str());
+          count++;
+          line.clear();
+        }
+        if (c < 0) break;
+      } else if (line.size() < 64) {
+        line.push_back(static_cast<char>(c));
+      }
+    }
+  }
+  terms.finish();
+}
+
+// Draws a dotted line under every known term and remembers where it is.
+void EpubReaderActivity::markPageTerms(const Page& page, const int fontId, const int marginLeft, const int marginTop) {
+  termBoxes.clear();
+  // Without a dictionary or touch there is nothing a mark could open.
+  const bool wanted = SETTINGS.markTerms && SETTINGS.touchReaderControls && SETTINGS.dictionaryName[0] != '\0';
+  if (wanted != termsLoaded) {
+    termsLoaded = wanted;
+    loadTerms();
+  }
+  if (terms.empty()) return;
+  const int ascender = renderer.getFontAscenderSize(fontId);
+  for (const auto& element : page.elements) {
+    if (element->getTag() != TAG_PageLine) continue;
+    const auto* line = static_cast<const PageLine*>(element.get());
+    const auto& block = line->getBlock();
+    if (!block || !block->valid()) continue;
+    const int top = line->yPos + marginTop + block->getRubyShift(ascender);
+    for (uint16_t i = 0; i < block->wordCount(); i++) {
+      const char* text = block->wordText(i);
+      const TermMarks::Core part = terms.find(text);
+      if (part.length == 0) continue;
+      const auto style = block->wordStyle(i);
+      const std::string lead(text, part.start);
+      const std::string shown(text + part.start, part.length);
+      const int x = line->xPos + block->wordXpos(i) + marginLeft +
+                    (lead.empty() ? 0 : renderer.getTextAdvanceX(fontId, lead.c_str(), style));
+      const int width = renderer.getTextAdvanceX(fontId, shown.c_str(), style);
+      for (int dot = x; dot + 2 <= x + width; dot += 5) renderer.fillRect(dot, top + ascender + 4, 2, 2, true);
+      termBoxes.push_back({static_cast<int16_t>(x), static_cast<int16_t>(top), static_cast<int16_t>(width), shown});
+    }
+  }
+}
+
+std::string EpubReaderActivity::tappedTerm(const int x, const int y) const {
+  constexpr int SLACK = 4;
+  RenderLock lock;
+  const int lineHeight = renderer.getLineHeight(SETTINGS.getReaderFontId());
+  const auto hit = std::find_if(termBoxes.begin(), termBoxes.end(), [x, y, lineHeight](const TermBox& box) {
+    return x >= box.x - SLACK && x < box.x + box.width + SLACK && y >= box.y && y < box.y + lineHeight;
+  });
+  return hit == termBoxes.end() ? std::string() : hit->term;
+}
+
 void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int orientedMarginTop,
                                         const int orientedMarginRight, const int orientedMarginBottom,
                                         const int orientedMarginLeft) {
@@ -1424,6 +1522,7 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
 
   page->render(renderer, fontId, orientedMarginLeft, orientedMarginTop);
   renderStatusBar();
+  markPageTerms(*page, fontId, orientedMarginLeft, orientedMarginTop);
   const auto tBwRender = millis();
 
   if (pageHasImages) {
