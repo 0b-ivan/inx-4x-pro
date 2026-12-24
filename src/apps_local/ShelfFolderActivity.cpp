@@ -9,6 +9,7 @@
 #include <cstring>
 
 #include "../MappedInputManager.h"
+#include "../components/GermanText.h"
 #include "../components/TabBar.h"
 #include "../components/TouchChrome.h"
 #include "../components/UITheme.h"
@@ -208,7 +209,7 @@ void ShelfFolderActivity::drawOverview(int y) {
     drawCard(y, recentCount);
     for (int i = 0; i < recentCount; ++i) {
       displayName(self.items[recent[i]].title, name, sizeof(name));
-      addRow(y, Kind::Item, recent[i], name, self.items[recent[i]].icon, -1);
+      addRow(y, Kind::Item, recent[i], uiText(name), self.items[recent[i]].icon, -1);
       y += kRowHeight;
     }
   }
@@ -251,7 +252,7 @@ void ShelfFolderActivity::drawCategory(int y) {
     if (self.items[i].category != category) continue;
     if (position >= first && position < first + shown) {
       displayName(self.items[i].title, name, sizeof(name));
-      addRow(y, Kind::Item, i, name, self.items[i].icon, -1);
+      addRow(y, Kind::Item, i, uiText(name), self.items[i].icon, -1);
       y += kRowHeight;
     }
     ++position;

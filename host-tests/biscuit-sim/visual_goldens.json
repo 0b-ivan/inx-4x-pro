@@ -7,42 +7,42 @@
   "threshold": 128,
   "screenshots": {
     "CLOCK.bmp": {
-      "sha256": "b1904dd40839f10299d7e6e5a20f4504837b6e2b1858ee91e4c34abee8599eca",
-      "black_pixels": 5679,
+      "sha256": "ee24a6d8d80e77bd215b46845414054d6b9e52d17144ee28849dd5abfb6504d3",
+      "black_pixels": 4946,
       "quadrants": [
-        3190,
+        2424,
         933,
-        1065,
+        1098,
         491
       ]
     },
     "DEVICE_INFO.bmp": {
-      "sha256": "e941b6924fa3fc17b15485fa3cc888960351e8aa56eebac6716509487d0f71a8",
-      "black_pixels": 16126,
+      "sha256": "1b590268e0ab0064bc9651046077af650a479ce69ea599f4261eeb1e4721cadc",
+      "black_pixels": 16255,
       "quadrants": [
-        13997,
-        1594,
+        14429,
+        1291,
         535,
         0
       ]
     },
     "BLE_SCANNER_value.bmp": {
-      "sha256": "768deff4fa9a5d309e44dcdd70270cbbfc678a69e8828cd3b9cf6c416eb01616",
-      "black_pixels": 12585,
+      "sha256": "d75d1459e854a882cfdae3f33cd977e93a17234aa28c8a6c2a87792509a9c7e0",
+      "black_pixels": 12598,
       "quadrants": [
         8620,
         3261,
-        704,
+        717,
         0
       ]
     },
     "MDNS_BROWSER.bmp": {
-      "sha256": "9b3b18ef0a7fa3ce84ba752bf6fc23af9cbca06ced86faf3f1f4a2b547c6b1ff",
-      "black_pixels": 15586,
+      "sha256": "0c6d891c4395199eef4f270f19017eaa7607c1f2e17fbe94499b1839e8a07a34",
+      "black_pixels": 15154,
       "quadrants": [
-        10791,
-        4066,
-        729,
+        10604,
+        4011,
+        539,
         0
       ]
     },
@@ -57,12 +57,12 @@
       ]
     },
     "PROBE_SNIFFER_list.bmp": {
-      "sha256": "ce8545317f5a4931958940c949f58531f7c2d825ff4a67a4f86edd8747252f75",
-      "black_pixels": 16118,
+      "sha256": "fcbd331f41d3401ea58e3641ce71404cba43c7b96654779e284f60a338039c7d",
+      "black_pixels": 16023,
       "quadrants": [
-        11341,
-        4048,
-        729,
+        11237,
+        4247,
+        539,
         0
       ]
     }

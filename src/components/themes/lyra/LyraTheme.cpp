@@ -16,6 +16,7 @@
 
 #include "../../icons/shelfIcons.h"  // fork-local seam
 #include "RecentBooksStore.h"
+#include "components/GermanText.h"
 #include "components/TouchChrome.h"
 #include "components/UITheme.h"
 #include "components/icons/book.h"
@@ -102,6 +103,7 @@ const uint8_t* iconForName(UIIcon icon, int size) {
 
 void LyraTheme::drawHeader(const GfxRenderer& renderer, Rect rect, const char* title, const char* subtitle) const {
   const auto& m = LyraMetrics::values;
+  title = uiText(title);
   renderer.fillRect(rect.x, rect.y, rect.width, rect.height, false);
 
   // Statuszeile: Akku rechts oben.
@@ -428,7 +430,7 @@ void drawHintCapsules(GfxRenderer& renderer, const char* const (&labels)[4]) {
     capsule.height = capsuleHeight;
     renderer.fillRoundedRect(positions[i], top, buttonWidth, capsuleHeight, capsuleHeight / 2, Color::White);
     renderer.drawRoundedRect(positions[i], top, buttonWidth, capsuleHeight, cardStroke, capsuleHeight / 2, true);
-    BaseTheme::drawHintLabel(renderer, SMALL_FONT_ID, labels[i], positions[i], buttonWidth, top, capsuleHeight,
+    BaseTheme::drawHintLabel(renderer, SMALL_FONT_ID, uiText(labels[i]), positions[i], buttonWidth, top, capsuleHeight,
                              (capsuleHeight - renderer.getLineHeight(SMALL_FONT_ID)) / 2);
   }
 
