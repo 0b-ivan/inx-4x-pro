@@ -169,6 +169,34 @@ EMPTY_PRONUNCIATION = (
 )
 
 
+# Schriften, die die Lesefonts nicht zeigen (sonst Ersatzkästchen).
+FOREIGN = re.compile(
+    "(?:[\u0370-\u03ff\u1f00-\u1fff\u0590-\u08ff\u0900-\u0e7f\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af][\u0300-\u036f]*\\s*){2,}"
+)
+# Klammern mit Herkunft und Lautung verdrängen die eigentliche Erklärung.
+ETYMOLOGY = re.compile(r"griechisch|lateinisch|Plural|Aussprache|Lehnwort|Kunstwort")
+
+
+def initials(title: str) -> str:
+    return "".join(part[0] for part in re.split(r"[\s-]+", title) if part).upper()
+
+
+def drop_etymology(intro: str) -> str:
+    """Entfernt die erste Klammer im ersten Satzteil, wenn sie nur Herkunft erklärt."""
+    start = intro.find("(")
+    if not 0 < start < 120:
+        return intro
+    depth = 0
+    for end in range(start, len(intro)):
+        depth += {"(": 1, ")": -1}.get(intro[end], 0)
+        if depth == 0:
+            inner = intro[start : end + 1]
+            if len(inner) > 40 and ETYMOLOGY.search(inner):
+                return intro[:start].rstrip() + intro[end + 1 :]
+            break
+    return intro
+
+
 def abbreviations(intro: str) -> list:
     head = intro[:300]
     return sorted({match for pattern in ABBREVIATIONS for match in pattern.findall(head)})
@@ -177,7 +205,7 @@ def abbreviations(intro: str) -> list:
 def clean_intro(intro: str) -> str:
     for pattern, replacement in EMPTY_PRONUNCIATION:
         intro = pattern.sub(replacement, intro)
-    return intro
+    return FOREIGN.sub("", intro)
 
 
 def is_disambiguation(item: dict, intro: str) -> bool:
@@ -240,7 +268,9 @@ def read_cirrus(path: str, limit: int = WIKI_ARTICLES, it_limit: int = WIKI_IT_A
                 redirects += [a for a in abbreviations(intro) if a not in redirects and a != title]
             if not title_key(title) and not redirects:
                 continue
-            record = (score, number, title, shorten(intro, WIKI_INTRO_CHARS), redirects, is_it)
+            # Abkürzungen stehen oft in der Herkunftsklammer, deshalb erst danach kürzen.
+            text = shorten(drop_etymology(intro), WIKI_INTRO_CHARS)
+            record = (score, number, title, text, redirects, is_it)
             push_best(popular, record, limit)
             if is_it:
                 push_best(technical, record, it_limit)
@@ -274,7 +304,8 @@ def read_cirrus(path: str, limit: int = WIKI_ARTICLES, it_limit: int = WIKI_IT_A
         # Heißt ein Artikel genau so, braucht es keine Weiterleitungen daneben.
         if not any(m[2].lower() == lower for m in meanings):
             meanings = meanings + others
-        meanings = sorted(meanings, key=lambda r: (r[5], r[0]), reverse=True)[:WIKI_MEANINGS]
+        # „TLS“ meint zuerst „Transport Layer Security“, nicht einen Artikel, der TLS nur erwähnt.
+        meanings = sorted(meanings, key=lambda r: (initials(r[2]) == word, r[5], r[0]), reverse=True)[:WIKI_MEANINGS]
         if len(meanings) == 1:
             if meanings[0][2] != word:
                 forms[word] = {meanings[0][2]}

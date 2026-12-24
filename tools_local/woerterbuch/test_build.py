@@ -116,6 +116,28 @@ class BuildTest(unittest.TestCase):
             entries, forms = build.read_cirrus(str(source))
         self.assertEqual(build.probe(["ssh"], entries, forms), [])
 
+    def test_herkunft_und_fremde_schrift_fallen_weg(self):
+        intro = "Ein Phänomen (bildungssprachlich auch Phänomenon, Plural Phänomene; von altgriechisch x) ist etwas."
+        self.assertEqual(build.drop_etymology(intro), "Ein Phänomen ist etwas.")
+        kurz = "Das Domain Name System (DNS) ist ein System."
+        self.assertEqual(build.drop_etymology(kurz), kurz)
+        self.assertEqual(build.clean_intro("von φαινόμενον phainomenon, Kreiszahl π"), "von phainomenon, Kreiszahl π")
+
+    def test_passende_abkuerzung_steht_vorn(self):
+        def doc(title, score, text):
+            return {"title": title, "namespace": 0, "opening_text": text, "popularity_score": score,
+                    "category": ["Netzwerkprotokoll"]}
+
+        docs = [
+            doc("Let’s Encrypt", 0.9, "Let’s Encrypt stellt Zertifikate aus (TLS)."),
+            doc("Transport Layer Security", 0.1, "Transport Layer Security (TLS) ist ein Protokoll."),
+        ]
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "dump.json"
+            source.write_text("".join('{"index":{}}\n' + json.dumps(d) + "\n" for d in docs), encoding="utf-8")
+            entries, _ = build.read_cirrus(str(source))
+        self.assertTrue(entries["TLS"].startswith("Transport Layer Security\n"))
+
     def test_kuerzen_am_satzende(self):
         self.assertEqual(build.shorten("Erster Satz. Zweiter Satz.", 20), "Erster Satz.")
 
