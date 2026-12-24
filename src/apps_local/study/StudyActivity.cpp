@@ -1,5 +1,6 @@
 #include "StudyActivity.h"
 
+#include <FontCacheManager.h>
 #include <Logging.h>
 #include <Memory.h>
 #include <WiFi.h>
@@ -10,6 +11,7 @@
 #include <ctime>
 
 #include "../../DevMode.h"
+#include "../../SdCardFontSystem.h"
 #include "../../SilentRestart.h"
 #include "../../activities/network/WifiSelectionActivity.h"
 #include "../../components/UITheme.h"
@@ -51,12 +53,12 @@ constexpr int kPillPadding = 18;
 // screen.
 constexpr int kPhotoTapHalfWidth = 90;
 
-// Latin type. The built-in serif covers U+0100-U+017F and U+01C4-U+021F, so
-// every tone-marked pinyin vowel in the deck draws -- checked against the
-// deck's own 131-codepoint Latin set before relying on it.
-constexpr int kReadingFontId = NOTOSERIF_18_FONT_ID;
-constexpr int kMeaningFontId = NOTOSERIF_16_FONT_ID;
-constexpr int kSmallFontId = NOTOSERIF_12_FONT_ID;
+// Latin type: Noto Serif, which covers every tone-marked pinyin vowel in the
+// deck. Without the SD family all three roles draw in the built-in 14pt.
+constexpr uint8_t kSerifSizes[] = {18, 16, 12};
+int readingFontId = NOTOSERIF_14_FONT_ID;
+int meaningFontId = NOTOSERIF_14_FONT_ID;
+int smallFontId = NOTOSERIF_14_FONT_ID;
 
 // Longest line the wrapper assembles. The widest field in the deck is 178
 // bytes; 256 leaves room, and two of these are live at once.
@@ -145,6 +147,10 @@ std::unique_ptr<Activity> StudyActivity::create(GfxRenderer& renderer, MappedInp
 void StudyActivity::onEnter() {
   Activity::onEnter();
   toybox::ensureFonts(renderer);
+  sdFontSystem.loadSerifSizes(renderer, kSerifSizes, std::size(kSerifSizes));
+  readingFontId = sdFontSystem.serifFontId(renderer, 18);
+  meaningFontId = sdFontSystem.serifFontId(renderer, 16);
+  smallFontId = sdFontSystem.serifFontId(renderer, 12);
 
   if (findDeckDirs() && openDeckAt(deckIndex_)) {
     beginDeckSession();
@@ -325,6 +331,7 @@ void StudyActivity::onExit() {
   if (cardSource_) cardSource_->flush();
   revlogFile_.flush();
   fonts_.unload(renderer);
+  sdFontSystem.releaseSerifSizes(renderer);
   deckSource_.reset();
   cardSource_.reset();
   metaSource_.reset();
@@ -1018,6 +1025,11 @@ int StudyActivity::drawWrapped(const int fontId, int y, const int maxWidth, cons
                                const bool measureOnly) const {
   if (text == nullptr || *text == '\0') return y;
 
+  // SD glyphs are fetched in one pass instead of one seek at a time.
+  if (renderer.getSdCardFonts().count(fontId) != 0) {
+    renderer.getFontCacheManager()->prewarmCache(fontId, text, 0x01);
+  }
+
   const int lineHeight = renderer.getTextHeight(fontId);
   const int screenWidth = renderer.getScreenWidth();
   char line[kLineBytes];
@@ -1112,8 +1124,8 @@ bool StudyActivity::fitsAsDrawn(const int fontId, const char* text, const int ma
 
 void StudyActivity::drawCard(const Rect& body) {
   const int maxWidth = renderer.getScreenWidth() - 2 * toybox::kMargin;
-  int headwordFont = fontsReady_ ? fonts_.headwordFontId() : kReadingFontId;
-  int sentenceFont = fontsReady_ ? fonts_.sentenceFontId() : kMeaningFontId;
+  int headwordFont = fontsReady_ ? fonts_.headwordFontId() : readingFontId;
+  int sentenceFont = fontsReady_ ? fonts_.sentenceFontId() : meaningFontId;
   const bool answer = face_ == Face::Answer;
 
   // Trust the face per card, not per install. A custom face that cannot draw a
@@ -1124,11 +1136,11 @@ void StudyActivity::drawCard(const Rect& body) {
   if (fontsReady_) {
     const char* headwordText = note_.field(study::Field::Headword);
     if (*headwordText != '\0' && !fitsAsDrawn(headwordFont, headwordText, maxWidth)) {
-      headwordFont = kReadingFontId;
+      headwordFont = readingFontId;
     }
     const char* sentenceText = note_.field(study::Field::Sentence);
     if (*sentenceText != '\0' && !fitsAsDrawn(sentenceFont, sentenceText, maxWidth)) {
-      sentenceFont = kMeaningFontId;
+      sentenceFont = meaningFontId;
     }
   }
 
@@ -1144,10 +1156,10 @@ void StudyActivity::drawCard(const Rect& body) {
   y = drawWrapped(headwordFont, y, maxWidth, note_.field(study::Field::Headword));
   if (answer) {
     y += 6;
-    y = drawWrapped(kReadingFontId, y, maxWidth, note_.field(study::Field::Reading));
+    y = drawWrapped(readingFontId, y, maxWidth, note_.field(study::Field::Reading));
     y += 2;
-    y = drawWrapped(kMeaningFontId, y, maxWidth, note_.field(study::Field::Meaning));
-    y = drawWrapped(kSmallFontId, y, maxWidth, note_.field(study::Field::PartOfSpeech));
+    y = drawWrapped(meaningFontId, y, maxWidth, note_.field(study::Field::Meaning));
+    y = drawWrapped(smallFontId, y, maxWidth, note_.field(study::Field::PartOfSpeech));
   }
 
   // The sentence follows the deck's own habit: an HSK card wants it in front of
@@ -1163,9 +1175,9 @@ void StudyActivity::drawCard(const Rect& body) {
     y = drawWrapped(sentenceFont, y, maxWidth, note_.field(study::Field::Sentence));
     if (answer) {
       y += 6;
-      y = drawWrapped(kMeaningFontId, y, maxWidth, note_.field(study::Field::SentenceReading));
+      y = drawWrapped(meaningFontId, y, maxWidth, note_.field(study::Field::SentenceReading));
       y += 2;
-      drawWrapped(kMeaningFontId, y, maxWidth, note_.field(study::Field::SentenceMeaning));
+      drawWrapped(meaningFontId, y, maxWidth, note_.field(study::Field::SentenceMeaning));
     }
   }
 
@@ -1190,12 +1202,12 @@ void StudyActivity::drawCard(const Rect& body) {
     } else {
       std::snprintf(record, sizeof(record), "%s", toybox::localize("NEW CARD"));
     }
-    const int recordWidth = renderer.getTextWidth(kSmallFontId, record);
-    const int recordY = body.y + body.height - renderer.getTextHeight(kSmallFontId) - toybox::kMargin;
+    const int recordWidth = renderer.getTextWidth(smallFontId, record);
+    const int recordY = body.y + body.height - renderer.getTextHeight(smallFontId) - toybox::kMargin;
     // Only if it clears the sentence: a short card must not have its record
     // land on top of its own translation.
     if (recordY > y + 12) {
-      renderer.drawText(kSmallFontId, (renderer.getScreenWidth() - recordWidth) / 2, recordY, record, true);
+      renderer.drawText(smallFontId, (renderer.getScreenWidth() - recordWidth) / 2, recordY, record, true);
     }
   }
 }
@@ -1203,8 +1215,7 @@ void StudyActivity::drawCard(const Rect& body) {
 void StudyActivity::drawImage(const Rect& body) {
   const int width = renderer.getScreenWidth();
   if (!image_.valid() || !imageSource_) {
-    UITheme::drawCenteredWrappedText(renderer, body, kMeaningFontId, toybox::localize("No photograph on this card."),
-                                     4);
+    UITheme::drawCenteredWrappedText(renderer, body, meaningFontId, toybox::localize("No photograph on this card."), 4);
     return;
   }
 
@@ -1275,8 +1286,8 @@ void StudyActivity::drawFooter(const Rect& footer) {
 
     char delay[16];
     study::formatDelay(preview_[i].delayMinutes, preview_[i].intervalDays, delay, sizeof(delay));
-    const int delayWidth = renderer.getTextWidth(kSmallFontId, delay);
-    renderer.drawText(kSmallFontId, x + (slot - delayWidth) / 2, inner + 14, delay, true);
+    const int delayWidth = renderer.getTextWidth(smallFontId, delay);
+    renderer.drawText(smallFontId, x + (slot - delayWidth) / 2, inner + 14, delay, true);
 
     const int labelWidth = renderer.getTextWidth(toybox::kUiFontId, kLabels[i]);
     toybox::drawCapsCentered(renderer, toybox::kUiFontId, x + (slot - labelWidth) / 2, inner + 48, innerHeight - 56,
@@ -1542,7 +1553,7 @@ void StudyActivity::render(RenderLock&&) {
     // gate is only a gate if the name is legible whatever alphabet it uses.
     UITheme::drawCenteredWrappedText(
         renderer, Rect{layout.username.x, layout.username.y, layout.username.width, layout.username.height},
-        kMeaningFontId, pairUsername_.c_str(), 2);
+        meaningFontId, pairUsername_.c_str(), 2);
     confirmX_ = layout.pill.x;
     confirmY_ = layout.pill.y;
     confirmW_ = layout.pill.width;
@@ -1689,7 +1700,7 @@ void StudyActivity::render(RenderLock&&) {
 
     study::BridgeState pairedState;
     const bool paired = study::kSyncEnabled && study::loadBridgeState(pairedState);
-    UITheme::drawCenteredWrappedText(renderer, Rect{0, bodyTop + 16, width, 56}, kReadingFontId,
+    UITheme::drawCenteredWrappedText(renderer, Rect{0, bodyTop + 16, width, 56}, readingFontId,
                                      !paired                  ? toybox::localize("Bring your Anki decks")
                                      : pairedState.choseDecks ? toybox::localize("Get your decks back")
                                                               : toybox::localize("Choose your decks"),
@@ -1705,9 +1716,9 @@ void StudyActivity::render(RenderLock&&) {
       // Height 40, not 32: drawCenteredWrappedText draws nothing at all when
       // the box is shorter than the font's line box, and it fails silently.
       UITheme::drawCenteredWrappedText(renderer, Rect{0, static_cast<int16_t>(qrTop + qrSide + 8), width, 40},
-                                       kSmallFontId, STUDY_INSTALLER_HOST, 1);
+                                       smallFontId, STUDY_INSTALLER_HOST, 1);
       UITheme::drawCenteredWrappedText(renderer, Rect{0, static_cast<int16_t>(qrTop + qrSide + 42), width, 40},
-                                       kSmallFontId, "/study", 1);
+                                       smallFontId, "/study", 1);
     }
 #undef STUDY_INSTALLER_HOST
     // Paired, the words are all there is, so they get the QR's room: at 96px
@@ -1715,7 +1726,7 @@ void StudyActivity::render(RenderLock&&) {
     // in silence.
     const int16_t bodyBoxTop = static_cast<int16_t>(paired ? qrTop + 8 : qrTop + qrSide + 82);
     UITheme::drawCenteredWrappedText(
-        renderer, Rect{24, bodyBoxTop, width - 48, static_cast<int16_t>(paired ? 200 : 96)}, kMeaningFontId,
+        renderer, Rect{24, bodyBoxTop, width - 48, static_cast<int16_t>(paired ? 200 : 96)}, meaningFontId,
         !paired                  ? toybox::localize("Scan it to add a deck from a computer.")
         : pairedState.choseDecks ? toybox::localize("Your decks are chosen but not on this card yet.")
                                  : toybox::localize("Your Anki account is connected. Pick the decks it keeps."),

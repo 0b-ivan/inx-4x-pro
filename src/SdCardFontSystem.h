@@ -4,6 +4,7 @@
 #include <SdCardFontRegistry.h>
 
 #include <atomic>
+#include <cstddef>
 
 class GfxRenderer;
 
@@ -21,6 +22,13 @@ class SdCardFontSystem {
   /// Call before entering the reader or after settings change.
   /// Also re-discovers if the registry has been marked dirty (e.g. by web upload).
   void ensureLoaded(GfxRenderer& renderer);
+
+  /// Hold several Noto Serif sizes at once, for screens that mix them. Replaces
+  /// the loaded reader font until releaseSerifSizes().
+  void loadSerifSizes(GfxRenderer& renderer, const uint8_t* pointSizes, size_t count);
+  /// Font ID of a size held by loadSerifSizes(), or the built-in 14pt.
+  int serifFontId(GfxRenderer& renderer, uint8_t pointSize);
+  void releaseSerifSizes(GfxRenderer& renderer);
 
   /// Resolve an SD card font ID from family name + reader point size.
   /// Returns 0 if not found. Used by CrossPointSettings::getReaderFontId().
@@ -46,6 +54,9 @@ class SdCardFontSystem {
   }
 
  private:
+  // The SD family the current settings need, or "" for the built-in font alone.
+  const char* wantedFamily() const;
+
   // Load the active SD family at the built-in UI point sizes and register each
   // as a size-matched CJK fallback for the corresponding UI font, so CJK book
   // titles/list rows render at the same size as the surrounding Latin UI text.
