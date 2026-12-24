@@ -18,9 +18,9 @@
 </p>
 
 <p align="center">
-  <img src="site/assets/shots/home.png" width="240" alt="Startbildschirm">
-  <img src="site/assets/shots/chess.png" width="240" alt="Schach">
-  <img src="site/assets/shots/study.png" width="240" alt="Lernkarte">
+  <img src="docs/images/readme/home.png" width="240" alt="Startseite „Lesen“ mit Leiste für Lesen, Spiele, Apps und Einstellungen">
+  <img src="docs/images/readme/games.png" width="240" alt="Spiele nach Kategorien">
+  <img src="docs/images/readme/chess.png" width="240" alt="Schach">
 </p>
 
 Ein privates Projekt, öffentlich nutzbar, **ohne Support-Versprechen**.
@@ -41,33 +41,59 @@ pip install esptool
 esptool.py --chip esp32s3 --baud 921600 write_flash 0x0 crossplay-<version>-x4pro-full.bin
 ```
 
-**Update:** am Gerät unter **Settings → Check for updates**, oder `firmware.bin`
+**Update:** am Gerät unter **Einstellungen → System → Nach Updates suchen**, oder `firmware.bin`
 auf die SD-Karte kopieren. Das `-full.bin` ist nur für USB.
 
 Die SD-Karte bleibt unberührt. Zurück geht es, indem du CrossPoint darüber
 flashst. Wenn etwas schiefgeht: [docs/fix-bricked-xteink.md](docs/fix-bricked-xteink.md).
 
-## Was drauf ist
+## Bedienung
 
-Die Menüs sind englisch, deshalb stehen die Namen hier so.
+Bedient wird per Touch. Die Leiste unten wechselt zwischen **Lesen**, **Spiele**,
+**Apps** und **Einstellungen**. Zeilen tippst du direkt an, zurück geht es oben
+links oder durch Wischen vom linken Rand, und in Listen wischst du zum Blättern.
+
+Die Oberfläche ist ab Werk deutsch. Eine andere Sprache wählst du unter
+**Einstellungen → System → Sprache**. Einige Namen und Inhalte bleiben
+englisch.
+
+## Was drauf ist
 
 | Bereich | Enthalten |
 | --- | --- |
-| Spiele | Chess, Battleship, Cards Whatever (in Entwicklung), Connections, Solitaire, D&Diagrams, Insider, Jaipur, Sea Salt, Murdle, Checkers, Connect Four, Yahtzee, Knucklebones, Minesweeper, Sudoku, Tarot, Toy Battle, Forehead, Trivia, Wavelength |
-| Lesen und Lernen | EPUB-Reader, Study (Anki mit FSRS), Hacker News, xkcd, RSS Reader, Instapaper, Get Books (OPDS), Player |
-| Alltag | Authenticator, Calculator, Clock, Countdown, Unit Converter, QR Generator, QR TOTP, Barcode Gen, OTP Generator, Password Manager, Morse Code, Cipher Tools, Steganography, SD File Browser, SD Encryption, Security PIN, Quick Wipe, Screen Decoy, USB Storage, USB HID, Device Info |
-| Netzwerk | WiFi Scanner, WiFi Connect, WiFi Diag, WiFi Creds QR, WiFi Heatmap, Ping, DNS Lookup, Host Scanner, HTTP Client, mDNS Browser, Network Monitor, Net Change, Packet Monitor, AP History, Vendor OUI, Dev Fingerprint, Probe Sniffer, Crowd Density, Deauth Detector, SSID Channel |
-| Bluetooth und Ortung | BLE Scanner, BLE Proximity, BLE Contact, BLE Beacon, BLE Keyboard, Tracker Detect, Perimeter Watch, Wardriving, Triangulation, Vehicle Finder, Key Copier, Cred Viewer |
-| Aktive Funktionen | Beacon Flood, AP Cloner, Captive Portal, WiFi Deauth, BLE Spam, AirTag Spoof, Dead Drop, Mesh Chat, Bulletin Board, Fire |
+| Spiele allein | Connections, Solitaire, D&Diagrams, Murdle, Minesweeper, Sudoku, Tarot, Trivia |
+| Spiele zu zweit | Schach, Schiffe versenken, Jaipur, Sea Salt, Dame, Vier gewinnt, Kniffel, Knucklebones, Toy Battle |
+| Spiele in der Runde | Cards Whatever (in Entwicklung), Insider, Forehead, Wavelength |
+| Lesen und Lernen | EPUB-Reader, Study (Anki mit FSRS), Hacker News, XKCD, RSS-Leser, Bücher laden (OPDS), Instapaper |
+| Werkzeuge | Profil, Rechner, Uhr, Countdown, Einheiten, Geräteinfo, Morsecode, Barcode, QR-Code, SD-Dateien, Schlüsselkopie, USB HID, USB-Speicher |
+| Sicherheit | Authenticator, Passwörter, OTP-Generator, TOTP per QR, Zugangsdaten, Verschlüsseln, SD-Verschlüsselung, Steganografie, PIN-Schutz, Schnelllöschen, Tarnbild |
+| WLAN | Netzwerke suchen, WLAN verbinden, WLAN-Diagnose, WLAN per QR, WLAN-Heatmap, Netzwechsel, Netzmonitor, Paketmonitor, AP-Verlauf, SSID-Kanal, Hersteller (OUI), Geräteerkennung, Probe-Sniffer, Personendichte, Deauth-Wächter, Umfeldwache, Ortung, Fahrzeugfinder, Wardriving |
+| Bluetooth | BLE-Suche, BLE-Nähe, BLE-Kontakte, BLE-Tastatur, Tracker-Finder |
+| Netzwerk und Chat | Ping, DNS-Abfrage, Host-Scanner, HTTP-Client, mDNS Browser, Mesh-Chat, Schwarzes Brett, Toter Briefkasten |
+| Funk-Tests | Beacon Flood, AP-Klon, Anmeldeportal, WLAN-Deauth, BLE Beacon, BLE Spam, Airtag Spoof, Fire |
 
 Die aktiven Funkfunktionen sind nur für eigene Netze und Geräte gedacht.
 
-Über **PLAY NEARBY** spielen zwei Geräte ohne Router und ohne Kopplung
-gegeneinander: Chess, Checkers, Connect Four, Yahtzee, Knucklebones,
-Battleship, Jaipur, Sea Salt und Toy Battle.
+Über **LOKAL SPIELEN** spielen zwei Geräte ohne Router und ohne Kopplung
+gegeneinander: Schach, Dame, Vier gewinnt, Kniffel, Knucklebones, Schiffe
+versenken, Jaipur, Sea Salt und Toy Battle.
 
 Study-Sync mit Anki ist vorerst abgeschaltet. Decks kommen über die
 [Study-Seite](https://inx-4x-pro.mjcn5ngxfq-5f3.workers.dev/study/) auf die Karte.
+
+## Dienste von außen
+
+Nicht alles läuft auf eigener Infrastruktur. Diese Funktionen hängen an fremden
+Servern und fallen aus, wenn der Betreiber sie abschaltet:
+
+| Funktion | Server |
+| --- | --- |
+| Instapaper | Bridge von CrossPlay (`read.crossplay.ma-r-s.com`). Du meldest dich dort mit deinem Konto an. |
+| Trivia, englische Fragen | Download aus den Releases von [CrossPlay](https://github.com/ma-r-s/crossplay) |
+| Connections | Rätsel von [Eyefyre/NYT-Connections-Answers](https://github.com/Eyefyre/NYT-Connections-Answers) |
+| Schriften nachladen | Releases von [crosspoint-fonts](https://github.com/crosspoint-reader/crosspoint-fonts) |
+| Sync des Lesefortschritts (nur mit Konto) | Server von [CrossPoint](https://crosspointreader.com/), in den Einstellungen änderbar |
+| Bücher laden | ab Werk [Project Gutenberg](https://www.gutenberg.org/), eigene OPDS-Kataloge lassen sich eintragen |
 
 ## HTTPS und eigene Zertifikate
 
@@ -102,7 +128,7 @@ Version oder die Release-Notes selbst bestimmen will, erhöht im PR
 `[crossplay] version` in `platformio.ini` und schreibt den passenden Abschnitt
 in `docs/release-notes.md`.
 
-Ohne Kabel flashen: am Gerät **Settings → System → Developer Mode** einschalten,
+Ohne Kabel flashen: am Gerät **Einstellungen → System → Entwicklermodus** einschalten,
 siehe [docs/developer-mode.md](docs/developer-mode.md).
 
 | Pfad | Inhalt |
@@ -127,9 +153,7 @@ siehe [docs/developer-mode.md](docs/developer-mode.md).
   Repository begann als Fork davon.
 - [FreeInk SDK](https://freeink.org/): liegt unter `freeink-sdk/`.
 
-Der Lesefortschritt wird standardmäßig mit dem Server von
-[CrossPoint](https://crosspointreader.com/) synchronisiert; die Adresse ist eine
-Einstellung. xkcd-Comics von Randall Munroe,
+xkcd-Comics von Randall Munroe,
 [CC BY-NC 2.5](https://xkcd.com/license.html). Die Connections-Rätsel gehören der
 New York Times und werden nicht mitgeliefert. Schriften: Jersey 25 und
 Instrument Serif (SIL OFL). Die Spielenamen sind Marken ihrer Inhaber; Sea Salt

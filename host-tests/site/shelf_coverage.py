@@ -43,6 +43,23 @@ def flat(text):
     return " " + re.sub(r"[^a-z0-9]+", " ", text.lower()) + " "
 
 
+# The README is German and names things the way the device shows them, so there
+# the German UI name counts as well as the shelf title.
+german = {}
+for source in ("src/apps_local/ui/LocalI18nData.inc", "src/components/GermanText.cpp"):
+    for english, translated in re.findall(
+        r'\{"([^"\n]+)",\s*"([^"\n]+)"\}', (root / source).read_text()
+    ):
+        german.setdefault(flat(english), set()).add(flat(translated).strip())
+
+
+def named(title, text, where):
+    needles = {flat(title).strip()}
+    if where == "the README":
+        needles |= german.get(flat(title), set())
+    return any(" " + needle + " " in text for needle in needles if needle)
+
+
 pages = {
     "the site": flat((root / "site/index.html").read_text()),
     "the README": flat((root / "README.md").read_text()),
@@ -50,9 +67,8 @@ pages = {
 
 for table, kind in (("kGames", "game"), ("kApps", "app")):
     for title in titles(table):
-        needle = " " + flat(title).strip() + " "
         for where, text in pages.items():
-            if needle not in text:
+            if not named(title, text, where):
                 print(
                     f"the {kind} {title} is on the shelf and named nowhere in {where}"
                 )
@@ -82,11 +98,13 @@ prose = {
     "the release notes": (root / "docs/release-notes.md").read_text(),
 }
 for where, text in prose.items():
-    near = " ".join(par for par in re.split(r"\n\s*\n", text) if "PLAY NEARBY" in par)
+    # The README uses the German label of the button.
+    label = "LOKAL SPIELEN" if where == "the README" else "PLAY NEARBY"
+    near = " ".join(par for par in re.split(r"\n\s*\n", text) if label in par)
     if not near:
-        print(f"{where} does not mention PLAY NEARBY at all")
+        print(f"{where} does not mention {label} at all")
         continue
     near = flat(near)
     for name in spaced:
-        if " " + flat(name).strip() + " " not in near:
+        if not named(name, near, where):
             print(f"{name} plays over PLAY NEARBY and {where} leaves it out of the list")
