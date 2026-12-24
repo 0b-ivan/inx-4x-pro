@@ -31,6 +31,7 @@ MAX_DATEI = 20 * 1024 * 1024
 UEBERSPRINGEN = re.compile(r"(^|[/_.-])(toc|nav|cover|copyright|impressum|index|titlepage|bibliograph)", re.I)
 VORSPANN = re.compile(
     r"inhaltsverzeichnis|^inhalt$|konventionen|vorwort|danksagung|impressum|wer (dieses|das) buch|warum wir dieses buch"
+    r"|(für wen|was) dieses buch|aufbau des buch|übersicht über die kapitel"
     r"|table of contents|^contents$|preface|foreword|acknowledg|conventions used",
     re.I,
 )
