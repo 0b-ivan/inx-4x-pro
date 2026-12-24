@@ -48,8 +48,9 @@ def zuschlag(frage, text):
     return wert
 
 
-def rangfolge(frage, passagen, aehnlich, anzahl=10):
-    werte = [(float(a) + zuschlag(frage, p["text"]), i) for i, (a, p) in enumerate(zip(aehnlich, passagen))]
+def rangfolge(frage, passagen, aehnlich, anzahl=10, kandidaten=None):
+    auswahl = range(len(passagen)) if kandidaten is None else kandidaten
+    werte = [(float(aehnlich[i]) + zuschlag(frage, passagen[i]["text"]), i) for i in auswahl]
     return [i for _, i in sorted(werte, reverse=True)[:anzahl]]
 
 
@@ -121,9 +122,9 @@ def modell_suche(passagen, zwischenspeicher, anzahl=10):
         zwischenspeicher.mkdir(parents=True, exist_ok=True)
         np.save(datei, vektoren)
 
-    def suchen(frage):
+    def suchen(frage, kandidaten=None):
         q = modell.encode(["query: " + frage], normalize_embeddings=True)[0]
-        return rangfolge(frage, passagen, vektoren @ q, anzahl)
+        return rangfolge(frage, passagen, vektoren @ q, anzahl, kandidaten)
 
     return suchen
 

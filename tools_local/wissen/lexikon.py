@@ -8,7 +8,7 @@ erzeugten Ordner auf die SD-Karte nach /dictionaries/ kopieren.
 """
 
 import argparse
-import re
+import collections
 import struct
 from pathlib import Path
 
@@ -22,9 +22,12 @@ NAME = "buecherwissen"
 
 def eintraege(passagen, buecher, begriffe, suchen):
     """Je Begriff ein Text aus den besten Stellen, die ihn enthalten, höchstens eine je Buch."""
+    fundstellen = collections.defaultdict(list)
+    for i, p in enumerate(passagen):
+        for wort in {m.group(0).lower() for m in verweise.WORT.finditer(p["text"])}:
+            fundstellen[wort].append(i)
     for begriff in begriffe:
-        wort = suche.muster(begriff.lower())
-        passend = {i for i, p in enumerate(passagen) if re.search(wort, p["text"].lower())}
+        passend = fundstellen.get(begriff.lower(), [])
         gesehen, teile = set(), []
         for i in suchen(f"was ist {begriff}?", passend):
             p = passagen[i]
@@ -60,18 +63,13 @@ def schreiben(ziel, artikel):
 
 def modell_suche(passagen, zwischenspeicher):
     """Rangfolge nach Bedeutung, beschränkt auf die Passagen, die den Begriff enthalten."""
-    alle = suche.modell_suche(passagen, zwischenspeicher, anzahl=len(passagen))
-
-    def suchen(frage, passend):
-        return [i for i in alle(frage) if i in passend]
-
-    return suchen
+    return suche.modell_suche(passagen, zwischenspeicher, anzahl=len(passagen))
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("ordner", type=Path)
-    ap.add_argument("--begriffe", type=int, default=2000)
+    ap.add_argument("--begriffe", type=int, default=20000)
     ap.add_argument("--ausgabe", type=Path, default=Path(NAME))
     ap.add_argument("--zwischenspeicher", type=Path, default=Path(__file__).parent / ".vektoren")
     args = ap.parse_args(argv)

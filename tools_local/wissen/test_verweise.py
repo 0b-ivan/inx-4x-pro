@@ -100,7 +100,7 @@ class Test(unittest.TestCase):
 
     def test_lexikon_im_stardict_format(self):
         passagen = [{"buch": 0, "kopf": "K", "kapitel": 0, "text": "GitOps ist toll."}]
-        artikel = list(lexikon.eintraege(passagen, ["A"], ["GitOps", "Fehlt"], lambda f, p: sorted(p)))
+        artikel = list(lexikon.eintraege(passagen, ["A"], ["GitOps", "Fehlt"], lambda f, k: sorted(k)))
         self.assertEqual([w for w, _ in artikel], ["GitOps"])
         ziel = self.ordner / "lex"
         lexikon.schreiben(ziel, [("zebra", "z"), ("Apfel", "Ä")])
