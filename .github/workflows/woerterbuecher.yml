@@ -5,8 +5,6 @@ name: Wörterbücher
 
 on:
   workflow_dispatch:
-  push: # einmalig für die erste Veröffentlichung, wird wieder entfernt
-    branches: [claude/project-thread-2oqpj3-download]
 
 permissions:
   contents: write
