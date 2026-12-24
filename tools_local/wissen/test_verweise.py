@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Baut kleine EPUBs und prüft Einlesen, Verweise (Verfahren "woerter") und Ausgabe."""
+
+import contextlib
+import io
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+import verweise
+
+CONTAINER = (
+    '<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container">'
+    '<rootfiles><rootfile full-path="O/content.opf"/></rootfiles></container>'
+)
+
+
+def epub(pfad, titel, kapitel):
+    items = "".join(f'<item id="k{i}" href="k{i}.xhtml"/>' for i in range(len(kapitel)))
+    spine = "".join(f'<itemref idref="k{i}"/>' for i in range(len(kapitel)))
+    opf = (
+        '<package xmlns="http://www.idpf.org/2007/opf"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/">'
+        f"<dc:title>{titel}</dc:title></metadata><manifest>{items}</manifest><spine>{spine}</spine></package>"
+    )
+    with zipfile.ZipFile(pfad, "w") as z:
+        z.writestr("META-INF/container.xml", CONTAINER)
+        z.writestr("O/content.opf", opf)
+        for i, (kopf, absaetze) in enumerate(kapitel):
+            koerper = "".join(f"<p>{a}</p>" for a in absaetze)
+            z.writestr(f"O/k{i}.xhtml", f"<html><head><title>x</title></head><body><h1>{kopf}</h1>{koerper}</body></html>")
+
+
+def thema(*woerter):
+    return " ".join(f"Der {w} steuert die Anfragen." for w in woerter) * 4
+
+
+INGRESS = thema("Ingress", "Loadbalancer", "Cluster")
+BACKEN = thema("Sauerteig", "Roggen", "Backofen")
+
+
+class Test(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.ordner = Path(self.tmp.name)
+        for n in (1, 2):
+            epub(self.ordner / f"b{n}.epub", f"Buch {n} &lt;x&gt;", [("Netz", [INGRESS]), ("Brot", [BACKEN])])
+        (self.ordner / "kaputt.epub").write_bytes(b"kein zip")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_einlesen(self):
+        titel, passagen = verweise.epub_lesen(self.ordner / "b1.epub")
+        self.assertEqual(titel, "Buch 1 <x>")
+        self.assertEqual([p["kopf"] for p in passagen], ["Netz", "Brot"])
+        self.assertEqual(passagen[0]["absatz"], 1)
+
+    def test_lange_bloecke_werden_geteilt(self):
+        teile = list(verweise.buendeln([(1, "", "wort " * 1000)], 0))
+        self.assertGreater(len(teile), 1)
+        self.assertTrue(all(len(t["text"]) <= verweise.MAX_ZEICHEN for t in teile))
+
+    def test_seite(self):
+        ziel = self.ordner / "aus.html"
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            verweise.main([str(self.ordner), "--verfahren", "woerter", "--ausgabe", str(ziel)])
+        text = ziel.read_text(encoding="utf-8")
+        self.assertIn("Buch 1", text)
+        self.assertIn("nützlich", text)
+        self.assertNotIn("<x>", text)
+        self.assertIn("Ingress", text)
+
+
+if __name__ == "__main__":
+    unittest.main()
