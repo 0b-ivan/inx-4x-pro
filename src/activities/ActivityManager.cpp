@@ -55,6 +55,10 @@ void ActivityManager::renderTaskTrampoline(void* param) {
   self->renderTaskLoop();
 }
 
+namespace {
+constexpr unsigned long SLOW_RENDER_MS = 200;
+}
+
 void ActivityManager::renderTaskLoop() {
   while (true) {
     ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
@@ -68,7 +72,15 @@ void ActivityManager::renderTaskLoop() {
       // and every other activity revert to normal automatically.
       display.setInverted(SETTINGS.screenInverted != 0 && currentActivity->appliesNightMode());
       touchchrome::beginRender();  // das Theme füllt den Zustand neu
+      // Name vorher kopieren: render() gibt den Lock ab, danach darf die
+      // Activity schon zerstört sein.
+      char name[32];
+      snprintf(name, sizeof(name), "%s", currentActivity->name.c_str());
+      const unsigned long renderStart = millis();
       currentActivity->render(std::move(lock));
+      const unsigned long renderMs = millis() - renderStart;
+      // Nur spürbare Renderzeiten; der Ringpuffer hat 16 Zeilen.
+      if (renderMs >= SLOW_RENDER_MS) LOG_INF("ACT", "%s: Render %lu ms", name, renderMs);
     }
     // Notify any task blocked in requestUpdateAndWait() that the render is done.
     TaskHandle_t waiter = nullptr;
