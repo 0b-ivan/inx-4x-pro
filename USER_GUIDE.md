@@ -177,28 +177,10 @@ The Settings screen allows you to configure the device's behavior. There are a f
 
 #### 3.6.1 Display
 
-- **Sleep Screen**: Which sleep screen to display when the device sleeps:
-  
-  - "Dark" (default) - The default dark CrossPlay logo sleep screen
-  - "Light" - The same default sleep screen, on a white background
-  - "Custom" - Custom images from the SD card; see [Sleep Screen](#37-sleep-screen) below for more information
-  - "Cover" - The book cover image (Note: this is experimental and may not work as expected)
-  - "None" - A blank screen
-  - "Cover + Custom" - The book cover image while actively reading, falls back to "Custom" behavior otherwise
-  - "Quick resume" - The text of the last page read will be displayed on the sleep screen and a moon icon is shown on the edge of the screen. Waking up the device will return to the same page of the opened book. This is useful for quickly resuming reading without waiting for the device to fully wake up and load the book.
-  - "Transparent" - A transparent overlay image drawn over the current screen; see [Sleep Screen](#37-sleep-screen) below for more information
-- **Sleep Screen Cover Mode**: How to display the book cover when "Cover" sleep screen is selected:
-  
-  - "Fit" (default) - Scale the image down to fit centered on the screen, padding with white borders as necessary
-  - "Crop" - Scale the image down and crop as necessary to try to fill the screen (Note: this is experimental and may not work as expected)
-
-- **Sleep Screen Cover Filter**: What filter will be applied to the book cover when "Cover" sleep screen is selected:
-  
-  - "None" (default) - The cover image will be converted to a grayscale image and displayed as it is
-  - "Contrast" - The image will be displayed as a black & white image without grayscale conversion
-  - "Inverted" - The image will be inverted as in white & black and will be displayed without grayscale conversion
-
-- **Quick Resume on Timeout**: Whether to enable the "Quick Resume" sleep screen when the device goes to sleep due to inactivity (System > Time to Sleep). This is useful for quickly resuming reading without waiting for the device to fully wake up and load the book. This overwrites the Sleep Screen Cover Mode when enabled.
+- **Standby-Bild**: Was beim Standby angezeigt wird, siehe [Standby-Bild](#37-sleep-screen).
+- **Bildzuschnitt**: **Anpassen** (ganzes Bild, weiße Ränder) oder **Zuschnitt** (bildschirmfüllend beschnitten). Gilt für Buchcover und eigene Bilder.
+- **Bildfilter**: **Kein** (Graustufen), **Kontrast** (schwarzweiß) oder **Invertiert**. Gilt für Buchcover und eigene Bilder.
+- **Bei Timeout letzte Seite**: Zeigt nach automatischem Standby die letzte Seite mit Mondsymbol, unabhängig vom gewählten Standby-Bild.
 
 - **Status Bar**: Configure the status bar displayed while reading:
   
@@ -553,47 +535,28 @@ Once any of the options above is set up, press **Confirm** while reading to open
 
 ### 3.7 Sleep Screen
 
-The **Sleep Screen** setting controls what is displayed when the device goes to sleep:
+Die Einstellung **Standby-Bild** (Einstellungen → Anzeige) legt fest, was beim Standby zu sehen ist:
 
-| Mode               | Behavior                                                                                                                     |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| **Dark** (default) | The CrossPlay logo on a dark background.                                                                                    |
-| **Light**          | The CrossPlay logo on a white background.                                                                                   |
-| **Custom**         | A custom image from the SD card (see below). Falls back to **Dark** if no custom image is found.                             |
-| **Cover**          | The cover of the currently open book. Falls back to **Dark** if no book is open.                                             |
-| **Cover + Custom** | The cover of the currently open book, shown only while actively reading. Falls back to **Custom** behavior when not reading. |
-| **Transparent**    | A BMP or PNG overlay drawn over the current screen. Supports PNG and 32-bit BGRA alpha transparency, and treats white as transparent in regular BMPs. Falls back to **Dark** if no valid overlay image is found. |
-| **None**           | A blank screen.                                                                                                              |
+| Modus | Verhalten |
+| --- | --- |
+| **Logo dunkel** (Standard) | CrossPlay-Logo auf dunklem Grund. |
+| **Logo hell** | CrossPlay-Logo auf weißem Grund. |
+| **Eigenes Bild** | Ein Bild von der SD-Karte (siehe unten). Ohne Bild erscheint das dunkle Logo. |
+| **Buchcover** | Cover des zuletzt geöffneten Buchs. Ohne Buch oder Cover erscheint das dunkle Logo. |
+| **Tarot** | Eine zufällige Karte aus dem heruntergeladenen Tarot-Deck. |
+| **Tarot + Cover** | Bei offenem Buch dessen Cover, sonst oder ohne Cover eine Tarotkarte. |
+| **Leer** | Weißer Bildschirm. |
+| **Letzte Seite** | Die letzte Seite bleibt stehen, mit Mondsymbol am Rand. |
 
-#### Cover settings
+#### Eigene Bilder
 
-When using **Cover** or **Cover + Custom**, two additional settings apply:
+Modus **Eigenes Bild** wählen und BMP-Dateien auf die SD-Karte legen:
 
-- **Sleep Screen Cover Mode**: **Fit** (scale to fit, white borders) or **Crop** (scale and crop to fill the screen).
-- **Sleep Screen Cover Filter**: **None** (grayscale), **Contrast** (black & white), or **Inverted** (inverted black & white).
-
-#### Custom images
-
-To use custom sleep images, set the sleep screen mode to **Custom** or **Cover + Custom**, then place images on the SD card:
-
-- **Multiple Images (recommended):** Create a `.sleep` directory in the root of the SD card and place any number of `.bmp` images inside. One will be randomly selected each time the device sleeps. (A directory named `sleep` is also accepted as a fallback.)
-- **Single Image:** Place a file named `sleep.bmp` in the root directory. This takes priority over the `.sleep`/`sleep` directories.
-
-#### Transparent overlay images
-
-To use transparent sleep overlays, set the sleep screen mode to **Transparent**, then place BMP or PNG files on the SD card:
-
-- **Multiple Images (recommended):** Create a `.sleep-overlay` directory in the root of the SD card and place any number of valid overlay `.bmp` or `.png` images inside. One will be randomly selected each time the device sleeps. A directory named `sleep-overlay` is also accepted as a fallback.
-- **Single Image:** Place `sleep-overlay.bmp` or `sleep-overlay.png` in the root directory. A root BMP takes priority over a root PNG, and both take priority over the `.sleep-overlay`/`sleep-overlay` directories.
-
-Transparent overlay files are intentionally separate from normal sleep images. Regular BMP formats supported by CrossPlay are accepted; white pixels leave the existing screen unchanged. For per-pixel alpha transparency, use a PNG with an alpha channel or a 32-bit BGRA BMP with both visible and non-opaque pixels. Opaque white pixels in alpha images erase the content behind them.
+- **Mehrere Bilder:** Verzeichnis `.sleep` (oder `sleep`) im Wurzelverzeichnis anlegen. Bei jedem Standby wird eines zufällig gewählt.
+- **Ein Bild:** Datei `sleep.bmp` ins Wurzelverzeichnis legen. Sie hat Vorrang.
 
 > [!TIP]
-> For best results:
-> - For non-transparent **Custom** mode, use uncompressed BMP files with 24-bit color depth.
-> - For **Transparent** mode, use a PNG or uncompressed 32-bit BGRA BMP for per-pixel alpha, or a regular BMP for white-as-transparent artwork.
-> - X4: Use a resolution of 480x800 pixels to match the device's screen resolution.
-> - X3: Use a resolution of 528x792 pixels to match the device's screen resolution.
+> Am besten unkomprimierte BMPs mit 24 Bit Farbtiefe in 480×800 Pixeln verwenden.
 
 > [!TIP]
 > You can set an image as the sleep screen cover directly from the BMP image viewer in the **[Browse Files](#33-browse-files-screen)** screen.

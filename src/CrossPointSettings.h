@@ -15,18 +15,16 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   friend class PersistableStore<CrossPointSettings>;
 
  public:
+  // Stored as "sleepImage"; fromJson translates the older "sleepScreen" numbering.
   enum SLEEP_SCREEN_MODE {
     DARK = 0,
     LIGHT = 1,
     CUSTOM = 2,
     COVER = 3,
-    COVER_CUSTOM = 4,
-    BLANK = 5,
-    QUICK_RESUME = 6,
-    TRANSPARENT_CUSTOM = 7,
-    TAROT = 8,
-    TARO = 9,
-    TAROT_COVER = 10,
+    TAROT = 4,
+    TAROT_COVER = 5,
+    BLANK = 6,
+    QUICK_RESUME = 7,
     SLEEP_SCREEN_MODE_COUNT
   };
   enum SLEEP_SCREEN_COVER_MODE { FIT = 0, CROP = 1, SLEEP_SCREEN_COVER_MODE_COUNT };
