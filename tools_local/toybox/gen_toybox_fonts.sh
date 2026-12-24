@@ -26,6 +26,13 @@ for cut in 10:8:Medium 14:11:Medium 20:15:Medium 30:22:Bold 44:33:Bold 64:47:Bol
   IFS=: read -r step size style <<<"$cut"
   out="src/apps_local/ui/fonts/toybox_${step}.h"
   font="$WORK/Inter-$style.ttf"
+  # Die zwei großen Stufen zeigen nur Wörter in Großbuchstaben und Zahlen;
+  # ohne Kleinbuchstaben sparen sie rund die Hälfte Flash.
+  if [ "$step" = 44 ] || [ "$step" = 64 ]; then
+    font="$WORK/Inter-caps.ttf"
+    pyftsubset "$SRC/Inter-$style.ttf" \
+      --unicodes="U+0020-005F,U+007C,U+00C4,U+00D6,U+00DC,U+2013-2014,U+2018-201E,U+2026" --output-file="$font"
+  fi
   # Die kleinste Stufe zeigt auch fremde Texte (Namen), daher zusätzlich Latin Extended-A.
   if [ "$step" = 10 ]; then
     font="$WORK/Inter-ext.ttf"

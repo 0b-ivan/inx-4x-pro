@@ -8,6 +8,7 @@
 #include <cstring>
 
 #include "../Shelf.h"
+#include "../ui/LocalI18n.h"
 #include "../ui/ToyboxSeed.h"
 #include "../ui/ToyboxTheme.h"
 #include "SeaSaltCards.h"
@@ -68,11 +69,13 @@ const char* SeaSaltActivity::linkHeadline() const {
   const int mine = game.score[seat];
   const int theirs = game.score[seat ^ 1];
   if (game.mermaidsHeld(seat) == seasalt::kMermaidsToWin) {
-    std::snprintf(headline, sizeof(headline), "FOUR MERMAIDS");
+    std::snprintf(headline, sizeof(headline), "%s", toybox::localize("FOUR MERMAIDS"));
   } else if (game.mermaidsHeld(seat ^ 1) == seasalt::kMermaidsToWin) {
-    std::snprintf(headline, sizeof(headline), "THEIR MERMAIDS");
+    std::snprintf(headline, sizeof(headline), "%s", toybox::localize("THEIR MERMAIDS"));
   } else {
-    std::snprintf(headline, sizeof(headline), mine >= theirs ? "YOU WIN %d - %d" : "THEY WIN %d - %d", mine, theirs);
+    std::snprintf(headline, sizeof(headline),
+                  mine >= theirs ? toybox::localize("YOU WIN %d - %d") : toybox::localize("THEY WIN %d - %d"), mine,
+                  theirs);
   }
   return headline;
 }
@@ -97,9 +100,12 @@ void SeaSaltActivity::onMatchStart(const bool goesFirst) {
 bool SeaSaltActivity::takeOpponentState() {
   seasalt::Game incoming;
   if (!link.takeOpponent(incoming)) return false;
-  static const char* kNames[seasalt::kKindCount] = {
-      "CRAB", "BOAT",   "FISH",    "SWIMMER",    "SHARK", "SHELL", "TURTLE",
-      "GULL", "SAILOR", "MERMAID", "LIGHTHOUSE", "SHOAL", "NEST",  "CAPTAIN",
+  const char* kNames[seasalt::kKindCount] = {
+      toybox::localize("CRAB"),    toybox::localize("BOAT"),       toybox::localize("FISH"),
+      toybox::localize("SWIMMER"), toybox::localize("SHARK"),      toybox::localize("SHELL"),
+      toybox::localize("TURTLE"),  toybox::localize("GULL"),       toybox::localize("SAILOR"),
+      toybox::localize("MERMAID"), toybox::localize("LIGHTHOUSE"), toybox::localize("SHOAL"),
+      toybox::localize("NEST"),    toybox::localize("CAPTAIN"),
   };
   seasalt::describeTheirTurn(game, incoming, seat, kNames, report, sizeof(report));
   game = incoming;
@@ -350,7 +356,7 @@ void SeaSaltActivity::composeHint() {
   primaryEnabled = false;
 
   if (!myTurn()) {
-    std::snprintf(hint, sizeof(hint), "%s", report[0] ? report : "THEIR TURN.");
+    std::snprintf(hint, sizeof(hint), "%s", report[0] ? report : toybox::localize("THEIR TURN."));
     std::snprintf(primaryLabel, sizeof(primaryLabel), "THEIR TURN");
     return;
   }
@@ -360,27 +366,28 @@ void SeaSaltActivity::composeHint() {
       if (report[0] != '\0') {
         std::snprintf(hint, sizeof(hint), "%s", report);
       } else {
-        std::snprintf(hint, sizeof(hint), "TAKE A CARD. DECK DEALS TWO, PILES SHOW WHAT YOU GET.");
+        std::snprintf(hint, sizeof(hint), "%s",
+                      toybox::localize("TAKE A CARD. DECK DEALS TWO, PILES SHOW WHAT YOU GET."));
       }
-      std::snprintf(primaryLabel, sizeof(primaryLabel), "TAKE A CARD");
+      std::snprintf(primaryLabel, sizeof(primaryLabel), "%s", toybox::localize("TAKE A CARD"));
       return;
     case Step::ChooseKeep:
-      std::snprintf(hint, sizeof(hint), "TWO FROM THE DECK. TAP THE ONE YOU KEEP.");
-      std::snprintf(primaryLabel, sizeof(primaryLabel), "KEEP ONE");
+      std::snprintf(hint, sizeof(hint), "%s", toybox::localize("TWO FROM THE DECK. TAP THE ONE YOU KEEP."));
+      std::snprintf(primaryLabel, sizeof(primaryLabel), "%s", toybox::localize("KEEP ONE"));
       return;
     case Step::ChoosePile:
       std::snprintf(
-          hint, sizeof(hint), "THE %s GOES FACE UP. TAP A PILE ABOVE.",
+          hint, sizeof(hint), toybox::localize("THE %s GOES FACE UP. TAP A PILE ABOVE."),
           game.pendingDiscard != kNoCard ? seasaltui::kindName(static_cast<int>(kindOf(game.pendingDiscard))) : "CARD");
-      std::snprintf(primaryLabel, sizeof(primaryLabel), "PLACE IT");
+      std::snprintf(primaryLabel, sizeof(primaryLabel), "%s", toybox::localize("PLACE IT"));
       return;
     case Step::CrabPile:
-      std::snprintf(hint, sizeof(hint), "THE CRABS DIG. TAP A PILE ABOVE TO SEARCH IT.");
+      std::snprintf(hint, sizeof(hint), "%s", toybox::localize("THE CRABS DIG. TAP A PILE ABOVE TO SEARCH IT."));
       std::snprintf(primaryLabel, sizeof(primaryLabel), "DIG");
       return;
     case Step::CrabPick:
-      std::snprintf(hint, sizeof(hint), "TAKE ANY ONE CARD FROM THIS PILE.");
-      std::snprintf(primaryLabel, sizeof(primaryLabel), "TAKE ONE");
+      std::snprintf(hint, sizeof(hint), "%s", toybox::localize("TAKE ANY ONE CARD FROM THIS PILE."));
+      std::snprintf(primaryLabel, sizeof(primaryLabel), "%s", toybox::localize("TAKE ONE"));
       return;
     case Step::Play:
       break;
@@ -392,10 +399,11 @@ void SeaSaltActivity::composeHint() {
     if (isPair(sel[0], sel[1])) {
       const int k = static_cast<int>(kindOf(sel[0]));
       std::snprintf(hint, sizeof(hint), "%s", seasaltui::pairHint(k <= 4 ? k : 0));
-      std::snprintf(primaryLabel, sizeof(primaryLabel), "PLAY THE PAIR");
+      std::snprintf(primaryLabel, sizeof(primaryLabel), "%s", toybox::localize("PLAY THE PAIR"));
       primaryEnabled = true;
     } else {
-      std::snprintf(hint, sizeof(hint), "THESE TWO DO NOT PAIR. A PAIR IS TWO ALIKE, OR SWIMMER AND SHARK.");
+      std::snprintf(hint, sizeof(hint), "%s",
+                    toybox::localize("THESE TWO DO NOT PAIR. A PAIR IS TWO ALIKE, OR SWIMMER AND SHARK."));
       std::snprintf(primaryLabel, sizeof(primaryLabel), "END TURN");
       primaryEnabled = true;
     }
@@ -408,11 +416,13 @@ void SeaSaltActivity::composeHint() {
     return;
   }
   if (tab != 0) {
-    std::snprintf(hint, sizeof(hint), "PAIRS LAID HERE ALREADY DID THEIR WORK. POINTS COUNT EITHER WAY.");
+    std::snprintf(hint, sizeof(hint), "%s",
+                  toybox::localize("PAIRS LAID HERE ALREADY DID THEIR WORK. POINTS COUNT EITHER WAY."));
   } else if (report[0] != '\0') {
     std::snprintf(hint, sizeof(hint), "%s", report);
   } else {
-    std::snprintf(hint, sizeof(hint), "TAP A CARD TO SEE WHAT IT DOES. END THE TURN WHEN DONE.");
+    std::snprintf(hint, sizeof(hint), "%s",
+                  toybox::localize("TAP A CARD TO SEE WHAT IT DOES. END THE TURN WHEN DONE."));
   }
   std::snprintf(primaryLabel, sizeof(primaryLabel), "END TURN");
   primaryEnabled = true;
@@ -677,18 +687,19 @@ void SeaSaltActivity::playOpponentTurn() {
 
   // Narrate the headline of what just happened, most important first.
   if (called) {
-    std::snprintf(report, sizeof(report),
-                  bet ? "THEY BET LAST CHANCE. ONE MORE TURN, MAKE IT COUNT." : "THEY CALLED STOP.");
+    std::snprintf(report, sizeof(report), "%s",
+                  bet ? toybox::localize("THEY BET LAST CHANCE. ONE MORE TURN, MAKE IT COUNT.")
+                      : toybox::localize("THEY CALLED STOP."));
   } else if (stole) {
-    std::snprintf(report, sizeof(report), "SWIMMER AND SHARK. THEY STOLE FROM YOUR HAND.");
+    std::snprintf(report, sizeof(report), "%s", toybox::localize("SWIMMER AND SHARK. THEY STOLE FROM YOUR HAND."));
   } else if (laid[1] > 0) {
-    std::snprintf(report, sizeof(report), "THEY PLAYED BOATS FOR EXTRA TURNS. YOUR MOVE NOW.");
+    std::snprintf(report, sizeof(report), "%s", toybox::localize("THEY PLAYED BOATS FOR EXTRA TURNS. YOUR MOVE NOW."));
   } else if (laid[0] > 0) {
-    std::snprintf(report, sizeof(report), "THEY PLAYED TWO CRABS AND DUG THROUGH A PILE.");
+    std::snprintf(report, sizeof(report), "%s", toybox::localize("THEY PLAYED TWO CRABS AND DUG THROUGH A PILE."));
   } else if (laid[2] > 0) {
-    std::snprintf(report, sizeof(report), "THEY PLAYED TWO FISH AND DREW A CARD.");
+    std::snprintf(report, sizeof(report), "%s", toybox::localize("THEY PLAYED TWO FISH AND DREW A CARD."));
   } else {
-    std::snprintf(report, sizeof(report), "THEY TOOK A CARD. YOUR MOVE.");
+    std::snprintf(report, sizeof(report), "%s", toybox::localize("THEY TOOK A CARD. YOUR MOVE."));
   }
 
   const seasalt::Phase phase = game.currentPhase();
@@ -1034,8 +1045,8 @@ uint32_t SeaSaltActivity::nextSeed() {
 }
 
 void SeaSaltActivity::refreshContinueDetail() {
-  std::snprintf(continueDetail, sizeof(continueDetail), "ROUND %d, %d-%d", game.round, game.score[seat],
-                game.score[seat ^ 1]);
+  std::snprintf(continueDetail, sizeof(continueDetail), toybox::localize("ROUND %d, %d-%d"), game.round,
+                game.score[seat], game.score[seat ^ 1]);
 }
 
 void SeaSaltActivity::saveGame() const {

@@ -91,7 +91,7 @@ inline constexpr const char* kLocalGermanFormats[] = {
     "%d GESPIELT   %d GEWONNEN   SERIE %d",
     "%d GESPIELT   %d GEWONNEN",
     "BESTE %d",
-    "%d SEKUNDEN",
+    "%d SEK.",
     "%d LISTEN",
     "VON %d",
     "GESAMT  %d %s  %d %s",

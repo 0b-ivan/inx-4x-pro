@@ -1226,7 +1226,7 @@ void CardPartyActivity::drawChoice() {
   const int width = renderer.getScreenWidth();
   const int textWidth = width - 2 * kGutter;
   const auto box = [&](int i, const char* title, const char* detail) {
-    renderer.drawRect(kGutter, kBoxTop[i], textWidth, kBoxHeight, 2, true);
+    renderer.drawRoundedRect(kGutter, kBoxTop[i], textWidth, kBoxHeight, 2, 14, true);
     renderer.drawText(UI_10_FONT_ID, kGutter + 20, kBoxTop[i] + 21, title, true);
     drawWrapped(SMALL_FONT_ID, detail, kGutter + 20, kBoxTop[i] + 53, textWidth - 40, 22, 1);
   };
@@ -1241,7 +1241,7 @@ void CardPartyActivity::drawChoice() {
       if (enabled_ & (1u << i)) ++on;
     const int half = (textWidth - 12) / 2;
     const auto halfBox = [&](int x, const char* title, const char* detail) {
-      renderer.drawRect(x, kBoxTop[3], half, kBoxHeight, 2, true);
+      renderer.drawRoundedRect(x, kBoxTop[3], half, kBoxHeight, 2, 14, true);
       renderer.drawText(UI_10_FONT_ID, x + 14, kBoxTop[3] + 21, title, true);
       drawWrapped(SMALL_FONT_ID, detail, x + 14, kBoxTop[3] + 53, half - 28, 22, 1);
     };
