@@ -385,7 +385,9 @@ void EpubReaderActivity::loop() {
   // A tap on an underlined term looks it up instead of turning the page.
   int tapX = 0;
   int tapY = 0;
-  if (!automaticPageTurnActive && !atEndOfBook && mappedInput.wasScreenTapped(tapX, tapY)) {
+  // Während die Seite gezeichnet wird, gibt es nichts anzutippen, und auf den
+  // RenderLock zu warten hielte die Eingabe an: Tipps gingen verloren.
+  if (!automaticPageTurnActive && !atEndOfBook && !RenderLock::peek() && mappedInput.wasScreenTapped(tapX, tapY)) {
     std::string term = tappedTerm(tapX, tapY);
     if (!term.empty()) {
       openDictionaryWordSelect(&tapX, &tapY, std::move(term));
