@@ -248,6 +248,7 @@ void boardStrip(toybox::Screen& screen, const BoardModel& model) {
   mode.state = model.flagMode ? fui::StateSelected : fui::StateNormal;
   const int16_t modeWidth = static_cast<int16_t>(strip.width / 3);
   screen.button(mode, fui::makeRect(static_cast<int16_t>(strip.right() - modeWidth), strip.y, modeWidth, strip.height));
+  if (model.sketch) return;
 
   char line[24];
   std::snprintf(line, sizeof(line), "%d OF %d", ms::minesRemaining(model.game), ms::kMines);
@@ -379,10 +380,12 @@ void buildBoard(toybox::Screen& screen, const BoardModel& model) {
   // under the header band (where it vanished into it) and the bottom bar
   // adrift below the field, with the side bars under the cells. Full bleed
   // means the bezel is the side frame; the bars bound the terrain.
-  screen.target().fill(fui::makeRect(0, static_cast<int16_t>(first.y - toybox::kRule), device.width, toybox::kRule),
-                       fui::Paint::solid(fui::Color::Black));
-  screen.target().fill(fui::makeRect(0, static_cast<int16_t>(first.y + kBoardHeight), device.width, toybox::kRule),
-                       fui::Paint::solid(fui::Color::Black));
+  if (!model.sketch) {
+    screen.target().fill(fui::makeRect(0, static_cast<int16_t>(first.y - toybox::kRule), device.width, toybox::kRule),
+                         fui::Paint::solid(fui::Color::Black));
+    screen.target().fill(fui::makeRect(0, static_cast<int16_t>(first.y + kBoardHeight), device.width, toybox::kRule),
+                         fui::Paint::solid(fui::Color::Black));
+  }
 
   for (int column = 0; column < ms::kColumns; ++column) {
     for (int row = 0; row < ms::kRows; ++row) {
@@ -391,7 +394,13 @@ void buildBoard(toybox::Screen& screen, const BoardModel& model) {
       const bool revealed = (cell & ms::kRevealed) != 0;
 
       if (!revealed) screen.target().fill(box, fui::Paint::dither(fui::Color::LightGray));
-      screen.target().stroke(box, fui::Paint::solid(fui::Color::Black), 1);
+      if (model.sketch) {
+        const fui::Paint ink = fui::Paint::solid(fui::Color::Black);
+        if (row > 0) screen.target().fill(fui::makeRect(box.x, box.y, box.width, 1), ink);
+        if (column > 0) screen.target().fill(fui::makeRect(box.x, box.y, 1, box.height), ink);
+      } else {
+        screen.target().stroke(box, fui::Paint::solid(fui::Color::Black), 1);
+      }
 
       if (cell & ms::kFlagged) {
         drawFlag(screen, box, false);
@@ -413,6 +422,12 @@ void buildBoard(toybox::Screen& screen, const BoardModel& model) {
         }
       }
     }
+  }
+
+  if (model.sketch) {
+    screen.target().stroke(
+        fui::makeRect(static_cast<int16_t>(first.x + 1), first.y, static_cast<int16_t>(kBoardWidth - 2), kBoardHeight),
+        fui::Paint::solid(fui::Color::Black), 2);
   }
 
   // The cell a finger is currently resting on. A hold that shows nothing until

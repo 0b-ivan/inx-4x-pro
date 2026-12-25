@@ -130,6 +130,7 @@ void DictionaryDefinitionActivity::drawFrame() const {
   const int overshoot = SHEET_RADIUS + SHEET_BORDER;
   renderer.drawRoundedRect(0, fromBottom ? sheet.top : -overshoot, width, sheet.height + overshoot, SHEET_BORDER,
                            SHEET_RADIUS, fromBottom, fromBottom, !fromBottom, !fromBottom, true);
+  if (fromBottom && GfxRenderer::isSketchStyle()) renderer.sketchHatch(0, sheet.top - 9, width, 8, 6, true);
   if (fromBottom) renderer.fillRoundedRect(width / 2 - 30, sheet.top + 10, 60, 5, 2, Color::Black);
 }
 
@@ -381,7 +382,7 @@ void DictionaryDefinitionActivity::render(RenderLock&&) {
   const int closeY = sheet.top + 34;
   renderer.drawLine(closeX, closeY, closeX + CLOSE_SIZE, closeY + CLOSE_SIZE, 3, true);
   renderer.drawLine(closeX + CLOSE_SIZE, closeY, closeX, closeY + CLOSE_SIZE, 3, true);
-  const int titleFontId = sheetTitleFontId(renderer);
+  const int titleFontId = GfxRenderer::isSketchStyle() ? UI_LARGE_FONT_ID : sheetTitleFontId(renderer);
   const std::string title =
       renderer.truncatedText(titleFontId, headword.c_str(), closeX - SIDE_PADDING - 16, EpdFontFamily::BOLD);
   renderer.drawText(titleFontId, SIDE_PADDING, sheet.top + 22, title.c_str(), true, EpdFontFamily::BOLD);

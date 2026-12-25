@@ -52,6 +52,8 @@ struct BoardModel {
   // found. The board is still drawn: a finished minefield is the thing you want
   // to look at.
   bool showMines = false;
+  // Skizzenstil: dünne Innenlinien, ein doppelter Außenrahmen; den Zähler zeichnet die Activity.
+  bool sketch = false;
   // What a tap on a cell does. Flagging used to be reachable only by holding,
   // which is the one gesture of its kind in the whole fork and the only control
   // anywhere in it that nothing on screen mentions. On a panel that repaints in

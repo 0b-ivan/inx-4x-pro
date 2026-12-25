@@ -1388,7 +1388,21 @@ bool EpubReaderActivity::saveProgress(int spineIndex, int currentPage, int pageC
                  ? currentPageVisibleOffset
                  : section->getVisibleTextOffsetForPage(static_cast<uint16_t>(currentPage));
   }
-  return EpubReaderUtils::saveProgress(*epub, spineIndex, currentPage, pageCount, offset);
+  const bool saved = EpubReaderUtils::saveProgress(*epub, spineIndex, currentPage, pageCount, offset);
+  if (saved && pageCount > 0) {
+    // Ganze Prozent für die Buchkarte der Startseite, nur bei Änderung geschrieben.
+    const float chapter = static_cast<float>(currentPage + 1) / static_cast<float>(pageCount);
+    const int percent =
+        std::clamp(static_cast<int>(epub->calculateProgress(spineIndex, chapter) * 100.0f + 0.5f), 0, 100);
+    if (percent != savedPercent) {
+      HalFile file;
+      if (Storage.openFileForWrite("ERS", epub->getCachePath() + "/percent.bin", file)) {
+        const uint8_t value = static_cast<uint8_t>(percent);
+        if (file.write(&value, 1) == 1) savedPercent = percent;
+      }
+    }
+  }
+  return saved;
 }
 
 void EpubReaderActivity::rememberCurrentContentOffset() {

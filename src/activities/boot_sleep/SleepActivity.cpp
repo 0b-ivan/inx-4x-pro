@@ -261,18 +261,24 @@ void SleepActivity::renderDefaultSleepScreen() const {
 
   renderer.clearScreen();
   if (GfxRenderer::isSketchStyle() && pageHeight >= pageWidth) {
-    drawSketchHouse(renderer, (pageWidth - SKETCH_HOUSE_WIDTH) / 2, pageHeight / 8);
-    const int textTop = pageHeight / 8 + SKETCH_HOUSE_HEIGHT + 30;
-    renderer.drawCenteredText(UI_LARGE_FONT_ID, textTop, tr(STR_CROSSPLAY), true, EpdFontFamily::BOLD);
-    renderer.drawCenteredText(SMALL_FONT_ID, textTop + renderer.getLineHeight(UI_LARGE_FONT_ID) + 8, tr(STR_SLEEPING));
+    drawSketchHouse(renderer, (pageWidth - SKETCH_HOUSE_WIDTH) / 2, pageHeight / 10);
+    const int textTop = pageHeight / 10 + SKETCH_HOUSE_HEIGHT + 30;
+    renderer.drawCenteredText(UI_LARGE_FONT_ID, textTop, tr(STR_GOOD_NIGHT), true, EpdFontFamily::BOLD);
+    const int lineY = textTop + renderer.getLineHeight(UI_LARGE_FONT_ID) + 10;
+    const int half = renderer.getTextWidth(UI_LARGE_FONT_ID, tr(STR_GOOD_NIGHT), EpdFontFamily::BOLD) / 2 + 10;
+    renderer.drawLine(pageWidth / 2 - half, lineY + 2, pageWidth / 2 + half, lineY - 2, 2, true);
+    // Der Hinweis folgt der Einstellung des Einschaltknopfs.
+    const bool shortPress = SETTINGS.getPowerButtonDuration() <= 10;
+    renderer.drawCenteredText(UI_10_FONT_ID, lineY + 40, shortPress ? tr(STR_WAKE_SHORT) : tr(STR_WAKE_HOLD));
   } else {
     renderer.drawImage(Logo120, (pageWidth - 120) / 2, (pageHeight - 120) / 2, 120, 120);
     renderer.drawCenteredText(UI_10_FONT_ID, pageHeight / 2 + 70, tr(STR_CROSSPLAY), true, EpdFontFamily::BOLD);
     renderer.drawCenteredText(SMALL_FONT_ID, pageHeight / 2 + 95, tr(STR_SLEEPING));
   }
 
+  // Die Skizze ist eine Tuschezeichnung und bleibt immer hell.
   // Make sleep screen dark unless light is selected in settings
-  if (SETTINGS.sleepScreen != CrossPointSettings::SLEEP_SCREEN_MODE::LIGHT) {
+  if (!GfxRenderer::isSketchStyle() && SETTINGS.sleepScreen != CrossPointSettings::SLEEP_SCREEN_MODE::LIGHT) {
     renderer.invertScreen();
   }
 

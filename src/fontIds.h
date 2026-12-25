@@ -15,8 +15,12 @@
 // Große Überschrift im Seitenkopf (Inter Bold 22 pt).
 #define UI_LARGE_FONT_ID (1180437522)
 
-// Handschrift-Überschrift im Design „Skizze“ (Architects Daughter 22 pt).
-#define SKETCH_TITLE_FONT_ID (1437215537)
+// Handschrift im Design „Skizze“ (Architects Daughter): Überschriften 26 und 18 pt, Abschnittsnamen 11 pt.
+#define SKETCH_TITLE_FONT_ID (1180561307)
+#define SKETCH_LABEL_FONT_ID (398550608)
+#define SKETCH_SMALL_TITLE_FONT_ID (1341536479)
+// Kein eigener Schriftschnitt: UI_12, im Skizzenstil auf die kleine Handschrift umgelenkt.
+#define SKETCH_LONG_TITLE_FONT_ID (1397424129)
 
 // Font ID 0 is reserved as the "not found" sentinel.
 // Guard against any hash accidentally producing 0.
