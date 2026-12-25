@@ -304,6 +304,13 @@
   <div id="wifi-container"></div>
   <div id="opds-container"></div>
   <div id="rss-container"></div>
+  <div class="card"><h2>ntfy</h2><p>Notifications from ntfy.sh or your own server. The reader fetches them when you open the ntfy app; it does not receive push messages.</p>
+    <div class="setting-row"><span class="setting-name">Server</span><span class="setting-control"><input type="text" id="ntfy-server" placeholder="https://ntfy.sh"></span></div>
+    <div class="setting-row"><span class="setting-name">Topics (comma separated)</span><span class="setting-control"><input type="text" id="ntfy-topics"></span></div>
+    <div class="setting-row"><span class="setting-name">Access token (optional)</span><span class="setting-control"><input type="password" id="ntfy-token"></span></div>
+    <div class="setting-row"><label><input type="checkbox" id="ntfy-clear"> Clear saved token</label></div>
+    <div class="opds-actions"><button class="btn-small" onclick="saveNtfy(true)">Test connection</button><button class="btn-small btn-save-server" onclick="saveNtfy(false)">Save</button></div>
+  </div>
 
   <div class="card">
     <p style="text-align: center; color: #95a5a6; margin: 0;">
@@ -825,6 +832,39 @@
     }
   }
 
+  // --- ntfy ---
+  // The saved token is never sent back; leaving the field empty keeps it.
+  async function loadNtfy() {
+    try {
+      const resp = await fetch('/api/ntfy', {cache: 'no-store'});
+      if (!resp.ok) throw new Error();
+      const config = await resp.json();
+      document.getElementById('ntfy-server').value = config.server;
+      document.getElementById('ntfy-topics').value = config.topics;
+      document.getElementById('ntfy-token').placeholder = config.hasToken ? '(unchanged)' : '';
+    } catch (e) { showMessage('ntfy settings could not be loaded', true); }
+  }
+
+  async function saveNtfy(testOnly) {
+    const data = {server: document.getElementById('ntfy-server').value.trim(),
+      topics: document.getElementById('ntfy-topics').value.trim()};
+    const token = document.getElementById('ntfy-token').value.trim();
+    if (document.getElementById('ntfy-clear').checked) data.token = '';
+    else if (token) data.token = token;
+    try {
+      const resp = await fetch(testOnly ? '/api/ntfy/test' : '/api/ntfy', {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)});
+      const text = await resp.text();
+      if (!resp.ok) throw new Error(text);
+      showMessage(text, false);
+      if (!testOnly) {
+        document.getElementById('ntfy-token').value = '';
+        document.getElementById('ntfy-clear').checked = false;
+        await loadNtfy();
+      }
+    } catch (e) { showMessage('Error: ' + e.message, true); }
+  }
+
   // --- RSS Feed Management ---
   // Dynamically renders an editable list of RSS feeds, communicating with the
   // /api/rss REST endpoints. Password fields are never pre-filled for security;
@@ -1109,6 +1149,7 @@
     await loadWifiNetworks();
     await loadOpdsServers();
     await loadRssFeeds();
+    await loadNtfy();
   })();
 </script>
 </body>
