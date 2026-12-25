@@ -90,6 +90,7 @@
 #include "seasalt/SeaSaltActivity.h"
 #include "security-pin/SecurityPinActivity.h"
 #include "solitaire/SolitaireActivity.h"
+#include "status/StatusActivity.h"
 #include "steganography/SteganographyActivity.h"
 #include "study/StudyActivity.h"
 #include "sudoku/SudokuActivity.h"
@@ -143,6 +144,7 @@ constexpr shelf::Item kApps[] = {
     {"HACKER NEWS", &icon_hackernews_32, &HackerNewsActivity::create, 0},
     {"XKCD", &icon_xkcd_32, &XkcdActivity::create, 0},
     {"RSS READER", &icon_hackernews_32, &RssFeedListActivity::create, 0},
+    {"STATUS", &icon_network_28, &StatusActivity::create, 6},
     {"AUTHENTICATOR", &icon_lock_28, &TotpActivity::create, 2},
     {"GET BOOKS", &icon_getbooks_32, &OpdsBookBrowserActivity::create, 0},
     {"INSTAPAPER", &icon_instapaper_32, &InstapaperActivity::create, 0},

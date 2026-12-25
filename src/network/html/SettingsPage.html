@@ -304,6 +304,10 @@
   <div id="wifi-container"></div>
   <div id="opds-container"></div>
   <div id="rss-container"></div>
+  <div class="card"><h2>Service status</h2><p>One health endpoint per line as <code>Name = https://host/health</code>. An Uptime Kuma status page (<code>https://host/status/slug</code>) lists all its monitors, so does a Gatus address (<code>/api/v1/endpoints/statuses?pageSize=1</code>). The page must be reachable without a login.</p>
+    <textarea id="status-targets" rows="8" style="width:100%" spellcheck="false" placeholder="Cloud = https://cloud.example.org/status.php"></textarea>
+    <div class="opds-actions"><button class="btn-small btn-save-server" onclick="saveStatusTargets()">Save</button></div>
+  </div>
 
   <div class="card">
     <p style="text-align: center; color: #95a5a6; margin: 0;">
@@ -825,6 +829,25 @@
     }
   }
 
+  // --- Service status ---
+  async function loadStatusTargets() {
+    try {
+      const resp = await fetch('/api/status-targets', {cache: 'no-store'});
+      if (!resp.ok) throw new Error();
+      document.getElementById('status-targets').value = (await resp.json()).targets;
+    } catch (e) { showMessage('Service status settings could not be loaded', true); }
+  }
+
+  async function saveStatusTargets() {
+    try {
+      const resp = await fetch('/api/status-targets', {method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({targets: document.getElementById('status-targets').value})});
+      const text = await resp.text();
+      if (!resp.ok) throw new Error(text);
+      showMessage(text, false);
+    } catch (e) { showMessage('Error: ' + e.message, true); }
+  }
+
   // --- RSS Feed Management ---
   // Dynamically renders an editable list of RSS feeds, communicating with the
   // /api/rss REST endpoints. Password fields are never pre-filled for security;
@@ -1096,6 +1119,7 @@
       if (!resp.ok) throw new Error(await resp.text());
       showMessage('RSS feed deleted', false);
       await loadRssFeeds();
+    await loadStatusTargets();
     } catch (e) {
       showMessage('Error: ' + e.message, true);
     }
