@@ -13,6 +13,7 @@
 #include "ReaderActivity.h"
 #include "ReaderUtils.h"
 #include "XtcReaderChapterSelectionActivity.h"
+#include "apps_local/randwelt/RandweltPages.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 
@@ -288,6 +289,7 @@ void XtcReaderActivity::renderPage() {
 }
 
 bool XtcReaderActivity::pageTurn(bool isForward) {
+  randwelt::readerTurned(isForward, millis());
   if (!xtc) return false;
   if (isForward) {
     if (currentPage < xtc->getPageCount()) {

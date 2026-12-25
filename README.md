@@ -61,7 +61,7 @@ englisch.
 
 | Bereich | Enthalten |
 | --- | --- |
-| Spiele allein | Connections, Solitaire, D&Diagrams, Murdle, Minesweeper, Sudoku, Tarot, Trivia |
+| Spiele allein | Connections, Solitaire, D&Diagrams, Murdle, Minesweeper, Sudoku, Tarot, Trivia, Randwelt (Rollenspiel, gelesene Seiten treiben die Aufträge an) |
 | Spiele zu zweit | Schach, Schiffe versenken, Jaipur, Sea Salt, Dame, Vier gewinnt, Kniffel, Knucklebones, Toy Battle |
 | Spiele in der Runde | Cards Whatever (in Entwicklung), Insider, Forehead, Wavelength |
 | Lesen und Lernen | EPUB-Reader, Study (Anki mit FSRS), Hacker News, XKCD, RSS-Leser, Bücher laden (OPDS), Instapaper |
