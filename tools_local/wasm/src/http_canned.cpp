@@ -89,6 +89,10 @@ bool readCanned(const std::string& url, const HttpDownloader::DataCallback& onDa
 // got a reply, which is what a missing canned file is.
 int HttpDownloader::lastStatus() { return 0; }
 
+// Die Antworten kommen aus dem Speicher: keine Zeitgrenze, keine Weiterleitung.
+void HttpDownloader::setTimeoutMs(int) {}
+bool HttpDownloader::lastLeftHost() { return false; }
+
 bool HttpDownloader::fetchUrl(const std::string& url, std::string& outContent, const std::string&, const std::string&) {
   outContent.clear();
   return readCanned(url, [&outContent](const uint8_t* data, const size_t len) {
