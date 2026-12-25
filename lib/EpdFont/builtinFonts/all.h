@@ -34,6 +34,7 @@
 #include <builtinFonts/notosans_18_italic.h>
 #include <builtinFonts/notosans_18_regular.h>
 #include <builtinFonts/architects_11.h>
+#include <builtinFonts/architects_18.h>
 #include <builtinFonts/architects_26.h>
 #include <builtinFonts/inter_10_bold.h>
 #include <builtinFonts/inter_10_regular.h>

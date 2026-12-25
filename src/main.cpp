@@ -93,6 +93,8 @@ EpdFont uiLargeBoldFont(&inter_22_bold);
 EpdFontFamily uiLargeFontFamily(&uiLargeBoldFont);
 EpdFont sketchTitleFont(&architects_26);
 EpdFontFamily sketchTitleFontFamily(&sketchTitleFont);
+EpdFont sketchSmallTitleFont(&architects_18);
+EpdFontFamily sketchSmallTitleFontFamily(&sketchSmallTitleFont);
 EpdFont sketchLabelFont(&architects_11);
 EpdFontFamily sketchLabelFontFamily(&sketchLabelFont);
 
@@ -297,8 +299,12 @@ void setupDisplayAndFonts(bool seamless = false) {
   renderer.insertFont(SKETCH_TITLE_FONT_ID, sketchTitleFontFamily);
   renderer.insertFont(SKETCH_LABEL_FONT_ID, sketchLabelFontFamily);
   renderer.addSketchFont(UI_LARGE_FONT_ID, SKETCH_TITLE_FONT_ID);
-  // Große Zahlen und Überschriften der Spiele.
-  renderer.addSketchFont(toybox::kDisplayFontId, SKETCH_TITLE_FONT_ID);
+  // Große Zahlen und Überschriften der Spiele; 26 pt liefen dort aus dem Platz.
+  renderer.insertFont(SKETCH_SMALL_TITLE_FONT_ID, sketchSmallTitleFontFamily);
+  renderer.addSketchFont(toybox::kDisplayFontId, SKETCH_SMALL_TITLE_FONT_ID);
+  // Lange Überschriften: wie UI_12, im Skizzenstil aber in der kleinen Handschrift.
+  renderer.insertFont(SKETCH_LONG_TITLE_FONT_ID, ui12FontFamily);
+  renderer.addSketchFont(SKETCH_LONG_TITLE_FONT_ID, SKETCH_SMALL_TITLE_FONT_ID);
 
   // Discover and load SD card fonts
   sdFontSystem.begin(renderer);

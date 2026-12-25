@@ -106,6 +106,12 @@ ruby -rdigest -e 'puts [
 ].map{|f| Digest::SHA256.hexdigest(File.read(f)).to_i(16) }.sum % (2 ** 32) - (2 ** 31)'
 ))"
 
+echo "#define SKETCH_SMALL_TITLE_FONT_ID ($(
+ruby -rdigest -e 'puts [
+  "./architects_18.h",
+].map{|f| Digest::SHA256.hexdigest(File.read(f)).to_i(16) }.sum % (2 ** 32) - (2 ** 31)'
+))"
+
 echo "#define SKETCH_LABEL_FONT_ID ($(
 ruby -rdigest -e 'puts [
   "./architects_11.h",

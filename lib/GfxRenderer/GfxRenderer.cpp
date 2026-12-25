@@ -925,16 +925,20 @@ void GfxRenderer::sketchFrame(const int x, const int y, const int width, const i
   const int right = x + width - 1;
   const int bottom = y + height - 1;
   const int stroke = std::max(lineWidth, 2);
-  constexpr int OVER = 6;
-  sketchStroke(x, y, right, y, stroke, OVER, 1, state);
-  sketchStroke(x, bottom - stroke + 1, right, bottom - stroke + 1, stroke, OVER, 1, state);
-  sketchStroke(x, y, x, bottom, stroke, OVER, 1, state);
-  sketchStroke(right - stroke + 1, y, right - stroke + 1, bottom, stroke, OVER, 1, state);
+  // Kleine Kästchen (Raster in Spielen) stehen dicht: kaum Überschuss, kein zweiter Strich.
+  const bool small = std::min(width, height) < 48;
+  const int over = small ? 2 : 6;
+  sketchStroke(x, y, right, y, stroke, over, 1, state);
+  sketchStroke(x, bottom - stroke + 1, right, bottom - stroke + 1, stroke, over, 1, state);
+  sketchStroke(x, y, x, bottom, stroke, over, 1, state);
+  sketchStroke(right - stroke + 1, y, right - stroke + 1, bottom, stroke, over, 1, state);
   // Zweiter, dünner Strich wie beim Nachziehen mit dem Stift.
-  sketchStroke(x, y + 1, right, y + 1, 1, OVER / 2, 2, state);
-  sketchStroke(x, bottom - 1, right, bottom - 1, 1, OVER / 2, 2, state);
-  sketchStroke(x + 1, y, x + 1, bottom, 1, OVER / 2, 2, state);
-  sketchStroke(right - 1, y, right - 1, bottom, 1, OVER / 2, 2, state);
+  if (!small) {
+    sketchStroke(x, y + 1, right, y + 1, 1, over / 2, 2, state);
+    sketchStroke(x, bottom - 1, right, bottom - 1, 1, over / 2, 2, state);
+    sketchStroke(x + 1, y, x + 1, bottom, 1, over / 2, 2, state);
+    sketchStroke(right - 1, y, right - 1, bottom, 1, over / 2, 2, state);
+  }
   if (width >= SKETCH_CARD_WIDTH && height >= SKETCH_CARD_HEIGHT) {
     sketchHatch(right + 2, y + SKETCH_SHADOW, SKETCH_SHADOW, height, SKETCH_SHADOW_GAP, state);
     sketchHatch(x + SKETCH_SHADOW, bottom + 2, width - SKETCH_SHADOW, SKETCH_SHADOW, SKETCH_SHADOW_GAP, state);

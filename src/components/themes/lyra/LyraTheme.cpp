@@ -149,7 +149,7 @@ void LyraTheme::drawHeader(const GfxRenderer& renderer, Rect rect, const char* t
   int fontId = UI_LARGE_FONT_ID;
   if (titleBandHeight < renderer.getLineHeight(UI_LARGE_FONT_ID) ||
       renderer.getTextWidth(UI_LARGE_FONT_ID, title, EpdFontFamily::BOLD) > maxWidth) {
-    fontId = UI_12_FONT_ID;
+    fontId = GfxRenderer::isSketchStyle() ? SKETCH_LONG_TITLE_FONT_ID : UI_12_FONT_ID;
   }
   const auto shown = renderer.truncatedText(fontId, title, maxWidth, EpdFontFamily::BOLD);
   const int titleY = titleBandTop + (titleBandHeight - renderer.getLineHeight(fontId)) / 2;
