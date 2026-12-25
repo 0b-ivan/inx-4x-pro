@@ -84,6 +84,7 @@
 #include "qr-generator/QrGeneratorActivity.h"
 #include "qr-totp/QrTotpActivity.h"
 #include "quick-wipe/QuickWipeActivity.h"
+#include "randwelt/RandweltActivity.h"
 #include "screen-decoy/ScreenDecoyActivity.h"
 #include "sd-encryption/SdEncryptionActivity.h"
 #include "sd-file-browser/SdFileBrowserActivity.h"
@@ -132,6 +133,7 @@ constexpr shelf::Item kGames[] = {
     {"MINESWEEPER", &icon_minesweeper_32, &MinesweeperActivity::create, 0},
     {"SUDOKU", &icon_sudoku_32, &SudokuActivity::create, 0},
     {"TAROT", &icon_games_32, &TarotActivity::create, 0},
+    {"RANDWELT", &icon_dungeon_32, &RandweltActivity::create, 0},
     {"TOY BATTLE", &icon_toybattle_32, &ToyBattleActivity::create, 1},
     {"FOREHEAD", &icon_forehead_32, &ForeheadActivity::create, 2},
     {"TRIVIA", &icon_trivia_32, &TriviaActivity::create, 0},
