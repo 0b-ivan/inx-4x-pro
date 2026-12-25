@@ -69,7 +69,7 @@ englisch.
 | Sicherheit | Authenticator, Passwörter, OTP-Generator, TOTP per QR, Zugangsdaten, Verschlüsseln, SD-Verschlüsselung, Steganografie, PIN-Schutz, Schnelllöschen, Tarnbild |
 | WLAN | Netzwerke suchen, WLAN verbinden, WLAN-Diagnose, WLAN per QR, WLAN-Heatmap, Netzwechsel, Netzmonitor, Paketmonitor, AP-Verlauf, SSID-Kanal, Hersteller (OUI), Geräteerkennung, Probe-Sniffer, Personendichte, Deauth-Wächter, Umfeldwache, Ortung, Fahrzeugfinder, Wardriving |
 | Bluetooth | BLE-Suche, BLE-Nähe, BLE-Kontakte, BLE-Tastatur, Tracker-Finder |
-| Netzwerk und Chat | Ping, DNS-Abfrage, Host-Scanner, HTTP-Client, mDNS Browser, Mesh-Chat, Schwarzes Brett, Toter Briefkasten |
+| Netzwerk und Chat | Status der eigenen Dienste, Ping, DNS-Abfrage, Host-Scanner, HTTP-Client, mDNS Browser, Mesh-Chat, Schwarzes Brett, Toter Briefkasten |
 | Funk-Tests | Beacon Flood, AP-Klon, Anmeldeportal, WLAN-Deauth, BLE Beacon, BLE Spam, Airtag Spoof, Fire |
 
 Die aktiven Funkfunktionen sind nur für eigene Netze und Geräte gedacht.
