@@ -26,6 +26,9 @@ unsigned taps = 0;
 unsigned swipes = 0;
 unsigned turns = 0;
 unsigned long lastDrawMs = 0;
+unsigned long prewarmMs = 0;
+unsigned long bwMs = 0;
+unsigned long displayMs = 0;
 
 }  // namespace
 
@@ -70,9 +73,17 @@ void countTurn() { turns++; }
 
 void drawn(const unsigned long ms) { lastDrawMs = ms; }
 
+void phases(const unsigned long prewarm, const unsigned long bw, const unsigned long display) {
+  prewarmMs = prewarm;
+  bwMs = bw;
+  displayMs = display;
+  add("PHASEN Schrift %lu, Text %lu, Anzeige %lu ms", prewarm, bw, display);
+}
+
 void summary(char* out, const size_t size) {
-  snprintf(out, size, "Kontakt %u  Tipp %u  Wisch %u  Blatt %u  Bild %lu ms", contacts, taps, swipes, turns,
-           lastDrawMs);
+  const unsigned long known = prewarmMs + bwMs + displayMs;
+  snprintf(out, size, "K%u T%u W%u B%u  Bild %lu = S%lu+T%lu+A%lu+G%lu", contacts, taps, swipes, turns, lastDrawMs,
+           prewarmMs, bwMs, displayMs, lastDrawMs > known ? lastDrawMs - known : 0);
 }
 
 void flushWhenIdle() {

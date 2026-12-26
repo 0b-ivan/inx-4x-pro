@@ -227,9 +227,10 @@ bool EpubReaderActivity::loadBook() {
 
   loadCachedBookmarks();
   turnlog::add("START " CROSSPOINT_VERSION
-               " touch=%d menuTipp=%d halten=%d AA=%d refresh=%d begriffe=%d ausrichtung=%d",
+               " touch=%d menuTipp=%d halten=%d AA=%d refresh=%d begriffe=%d ausrichtung=%d schrift=%d/%d sd=%s",
                SETTINGS.touchReaderControls, SETTINGS.tapForReaderMenu, SETTINGS.longPressButtonBehavior,
-               SETTINGS.textAntiAliasing, SETTINGS.getRefreshFrequency(), SETTINGS.markTerms, SETTINGS.orientation);
+               SETTINGS.textAntiAliasing, SETTINGS.getRefreshFrequency(), SETTINGS.markTerms, SETTINGS.orientation,
+               SETTINGS.fontFamily, SETTINGS.fontSize, SETTINGS.sdFontFamilyName);
   return true;
 }
 
@@ -1566,6 +1567,7 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
     ReaderUtils::displayWithRefreshCycle(renderer, pagesUntilFullRefresh, overlapRefresh);
   }
   const auto tDisplay = millis();
+  turnlog::phases(tPrewarm - t0, tBwRender - tPrewarm, tDisplay - tBwRender);
 
   if (tiledGrayscale) {
     constexpr int STRIP_ROWS = 80;

@@ -20,5 +20,7 @@ void flushWhenIdle();
 void summary(char* out, size_t size);
 void countTurn();
 void drawn(unsigned long ms);
+// Zeiten im Seitenaufbau bis zum Ende der ersten Anzeige; der Rest ist Graustufen.
+void phases(unsigned long prewarm, unsigned long bw, unsigned long display);
 
 }  // namespace turnlog
