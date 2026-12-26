@@ -9,6 +9,9 @@ namespace randwelt {
 
 class Sketch {
  public:
+  // Bild des Kapitelhüters in monster().
+  static constexpr int kWarden = 100;
+
   explicit Sketch(const GfxRenderer& renderer) : renderer(renderer) {}
 
   void line(int x1, int y1, int x2, int y2, int width = 2, int over = 0) const;

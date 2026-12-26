@@ -77,7 +77,9 @@ constexpr uint8_t kNameLoot = 5;  // +Slot*kTiers+Stufe
 
 constexpr uint8_t kNameAttic = kNameLoot + kSlotCount * kTiers;  // +Slot*kAtticTiers+Stufe
 
-constexpr const char* kItemNames[kNameAttic + kSlotCount * kAtticTiers] = {
+constexpr uint8_t kNameSeal = kNameAttic + kSlotCount * kAtticTiers;
+
+constexpr const char* kItemNames[kNameSeal + 1] = {
     "Nichts",
     "Bleiletter",
     "Zirkel",
@@ -113,6 +115,7 @@ constexpr const char* kItemNames[kNameAttic + kSlotCount * kAtticTiers] = {
     "Signierte Widmung",
     "Verbotenes Exlibris",
     "Stern aus dem Dachfenster",
+    "Buchsiegel",
 };
 
 constexpr int kNeed[kOfferCount] = {10, 20, 40};
@@ -377,12 +380,10 @@ void sell(State& state, const int bagIndex) {
 
 bool canFight(const State& state) { return state.floor < kEnemyCount && state.rest == 0; }
 
-Fight fight(State& state) {
-  Fight result{};
-  result.enemy = state.floor;
-  if (!canFight(state)) return result;
+namespace {
 
-  const Enemy& foe = kEnemies[state.floor];
+// Spielt die Runden aus und setzt won. Beute und Folgen regelt der Aufrufer.
+void duel(State& state, const Enemy& foe, Fight& result) {
   int hero = maxHp(state);
   int other = foe.hp;
   result.heroMax = static_cast<uint16_t>(hero);
@@ -442,14 +443,67 @@ Fight fight(State& state) {
   }
 
   result.won = other <= 0 ? 1 : 0;
+  if (!result.won) state.rest = state.race == kLeimling ? 8 : 15;
+}
+
+int lootTier(const State& state) {
+  const int top = state.floor >= kEnemiesPerDungeon ? kTiers + kAtticTiers - 1 : kTiers - 1;
+  const int tier = (state.level - 1) / 2;
+  return tier > top ? top : tier;
+}
+
+}  // namespace
+
+Fight fight(State& state) {
+  Fight result{};
+  result.enemy = state.floor;
+  if (!canFight(state)) return result;
+  duel(state, kEnemies[state.floor], result);
   if (result.won) {
     result.gold = static_cast<uint16_t>(20 + state.floor * 10);
     state.gold += result.gold;
     ++state.floor;
-  } else {
-    state.rest = state.race == kLeimling ? 8 : 15;
   }
   return result;
+}
+
+Enemy wardenEnemy(const State& state) {
+  const Enemy& base = enemy(state.floor < kEnemyCount ? state.floor : kEnemyCount - 1);
+  return Enemy{"", static_cast<uint16_t>(rounded(base.hp * 75u, 100)),
+               static_cast<uint16_t>(rounded(base.damage * 80u, 100)), base.armor, kPlain};
+}
+
+Fight fightWarden(State& state, const int chapter) {
+  Fight result{};
+  result.chapter = static_cast<uint16_t>(chapter);
+  if (state.rest != 0 || chapter <= 0) return result;
+  duel(state, wardenEnemy(state), result);
+  if (!result.won) return result;
+
+  result.gold = 10;
+  const int slot = chapter % kSlotCount;
+  const int tier = lootTier(state);
+  const bool charm = slot == kTalisman;
+  Item item{};
+  item.slot = static_cast<uint8_t>(slot);
+  item.value = static_cast<uint8_t>((charm ? 1 : 3) + tier * (charm ? 1 : 2));
+  item.name = static_cast<uint8_t>(tier < kTiers ? kNameLoot + slot * kTiers + tier
+                                                 : kNameAttic + slot * kAtticTiers + tier - kTiers);
+  item.mod[chapter % kAttrCount] = 1;
+  if (state.bagCount < kBagSize) {
+    state.bag[state.bagCount++] = item;
+    result.loot = item.name;
+  } else {
+    result.gold = static_cast<uint16_t>(result.gold + price(item));
+  }
+  state.gold += result.gold;
+  return result;
+}
+
+bool giveSeal(State& state) {
+  if (state.bagCount >= kBagSize) return false;
+  state.bag[state.bagCount++] = Item{kNameSeal, kTalisman, 4, {0, 0, 3, 2}};
+  return true;
 }
 
 bool valid(const State& state) {
@@ -463,6 +517,7 @@ bool valid(const State& state) {
   for (int i = 0; i < state.bagCount; ++i) {
     if (state.bag[i].slot >= kSlotCount) return false;
   }
+  if (state.hasReport && state.report.hasItem && state.report.item.slot >= kSlotCount) return false;
   if (state.hasQuest && (state.quest.id >= kQuestCount || state.quest.have >= state.quest.need)) return false;
   return true;
 }

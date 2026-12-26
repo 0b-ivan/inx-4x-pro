@@ -110,6 +110,8 @@ struct Fight {
   uint16_t heroMax;
   uint16_t enemyMax;
   uint16_t gold;
+  uint16_t chapter;  // >0: Kapitelhüter
+  uint8_t loot;      // Name der Beute, 0 = keine
   Round round[kMaxRounds];
 };
 
@@ -166,6 +168,12 @@ void equip(State& state, int bagIndex);
 void sell(State& state, int bagIndex);
 bool canFight(const State& state);
 Fight fight(State& state);
+// Der Hüter eines gelesenen Kapitels: schwächer als der nächste Gegner, mit
+// sicherer Beute. Erholung gilt wie im Keller.
+Fight fightWarden(State& state, int chapter);
+Enemy wardenEnemy(const State& state);
+// Legt das Siegel eines ausgelesenen Buchs in die Tasche. false, wenn voll.
+bool giveSeal(State& state);
 
 // Prüft, ob ein geladener Stand in sich stimmig ist.
 bool valid(const State& state);

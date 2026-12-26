@@ -36,6 +36,7 @@
 #include "RecentBooksStore.h"
 #include "SdCardFontSystem.h"
 #include "activities/settings/TextSettingsActivity.h"
+#include "apps_local/randwelt/RandweltActivity.h"
 #include "apps_local/randwelt/RandweltPages.h"
 #include "apps_local/trivia/AwsGlossary.h"
 #include "components/UITheme.h"
@@ -45,6 +46,11 @@
 #include "util/TermList.h"
 
 namespace {
+// Ob die Statuszeile eine Textzeile hat und nicht nur den Fortschrittsbalken.
+bool statusBarHasText() {
+  const UITheme& theme = UITheme::getInstance();
+  return theme.getStatusBarHeight() > theme.getProgressBarHeight();
+}
 constexpr int PAGE_TURN_RATES[] = {1, 1, 3, 6, 12};
 constexpr size_t initialBookmarkCacheCapacity = 16;
 constexpr float bookmarkProgressEpsilon = 0.0001f;
@@ -379,6 +385,21 @@ void EpubReaderActivity::loop() {
     int pressY = 0;
     if (mappedInput.wasScreenLongPress(pressX, pressY)) {
       openDictionaryWordSelect(&pressX, &pressY);
+      return;
+    }
+  }
+
+  // Randwelt: a tap on a coin collects it, one on the footer note opens the tavern.
+  int gameX = 0;
+  int gameY = 0;
+  if (!automaticPageTurnActive && !atEndOfBook && mappedInput.wasScreenTapped(gameX, gameY)) {
+    if (randwelt::readerTapCoin(gameX, gameY)) {
+      requestUpdate();
+      return;
+    }
+    if (randwelt::readerNote() && statusBarHasText() && gameY >= renderer.getScreenHeight() - 40 &&
+        abs(gameX - renderer.getScreenWidth() / 2) <= 100) {
+      activityManager.replaceActivity(RandweltActivity::create(renderer, mappedInput));
       return;
     }
   }
@@ -1341,6 +1362,7 @@ void EpubReaderActivity::renderBook() {
 
 void EpubReaderActivity::onEndOfBookRendered() {
   automaticPageTurnActive = false;
+  if (epub) randwelt::readerFinished(epub->getTitle().c_str());
   if (pendingSyncSaveError) {
     pendingSyncSaveError = false;
     GUI.drawPopup(renderer, tr(STR_SAVE_PROGRESS_FAILED));
@@ -1537,6 +1559,9 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
   }
 
   page->render(renderer, fontId, orientedMarginLeft, orientedMarginTop);
+  // Vor der Statuszeile: sie zeigt den Hinweis, den diese Seite auslöst.
+  randwelt::readerPage(renderer, *page, fontId, orientedMarginLeft, orientedMarginTop, orientedMarginRight,
+                       orientedMarginBottom, currentSpineIndex, epub->getTocIndexForSpineIndex(currentSpineIndex));
   renderStatusBar();
   markPageTerms(*page, fontId, orientedMarginLeft, orientedMarginTop);
   const auto tBwRender = millis();
@@ -1730,6 +1755,10 @@ void EpubReaderActivity::renderStatusBar() const {
     }
   } else if (sb.titleMode == CrossPointSettings::STATUS_BAR_TITLE::BOOK_TITLE) {
     title = epub ? epub->getTitle() : "";
+  }
+
+  if (!automaticPageTurnActive && statusBarHasText()) {
+    if (const char* note = randwelt::readerNote()) title = note;
   }
 
   GUI.drawStatusBar(renderer, bookProgress, currentPage, pageCount, title, 0, textYOffset, true, currentPageBookmarked,

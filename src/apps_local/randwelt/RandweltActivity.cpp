@@ -53,12 +53,15 @@ void RandweltActivity::onEnter() {
   Activity::onEnter();
   confirmRestart = false;
   saveFailed = false;
+  sealMessage[0] = '\0';
+  if (!rw::loadBook(book)) book = rw::BookState{};
   if (rw::load(state)) {
     const uint32_t pages = rw::takeStoredPages();
     if (pages > 0) {
       rw::readPages(state, pages);
       persist();
     }
+    takeBookGains();
     screen = Screen::Tavern;
     if (!state.hasQuest && !state.hasReport) rw::rollOffers(state);
   } else {
@@ -76,8 +79,53 @@ void RandweltActivity::persist() {
   if (saveFailed) LOG_ERR("RAND", "Could not save the hero");
 }
 
+void RandweltActivity::persistBook() {
+  if (!rw::saveBook(book)) LOG_ERR("RAND", "Could not store the book state");
+}
+
+// Münzen und Siegel, die beim Lesen angefallen sind.
+void RandweltActivity::takeBookGains() {
+  bool changed = false;
+  if (book.looseCoins) {
+    state.gold += book.looseCoins;
+    book.looseCoins = 0;
+    changed = true;
+  }
+  if (book.sealPending) {
+    if (rw::giveSeal(state)) {
+      book.sealPending = 0;
+      snprintf(sealMessage, sizeof(sealMessage), "Siegel erhalten für: %s", book.sealTitle);
+      changed = true;
+    } else {
+      snprintf(sealMessage, sizeof(sealMessage), "Tasche voll, dein Buchsiegel wartet.");
+    }
+  }
+  if (changed) {
+    persist();
+    persistBook();
+  }
+}
+
+bool RandweltActivity::wordQuest() const { return book.questWord[0] != '\0'; }
+
+rw::QuestText RandweltActivity::questTexts(const int id, const char* word) {
+  if (!word || !word[0]) return rw::questText(id);
+  snprintf(questLines[0], sizeof(questLines[0]), "Entlaufenes Wort: „%s“", word);
+  snprintf(questLines[1], sizeof(questLines[1]), "Du hast es nachgeschlagen. Jetzt ist es aus dem Satz geflohen.");
+  snprintf(questLines[2], sizeof(questLines[2]), "Du fängst „%s“ ein. Diesmal merkst du es dir.", word);
+  return rw::QuestText{questLines[0], questLines[1], questLines[2]};
+}
+
+const char* RandweltActivity::foeName() {
+  if (!fightResult.chapter) return rw::enemy(fightResult.enemy).name;
+  snprintf(foeLine, sizeof(foeLine), "Hüter von Kapitel %d", fightResult.chapter);
+  return foeLine;
+}
+
 void RandweltActivity::show(const Screen next) {
   screen = next;
+  // Ein wartendes Siegel passt vielleicht inzwischen in die Tasche.
+  if (next == Screen::Tavern && book.sealPending) takeBookGains();
   if (next != Screen::Hero) confirmRestart = false;
   if (next == Screen::Tavern && !state.hasQuest && !state.hasReport && !state.hasOffers) {
     rw::rollOffers(state);
@@ -103,7 +151,7 @@ void RandweltActivity::back() {
       return;
     case Screen::Fight:
     case Screen::Log:
-      show(Screen::Cellar);
+      show(fightResult.chapter ? Screen::Tavern : Screen::Cellar);
       return;
     case Screen::Hero:
     case Screen::Bag:
@@ -148,14 +196,18 @@ void RandweltActivity::loop() {
   if (any) handle(found.action, found.arg);
 }
 
-void RandweltActivity::startFight() {
-  if (!rw::canFight(state)) {
+void RandweltActivity::startFight(const bool warden) {
+  if (warden ? (state.rest != 0 || !book.wardenChapter) : !rw::canFight(state)) {
     requestUpdate();
     return;
   }
   RenderLock lock;
-  fightResult = rw::fight(state);
+  fightResult = warden ? rw::fightWarden(state, book.wardenChapter) : rw::fight(state);
   persist();
+  if (warden && fightResult.won) {
+    book.wardenChapter = 0;
+    persistBook();
+  }
   frameCount = 0;
   frames[frameCount++] = Frame{0, 0, 0};
   for (uint8_t i = 0; i < fightResult.rounds; ++i) {
@@ -220,17 +272,37 @@ void RandweltActivity::handle(const Action action, const int arg) {
       rw::createHero(state, static_cast<uint32_t>(millis()) * 2654435761u, draftRace, draftClass, draftName,
                      draftPoints);
       rw::takeStoredPages();  // Seiten eines früheren Helden verfallen
+      book = rw::BookState{};
       rw::rollOffers(state);
       persist();
       show(Screen::Tavern);
       return;
     case Action::Accept:
+      // Ein nachgeschlagenes Wort ersetzt den ersten Aushang.
+      if (arg == 0 && book.wordCount && !state.hasQuest && !state.hasReport) {
+        rw::startWordQuest(book);
+        persistBook();
+      } else {
+        book.questWord[0] = '\0';
+      }
       rw::accept(state, arg);
       persist();
       break;
     case Action::OpenReport:
       report = rw::collect(state);
+      sealMessage[0] = '\0';
+      if (wordQuest()) {
+        // Entlaufene Wörter bringen die Münzen doppelt.
+        state.gold += report.gold;
+        report.gold = static_cast<uint16_t>(report.gold * 2);
+        snprintf(reportWord, sizeof(reportWord), "%s", book.questWord);
+        book.questWord[0] = '\0';
+        persistBook();
+      } else {
+        reportWord[0] = '\0';
+      }
       persist();
+      takeBookGains();
       show(Screen::Report);
       return;
     case Action::ReadOn:
@@ -260,8 +332,16 @@ void RandweltActivity::handle(const Action action, const int arg) {
       show(Screen::Bag);
       return;
     case Action::Fight:
-      startFight();
+      startFight(false);
       return;
+    case Action::Warden:
+      startFight(true);
+      return;
+    case Action::ToggleBook:
+      book.hidden = !book.hidden;
+      book.coinDue = 0;
+      persistBook();
+      break;
     case Action::Skip:
       frame = frameCount - 1;
       break;
@@ -269,7 +349,7 @@ void RandweltActivity::handle(const Action action, const int arg) {
       show(Screen::Log);
       return;
     case Action::CloseFight:
-      show(Screen::Cellar);
+      show(fightResult.chapter ? Screen::Tavern : Screen::Cellar);
       return;
     case Action::Restart:
       if (!confirmRestart) {
@@ -445,10 +525,11 @@ void RandweltActivity::drawTavern(const rw::Sketch& sketch) {
   if (state.hasReport) {
     sketch.card(24, 130, 420, 220);
     text(SKETCH_TITLE_FONT_ID, 240, 180, "Dein Held ist da!", kAlignCenter);
-    text(UI_10_FONT_ID, 240, 232, rw::questText(state.report.id).title, kAlignCenter);
+    const auto title = renderer.truncatedText(UI_10_FONT_ID, questTexts(state.report.id, book.questWord).title, 390);
+    text(UI_10_FONT_ID, 240, 232, title.c_str(), kAlignCenter);
     button(sketch, "Bericht lesen", 120, 268, 240, 56, Action::OpenReport, 0, true);
   } else if (state.hasQuest) {
-    const rw::QuestText& quest = rw::questText(state.quest.id);
+    const rw::QuestText quest = questTexts(state.quest.id, book.questWord);
     sketch.card(24, 118, 420, 300);
     text(SMALL_FONT_ID, 44, 144, "Unterwegs");
     wrapped(UI_12_FONT_ID, 44, 166, 380, quest.title, 2);
@@ -463,24 +544,39 @@ void RandweltActivity::drawTavern(const rw::Sketch& sketch) {
     text(SMALL_FONT_ID, 24, 112, line);
     sketch.bar(300, 104, 144, state.ink, rw::kInkMax);
     constexpr const char* loot[rw::kOfferCount] = {"Münzen, selten Beute", "Münzen, oft Beute", "sichere Beute"};
+    // Unten braucht der Hüterknopf oder die Siegelmeldung Platz.
+    const int step = book.wardenChapter ? 178 : sealMessage[0] ? 192 : 198;
     for (int i = 0; i < rw::kOfferCount; ++i) {
-      const int y = 134 + i * 198;
-      const rw::QuestText& quest = rw::questText(state.offer[i]);
-      sketch.card(24, y, 420, 180);
+      const int y = 134 + i * step;
+      const char* word = i == 0 && book.wordCount ? book.words[0] : nullptr;
+      const rw::QuestText quest = questTexts(state.offer[i], word);
+      sketch.card(24, y, 420, step - 18);
       const int after = wrapped(UI_10_FONT_ID, 42, y + 14, 390, quest.title, 2);
       wrapped(SMALL_FONT_ID, 42, after + 4, 390, quest.task, 3);
       snprintf(line, sizeof(line), "%d Seiten", rw::questNeed(i));
-      text(UI_10_FONT_ID, 42, y + 156, line, kAlignLeft, true);
-      text(SMALL_FONT_ID, 428, y + 156, loot[i], kAlignRight);
-      addHit(24, y, 420, 180, Action::Accept, i);
+      text(UI_10_FONT_ID, 42, y + step - 42, line, kAlignLeft, true);
+      text(SMALL_FONT_ID, 428, y + step - 42, word ? "doppelte Münzen" : loot[i], kAlignRight);
+      addHit(24, y, 420, step - 18, Action::Accept, i);
     }
+  }
+  if (book.wardenChapter) {
+    char label[64];
+    if (state.rest) {
+      snprintf(label, sizeof(label), "Hüter wartet · erst %d %s ruhen", state.rest, pages(state.rest));
+    } else {
+      snprintf(label, sizeof(label), "Hüter von Kapitel %d bekämpfen", book.wardenChapter);
+    }
+    button(sketch, label, 16, 668, 440, 52, Action::Warden, 0, true, state.rest == 0);
+  } else if (sealMessage[0]) {
+    const auto shown = renderer.truncatedText(SMALL_FONT_ID, sealMessage, 448, EpdFontFamily::BOLD);
+    text(SMALL_FONT_ID, 240, 722, shown.c_str(), kAlignCenter, true);
   }
   if (saveFailed) text(SMALL_FONT_ID, 240, 728, "Speichern fehlgeschlagen. SD-Karte prüfen.", kAlignCenter, true);
   tabs(sketch);
 }
 
 void RandweltActivity::drawReport(const rw::Sketch& sketch) {
-  const rw::QuestText& quest = rw::questText(report.id);
+  const rw::QuestText quest = questTexts(report.id, reportWord);
   head(sketch, "Heimkehr", nullptr);
   sketch.card(24, 118, 420, 270);
   const int after = wrapped(UI_12_FONT_ID, 44, 136, 380, quest.title, 2);
@@ -545,20 +641,22 @@ void RandweltActivity::drawHero(const rw::Sketch& sketch) {
     button(sketch, line, 302, y + 11, 126, 44, Action::Train, k, false, state.gold >= cost);
   }
 
-  sketch.card(24, 472, 420, 192);
+  sketch.card(24, 472, 420, 174);
   for (int i = 0; i < rw::kSlotCount; ++i) {
     const rw::Item& item = state.equipped[i];
-    const int y = 472 + i * 64;
+    const int y = 472 + i * 58;
     if (i) sketch.line(40, y, 430, y, 1);
-    text(SMALL_FONT_ID, 42, y + 20, rw::slotName(i));
-    text(UI_10_FONT_ID, 42, y + 46, rw::itemName(item.name), kAlignLeft, true);
+    text(SMALL_FONT_ID, 42, y + 17, rw::slotName(i));
+    text(UI_10_FONT_ID, 42, y + 42, rw::itemName(item.name), kAlignLeft, true);
     snprintf(line, sizeof(line), "+%d", item.value);
-    text(UI_12_FONT_ID, 426, y + 46, line, kAlignRight, true);
+    text(UI_12_FONT_ID, 426, y + 42, line, kAlignRight, true);
     char mods[96];
     modText(item.mod, mods, sizeof(mods));
-    if (mods[0]) text(SMALL_FONT_ID, 426, y + 20, mods, kAlignRight);
+    if (mods[0]) text(SMALL_FONT_ID, 426, y + 17, mods, kAlignRight);
   }
-  button(sketch, confirmRestart ? "Held wirklich löschen?" : "Neuen Helden anlegen", 90, 686, 300, 44, Action::Restart,
+  snprintf(line, sizeof(line), "Spiel im Buch: %s", book.hidden ? "aus" : "an");
+  button(sketch, line, 24, 656, 420, 40, Action::ToggleBook, 0, false);
+  button(sketch, confirmRestart ? "Held wirklich löschen?" : "Neuen Helden anlegen", 60, 700, 360, 40, Action::Restart,
          0, false);
   tabs(sketch);
 }
@@ -708,7 +806,7 @@ void RandweltActivity::drawFight(const rw::Sketch& sketch) {
   sketch.bar(24, 134, 190, heroHp, fightResult.heroMax);
   snprintf(line, sizeof(line), "%d/%d", heroHp, fightResult.heroMax);
   text(SMALL_FONT_ID, 214, 170, line, kAlignRight);
-  text(UI_10_FONT_ID, 456, 116, rw::enemy(fightResult.enemy).name, kAlignRight, true);
+  text(UI_10_FONT_ID, 456, 116, foeName(), kAlignRight, true);
   sketch.bar(266, 134, 190, enemyHp, fightResult.enemyMax);
   snprintf(line, sizeof(line), "%d/%d", enemyHp, fightResult.enemyMax);
   text(SMALL_FONT_ID, 456, 170, line, kAlignRight);
@@ -731,7 +829,7 @@ void RandweltActivity::drawFight(const rw::Sketch& sketch) {
   if (miss) heroX -= 36;
   if (own && r.slipped) enemyX += 36;
   sketch.hero(heroX, 536, state.race, state.cls, end && !fightResult.won);
-  sketch.monster(enemyX, 536, fightResult.enemy, end && fightResult.won);
+  sketch.monster(enemyX, 536, fightResult.chapter ? rw::Sketch::kWarden : fightResult.enemy, end && fightResult.won);
 
   if (f.phase == 1) {
     const int from = f.enemyTurn ? enemyX + 92 : heroX - 92;
@@ -764,13 +862,17 @@ void RandweltActivity::drawFight(const rw::Sketch& sketch) {
   } else {
     snprintf(line, sizeof(line), "%d Seiten lesen, dann geht es weiter", state.rest);
   }
+  if (fightResult.won && fightResult.loot) {
+    const size_t used = strlen(line);
+    snprintf(line + used, sizeof(line) - used, " · %s", rw::itemName(fightResult.loot));
+  }
   text(SMALL_FONT_ID, 240, 304, line, kAlignCenter);
   button(sketch, "Weiter", 140, 620, 200, 60, Action::CloseFight, 0, true);
   button(sketch, "Kampfprotokoll", 130, 700, 220, 48, Action::ShowLog, 0, false);
 }
 
 void RandweltActivity::drawLog(const rw::Sketch& sketch) {
-  head(sketch, "Protokoll", rw::enemy(fightResult.enemy).name);
+  head(sketch, "Protokoll", foeName());
   sketch.card(24, 110, 420, 580);
   const int first = fightResult.rounds > 16 ? fightResult.rounds - 16 : 0;
   for (int i = first; i < fightResult.rounds; ++i) {
