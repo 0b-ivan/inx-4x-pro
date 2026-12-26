@@ -47,6 +47,14 @@ struct Sink {
 // Written by both transports (wolfSSL and esp_http_client) before they
 // return, and read by the UI right after a failure.
 int g_lastStatus = 0;
+bool g_leftHost = false;
+
+std::string hostPart(const std::string& url) {
+  const size_t scheme = url.find("://");
+  const size_t start = scheme == std::string::npos ? 0 : scheme + 3;
+  return url.substr(start, url.find_first_of("/?#:", start) - start);
+}
+int g_timeoutMs = HTTP_TIMEOUT_MS;
 
 bool isRedirect(int status) {
   return status == 301 || status == 302 || status == 303 || status == 307 || status == 308;
@@ -81,7 +89,7 @@ HttpDownloader::DownloadError runGetWolf(const std::string& startUrl, const std:
 
   for (int hop = 0; hop <= MAX_REDIRECTS; ++hop) {
     freeink::SecureHttpClient http;
-    http.setTimeout(HTTP_TIMEOUT_MS);
+    http.setTimeout(g_timeoutMs);
     http.setCACert(tlsroots::bundle());
     if (!http.begin(url)) {
       LOG_ERR("HTTP", "wolfSSL bad URL: %s", url.c_str());
@@ -128,6 +136,7 @@ HttpDownloader::DownloadError runGetWolf(const std::string& startUrl, const std:
         return HttpDownloader::HTTP_ERROR;
       }
       url = next;
+      g_leftHost = hostPart(url) != hostPart(startUrl);
       continue;
     }
     if (status != 200) {
@@ -158,7 +167,7 @@ HttpDownloader::DownloadError runGet(const std::string& url, const std::string& 
   config.url = url.c_str();
   config.buffer_size = HTTP_RX_BUF;
   config.buffer_size_tx = HTTP_TX_BUF;
-  config.timeout_ms = HTTP_TIMEOUT_MS;
+  config.timeout_ms = g_timeoutMs;
   // Verify HTTPS against the bundled CA roots. This build has esp-tls
   // CONFIG_ESP_TLS_INSECURE off, so an unverified TLS handshake can't be set
   // up at all; the model is public servers over verified https and local
@@ -263,6 +272,7 @@ HttpDownloader::DownloadError runGetSecure(const std::string& url, const std::st
   // Cleared per request: a transport failure returns before either path sets
   // it, and a stale 200 from the previous fetch would read as success.
   g_lastStatus = 0;
+  g_leftHost = false;
   // No radio, no request. Entering the TLS stack with WiFi never started does
   // not fail, it PANICS: the socket layer takes a mutex that has not been
   // created and FreeRTOS asserts on the null handle (xQueueSemaphoreTake,
@@ -287,6 +297,10 @@ HttpDownloader::DownloadError runGetSecure(const std::string& url, const std::st
 }  // namespace
 
 int HttpDownloader::lastStatus() { return g_lastStatus; }
+
+bool HttpDownloader::lastLeftHost() { return g_leftHost; }
+
+void HttpDownloader::setTimeoutMs(const int timeoutMs) { g_timeoutMs = timeoutMs > 0 ? timeoutMs : HTTP_TIMEOUT_MS; }
 
 bool HttpDownloader::fetchUrl(const std::string& url, Stream& outContent, const std::string& username,
                               const std::string& password) {

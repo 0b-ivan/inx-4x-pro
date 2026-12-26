@@ -30,6 +30,11 @@ class HttpDownloader {
   // a catalog that simply wants a password, so callers need to tell them
   // apart. Not thread-safe by design: one fetch runs at a time.
   static int lastStatus();
+  // Ob der letzte Abruf bei einem anderen Host landete, als er begann.
+  static bool lastLeftHost();
+
+  // Zeitgrenze für die folgenden Abrufe, 0 stellt die Voreinstellung wieder her.
+  static void setTimeoutMs(int timeoutMs);
 
   static bool fetchUrl(const std::string& url, std::string& outContent, const std::string& username = "",
                        const std::string& password = "");
