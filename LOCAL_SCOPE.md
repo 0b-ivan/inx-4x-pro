@@ -63,6 +63,7 @@ The code seams, each a deliberate, commented edit:
 | `lib/PngToBmpConverter/PngToBmpConverter.*`    | `...FitWithin()`: contain, not cover, for bounding downloaded images                                                                        | 1 method             |
 | `lib/KOReaderSync/KOReaderCredentialStore.cpp` | A comment saying out loud that sync stays on upstream's server, and why                                                                     | comment only         |
 | `src/components/UITheme.cpp`                   | `getScreenSafeArea()` starts from the bezel's viewable insets, so upstream screens stop drawing under the glass; see `docs/bezel-insets.md` | 1 block              |
+| `src/activities/reader/*ReaderActivity.cpp`    | Randwelt zählt gelesene Seiten: öffnen, vorblättern, schließen                                                                              | je 1-2 Zeilen        |
 | `.gitignore`                                   | Ignore `qa-artifacts/` and the simulator's SD cards                                                                                         | 3 lines, append-only |
 | `platformio.ini`                               | One `extra_configs` line pulling in `platformio.sim.ini`                                                                                    | 1 line               |
 | `.skills/SKILL.md` (= `CLAUDE.md`)             | The read-this-first banner pointing here, so agents find the fork rules                                                                     | ~20 lines            |

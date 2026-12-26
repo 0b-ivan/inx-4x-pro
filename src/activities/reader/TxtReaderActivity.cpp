@@ -15,6 +15,7 @@
 #include "ProgressFile.h"
 #include "ReaderActivity.h"
 #include "ReaderUtils.h"
+#include "apps_local/randwelt/RandweltPages.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 
@@ -355,6 +356,7 @@ void TxtReaderActivity::renderStatusBar() const {
 }
 
 bool TxtReaderActivity::pageTurn(bool isForward) {
+  randwelt::readerTurned(isForward, millis());
   // Ignore paging until initializeReader has established the page index
   if (!initialized) {
     return false;

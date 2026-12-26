@@ -36,6 +36,7 @@
 #include "RecentBooksStore.h"
 #include "SdCardFontSystem.h"
 #include "activities/settings/TextSettingsActivity.h"
+#include "apps_local/randwelt/RandweltPages.h"
 #include "apps_local/trivia/AwsGlossary.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
@@ -953,6 +954,7 @@ void EpubReaderActivity::toggleAutoPageTurn(const uint8_t selectedPageTurnOption
 }
 
 bool EpubReaderActivity::pageTurn(bool isForwardTurn) {
+  randwelt::readerTurned(isForwardTurn, millis());
   if (!section) return false;
   {
     RenderLock lock;
