@@ -42,6 +42,7 @@
 #include "util/BookmarkUtil.h"
 #include "util/ScreenshotUtil.h"
 #include "util/TermList.h"
+#include "util/TurnLog.h"
 
 namespace {
 constexpr int PAGE_TURN_RATES[] = {1, 1, 3, 6, 12};
@@ -225,6 +226,10 @@ bool EpubReaderActivity::loadBook() {
   }
 
   loadCachedBookmarks();
+  turnlog::add("START " CROSSPOINT_VERSION
+               " touch=%d menuTipp=%d halten=%d AA=%d refresh=%d begriffe=%d ausrichtung=%d",
+               SETTINGS.touchReaderControls, SETTINGS.tapForReaderMenu, SETTINGS.longPressButtonBehavior,
+               SETTINGS.textAntiAliasing, SETTINGS.getRefreshFrequency(), SETTINGS.markTerms, SETTINGS.orientation);
   return true;
 }
 
@@ -377,6 +382,7 @@ void EpubReaderActivity::loop() {
     int pressX = 0;
     int pressY = 0;
     if (mappedInput.wasScreenLongPress(pressX, pressY)) {
+      turnlog::add("-> Langdruck: Nachschlagen");
       openDictionaryWordSelect(&pressX, &pressY);
       return;
     }
@@ -385,9 +391,12 @@ void EpubReaderActivity::loop() {
   // A tap on an underlined term looks it up instead of turning the page.
   int tapX = 0;
   int tapY = 0;
-  if (!automaticPageTurnActive && !atEndOfBook && mappedInput.wasScreenTapped(tapX, tapY)) {
+  // Während die Seite gezeichnet wird, gibt es nichts anzutippen, und auf den
+  // RenderLock zu warten hielte die Eingabe an: Tipps gingen verloren.
+  if (!automaticPageTurnActive && !atEndOfBook && !RenderLock::peek() && mappedInput.wasScreenTapped(tapX, tapY)) {
     std::string term = tappedTerm(tapX, tapY);
     if (!term.empty()) {
+      turnlog::add("-> Begriff: %s", term.c_str());
       openDictionaryWordSelect(&tapX, &tapY, std::move(term));
       return;
     }
@@ -497,6 +506,7 @@ void EpubReaderActivity::loop() {
   }
 
   if (confirmReleased || ReaderUtils::isTouchMenuGesture(renderer, mappedInput)) {
+    turnlog::add("-> Menue");
     openReaderMenu();
   }
 
@@ -588,6 +598,7 @@ void EpubReaderActivity::loop() {
 
   if (turnGuardActive) {
     pendingManualTurn = prevTriggered ? -1 : 1;
+    turnlog::add("-> vorgemerkt %d (zeichnet: %d)", pendingManualTurn, RenderLock::peek() ? 1 : 0);
     return;
   }
 
@@ -953,7 +964,13 @@ void EpubReaderActivity::toggleAutoPageTurn(const uint8_t selectedPageTurnOption
 }
 
 bool EpubReaderActivity::pageTurn(bool isForwardTurn) {
-  if (!section) return false;
+  if (!section) {
+    turnlog::add("-> Blatt %s ohne Kapitel", isForwardTurn ? "vor" : "zurueck");
+    return false;
+  }
+  turnlog::countTurn();
+  turnlog::add("-> Blatt %s von Kapitel %d Seite %d/%d baut=%d", isForwardTurn ? "vor" : "zurueck", currentSpineIndex,
+               section->currentPage, static_cast<int>(section->pageCount), section->isBuilding() ? 1 : 0);
   {
     RenderLock lock;
     clearDeferredReposition();
@@ -1307,8 +1324,12 @@ void EpubReaderActivity::renderBook() {
     currentPageFootnotes = std::move(p->footnotes);
 
     const auto start = millis();
+    turnlog::add("ZEICHNEN Kapitel %d Seite %d, Wechsel bis Vollbild %d, AA %d", currentSpineIndex,
+                 section->currentPage, pagesUntilFullRefresh, SETTINGS.textAntiAliasing);
     renderContents(std::move(p), orientedMarginTop, orientedMarginRight, orientedMarginBottom, orientedMarginLeft);
     LOG_DBG("ERS", "Rendered page in %dms", millis() - start);
+    turnlog::drawn(millis() - start);
+    turnlog::add("FERTIG nach %lu ms", millis() - start);
     lastRenderCompleteMs = millis();
   }
 
@@ -1522,6 +1543,12 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
 
   page->render(renderer, fontId, orientedMarginLeft, orientedMarginTop);
   renderStatusBar();
+  {
+    char diag[96];
+    turnlog::summary(diag, sizeof(diag));
+    renderer.fillRect(0, 0, renderer.getScreenWidth(), renderer.getLineHeight(SMALL_FONT_ID) + 2, false);
+    renderer.drawText(SMALL_FONT_ID, 6, 1, diag, true);
+  }
   markPageTerms(*page, fontId, orientedMarginLeft, orientedMarginTop);
   const auto tBwRender = millis();
 
