@@ -311,6 +311,8 @@ instapaper  = bookmark
 # Hacker News: the reader's band mark for a saved article.
 saved       = bookmark
 
+# ntfy: die Glocke. In ToyboxIcons.h von Hand angehängt (siehe Warnung oben).
+bell        = bell
 # S&F: zwei gekreuzte Schwerter. `swords` stammt aus lucide-icons/lucide und wurde
 # von Hand an ToyboxIcons.h angehängt.
 shakes      = swords
