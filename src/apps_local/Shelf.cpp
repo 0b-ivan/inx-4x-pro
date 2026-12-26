@@ -89,6 +89,7 @@
 #include "sd-file-browser/SdFileBrowserActivity.h"
 #include "seasalt/SeaSaltActivity.h"
 #include "security-pin/SecurityPinActivity.h"
+#include "shakes/ShakesActivity.h"
 #include "solitaire/SolitaireActivity.h"
 #include "steganography/SteganographyActivity.h"
 #include "study/StudyActivity.h"
@@ -136,6 +137,7 @@ constexpr shelf::Item kGames[] = {
     {"FOREHEAD", &icon_forehead_32, &ForeheadActivity::create, 2},
     {"TRIVIA", &icon_trivia_32, &TriviaActivity::create, 0},
     {"WAVELENGTH", &icon_wavelength_32, &WavelengthActivity::create, 2},
+    {"S&F", &icon_shakes_32, &ShakesActivity::create, 0},
 };
 constexpr shelf::Item kApps[] = {
     {"PLAYER", &icon_user_28, &PlayerActivity::create, 1},
