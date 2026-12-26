@@ -48,6 +48,7 @@
 #include "nvs.h"
 #include "util/ButtonNavigator.h"
 #include "util/ScreenshotUtil.h"
+#include "util/TurnLog.h"
 
 GfxRenderer renderer(display);
 MappedInputManager mappedInputManager(gpio, renderer);
@@ -665,6 +666,8 @@ void loop() {
   // Updates the underlying GPIO and the mapped-input release-duration
   // adapter. On X4 Pro firmware this simply forwards to gpio.update().
   mappedInputManager.update();
+  if (activityManager.isReaderActivity()) turnlog::pollInput(gpio);
+  turnlog::flushWhenIdle();
   halTiltSensor.update(SETTINGS.tiltPageTurn, SETTINGS.orientation, activityManager.isReaderActivity());
 
   renderer.setFadingFix(SETTINGS.fadingFix);
