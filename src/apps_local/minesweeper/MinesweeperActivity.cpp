@@ -1,12 +1,14 @@
 #include "MinesweeperActivity.h"
 
 #include <HalStorage.h>
+#include <I18n.h>
 #include <Logging.h>
 #include <Memory.h>
 
 #include <cstdio>
 #include <cstdlib>
 
+#include "../../fontIds.h"
 #include "../Shelf.h"
 #include "../ui/Toybox.h"
 #include "../ui/ToyboxFonts.h"
@@ -282,7 +284,20 @@ void MinesweeperActivity::render(RenderLock&&) {
       model.holdRow = holdRow;
       model.showMines = ms::over(game);
       model.flagMode = flagMode;
+      model.sketch = GfxRenderer::isSketchStyle();
       mineui::buildBoard(surface, model);
+      if (model.sketch) {
+        // Strich unter dem Titel und handschriftlicher Zähler wie im Entwurf.
+        renderer.drawLine(toybox::kMargin, toybox::kHeaderHeight - 2, renderer.getScreenWidth() * 3 / 5,
+                          toybox::kHeaderHeight - 4, 3, true);
+        if (!ms::over(game)) {
+          char line[48];
+          std::snprintf(line, sizeof(line), tr(STR_MINES_LEFT_FORMAT), ms::minesRemaining(game), ms::kMines);
+          const int y = renderer.getScreenHeight() - toybox::kMargin - toybox::kPillHeight / 2 -
+                        renderer.getLineHeight(SKETCH_LABEL_FONT_ID) / 2;
+          renderer.drawText(SKETCH_LABEL_FONT_ID, toybox::kMargin, y, line);
+        }
+      }
       break;
     }
     case ms::Screen::Result: {

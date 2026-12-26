@@ -39,7 +39,9 @@
 #include "TotpWebHandlers.h"
 #include "WebDAVHandler.h"
 #include "WifiCredentialStore.h"
+#include "apps_local/ntfy/NtfyWebHandlers.h"
 #include "apps_local/rss/RssWebHandlers.h"
+#include "apps_local/status/StatusWebHandlers.h"
 #include "html/FilesPageHtml.generated.h"
 #include "html/FontsPageHtml.generated.h"
 #include "html/HomePageHtml.generated.h"
@@ -307,6 +309,8 @@ void CrossPointWebServer::begin() {
     server->on("/api/fonts/delete", HTTP_POST, [this] { handleFontDelete(); });
 
     registerRssWebRoutes(*server);
+    registerStatusWebRoutes(*server);
+    registerNtfyWebRoutes(*server);
 
     // OPDS server endpoints
     server->on("/api/opds", HTTP_GET, [this] { handleGetOpdsServers(); });
