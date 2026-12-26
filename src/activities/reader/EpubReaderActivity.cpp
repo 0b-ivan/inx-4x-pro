@@ -230,7 +230,7 @@ bool EpubReaderActivity::loadBook() {
                " touch=%d menuTipp=%d halten=%d AA=%d refresh=%d begriffe=%d ausrichtung=%d schrift=%d/%d sd=%s",
                SETTINGS.touchReaderControls, SETTINGS.tapForReaderMenu, SETTINGS.longPressButtonBehavior,
                SETTINGS.textAntiAliasing, SETTINGS.getRefreshFrequency(), SETTINGS.markTerms, SETTINGS.orientation,
-               SETTINGS.fontFamily, SETTINGS.fontSize, SETTINGS.sdFontFamilyName);
+               SETTINGS.fontFamily, SETTINGS.fontPointSize, SETTINGS.sdFontFamilyName);
   return true;
 }
 
