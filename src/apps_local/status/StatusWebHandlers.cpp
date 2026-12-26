@@ -22,19 +22,19 @@ void save(WebServer& server) {
   JsonDocument doc;
   const String body = server.arg("plain");
   if (body.length() > 8192 || deserializeJson(doc, body) || !doc["targets"].is<const char*>()) {
-    server.send(400, "text/plain", "Expected targets as text");
+    server.send(400, "text/plain", "Die Dienste werden als Text erwartet");
     return;
   }
   size_t rejected = 0;
   auto targets = svcstatus::parseTargets(doc["targets"].as<const char*>(), &rejected);
   // Lieber nichts speichern als still Zeilen verlieren.
   if (rejected > 0) {
-    server.send(400, "text/plain", "Use one \"Name = http(s)://address\" per line, at most 16, without credentials");
+    server.send(400, "text/plain", "Je Zeile \"Name = http(s)://adresse\", höchstens 16, ohne Zugangsdaten");
     return;
   }
   STATUS_CONFIG.targets = std::move(targets);
   const bool saved = STATUS_CONFIG.saveToFile();
-  server.send(saved ? 200 : 500, "text/plain", saved ? "Saved" : "Could not save to SD card");
+  server.send(saved ? 200 : 500, "text/plain", saved ? "Gespeichert" : "Speichern auf der SD-Karte fehlgeschlagen");
 }
 
 }  // namespace

@@ -64,16 +64,16 @@
   <div id="wifi-container"></div>
   <div id="opds-container"></div>
   <div id="rss-container"></div>
-  <div class="card"><h2>Service status</h2><p>One health endpoint per line as <code>Name = https://host/health</code>. An Uptime Kuma status page (<code>https://host/status/slug</code>) lists all its monitors, so does a Gatus address (<code>/api/v1/endpoints/statuses?pageSize=1</code>). The page must be reachable without a login.</p>
+  <div class="card"><h2>Dienststatus</h2><p>Ein Health-Endpunkt je Zeile als <code>Name = https://host/health</code>. Eine Uptime-Kuma-Statusseite (<code>https://host/status/slug</code>) listet alle ihre Monitore, ebenso eine Gatus-Adresse (<code>/api/v1/endpoints/statuses?pageSize=1</code>). Die Seite muss ohne Anmeldung erreichbar sein.</p>
     <textarea id="status-targets" rows="8" style="width:100%" spellcheck="false" placeholder="Cloud = https://cloud.example.org/status.php"></textarea>
-    <div class="opds-actions"><button class="btn-small btn-save-server" onclick="saveStatusTargets()">Save</button></div>
+    <div class="opds-actions"><button class="btn-small btn-save-server" onclick="saveStatusTargets()">Speichern</button></div>
   </div>
-  <div class="card"><h2>ntfy</h2><p>Notifications from ntfy.sh or your own server. The reader fetches them when you open the ntfy app; it does not receive push messages.</p>
+  <div class="card"><h2>ntfy</h2><p>Benachrichtigungen von ntfy.sh oder vom eigenen Server. Der Reader ruft sie beim Öffnen der ntfy-App ab, Push-Nachrichten empfängt er nicht.</p>
     <div class="setting-row"><span class="setting-name">Server</span><span class="setting-control"><input type="text" id="ntfy-server" placeholder="https://ntfy.sh"></span></div>
-    <div class="setting-row"><span class="setting-name">Topics (comma separated)</span><span class="setting-control"><input type="text" id="ntfy-topics"></span></div>
-    <div class="setting-row"><span class="setting-name">Access token (optional)</span><span class="setting-control"><input type="password" id="ntfy-token"></span></div>
-    <div class="setting-row"><label><input type="checkbox" id="ntfy-clear"> Clear saved token</label></div>
-    <div class="opds-actions"><button class="btn-small" onclick="saveNtfy(true)">Test connection</button><button class="btn-small btn-save-server" onclick="saveNtfy(false)">Save</button></div>
+    <div class="setting-row"><span class="setting-name">Topics (durch Komma getrennt)</span><span class="setting-control"><input type="text" id="ntfy-topics"></span></div>
+    <div class="setting-row"><span class="setting-name">Zugriffstoken (optional)</span><span class="setting-control"><input type="password" id="ntfy-token"></span></div>
+    <div class="setting-row"><label><input type="checkbox" id="ntfy-clear"> Gespeichertes Token löschen</label></div>
+    <div class="opds-actions"><button class="btn-small" onclick="saveNtfy(true)">Verbindung testen</button><button class="btn-small btn-save-server" onclick="saveNtfy(false)">Speichern</button></div>
   </div>
 
 <script>
@@ -596,7 +596,7 @@
       const resp = await fetch('/api/status-targets', {cache: 'no-store'});
       if (!resp.ok) throw new Error();
       document.getElementById('status-targets').value = (await resp.json()).targets;
-    } catch (e) { showMessage('Service status settings could not be loaded', true); }
+    } catch (e) { showMessage('Die Status-Einstellungen konnten nicht geladen werden', true); }
   }
 
   async function saveStatusTargets() {
@@ -606,7 +606,7 @@
       const text = await resp.text();
       if (!resp.ok) throw new Error(text);
       showMessage(text, false);
-    } catch (e) { showMessage('Error: ' + e.message, true); }
+    } catch (e) { showMessage('Fehler: ' + e.message, true); }
   }
 
   // --- ntfy ---
@@ -618,8 +618,8 @@
       const config = await resp.json();
       document.getElementById('ntfy-server').value = config.server;
       document.getElementById('ntfy-topics').value = config.topics;
-      document.getElementById('ntfy-token').placeholder = config.hasToken ? '(unchanged)' : '';
-    } catch (e) { showMessage('ntfy settings could not be loaded', true); }
+      document.getElementById('ntfy-token').placeholder = config.hasToken ? '(unverändert)' : '';
+    } catch (e) { showMessage('Die ntfy-Einstellungen konnten nicht geladen werden', true); }
   }
 
   async function saveNtfy(testOnly) {
@@ -639,7 +639,7 @@
         document.getElementById('ntfy-clear').checked = false;
         await loadNtfy();
       }
-    } catch (e) { showMessage('Error: ' + e.message, true); }
+    } catch (e) { showMessage('Fehler: ' + e.message, true); }
   }
 
   // --- RSS Feed Management ---
