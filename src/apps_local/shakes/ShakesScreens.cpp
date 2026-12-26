@@ -118,7 +118,32 @@ void tabs(toybox::Screen& screen, const Page current) {
   fui::tabBar(screen.frame(), fui::makeRect(safe.x, top, safe.width, toybox::kPillHeight), props);
 }
 
+// Die Angebote unter den Zeilen der Taverne.
+void offers(toybox::Screen& screen, const PageModel::Offer* list) {
+  for (int i = 0; i < 3; ++i) {
+    const PageModel::Offer& offer = list[i];
+    // Eine Karte je Auftrag: Knopf mit Titel, darunter der Lohn.
+    gap(screen, toybox::kGutter);
+    fui::ButtonProps props;
+    props.label = offer.title;
+    props.action = ActionQuest;
+    props.value = static_cast<int16_t>(i + 1);
+    props.enabled = offer.enabled;
+    if (!offer.enabled) props.styles = toybox::disabledButtonStyles();
+    props.text = toybox::buttonText(screen.theme());
+    screen.button(props, screen.takeTop(toybox::kPillHeight));
+    line(screen, offer.reward, screen.theme().bodyText, 36, fui::TextAlign::Center);
+  }
+}
+
 }  // namespace
+
+void buildConfirmScreen(toybox::Screen& screen, const ConfirmModel& model) {
+  chrome(screen, model.title);
+  rows(screen, *model.data, model.data->count * 44);
+  button(screen, model.label, model.action, bottomRow(screen, 1, 0, 1));
+  button(screen, toybox::localize("BACK"), ActionBack, bottomRow(screen, 0, 0, 1));
+}
 
 void buildPageScreen(toybox::Screen& screen, const PageModel& model) {
   chrome(screen, pageTitle(model.page));
@@ -128,11 +153,22 @@ void buildPageScreen(toybox::Screen& screen, const PageModel& model) {
   // Aktualisieren und Konto stehen nur auf der ersten und der letzten Seite,
   // die anderen brauchen den Platz für ihre Zeilen.
   const bool actions = model.page == Page::Now || model.page == Page::More;
-  rows(screen, *model.data, remaining(screen, actions ? 2 : 1));
+  const bool tavern = model.page == Page::Tavern;
+  if (tavern) {
+    rows(screen, *model.data, model.data->count * 36);
+    if (model.beer) {
+      gap(screen, toybox::kGutter);
+      button(screen, toybox::localize("BUY BEER"), ActionBeer, screen.takeTop(toybox::kPillHeight), model.beerEnabled);
+    }
+    if (model.offers != nullptr) offers(screen, model.offers);
+  } else {
+    rows(screen, *model.data, remaining(screen, actions ? 2 : 1));
+  }
   if (actions) {
     button(screen, toybox::localize("REFRESH"), ActionRefresh, bottomRow(screen, 1, 0, 2));
     button(screen, toybox::localize("ACCOUNT"), ActionAccount, bottomRow(screen, 1, 1, 2));
   }
+  if (model.collect) button(screen, toybox::localize("COLLECT"), ActionCollect, bottomRow(screen, 1, 0, 1));
   tabs(screen, model.page);
 }
 

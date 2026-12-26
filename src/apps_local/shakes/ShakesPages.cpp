@@ -137,23 +137,28 @@ void hero(Writer& w, const shakes::Snapshot& snapshot) {
   }
 }
 
-void tavern(Writer& w, const shakes::Save& s) {
+void questRows(Writer& w, const shakes::Save& s, const int i) {
+  char text[32];
+  shakes::formatDuration(s.at(241 + i), text, sizeof(text));
+  w.text(localize("Duration"), text);
+  w.number("XP", s.at(280 + i));
+  w.number(localize("Gold"), s.at(283 + i) / 100);
+  const int item = s.low(244 + 12 * i);
+  if (item > 0) w.text(localize("Loot"), itemName(item));
+}
+
+void tavern(Writer& w, const shakes::Save& s, const int64_t now) {
   char text[64];
+  const int status = static_cast<int>(s.at(45));
   snprintf(text, sizeof(text), "%lld min", static_cast<long long>(s.at(456) / 60));
   w.text(localize("Thirst for adventure"), text);
   snprintf(text, sizeof(text), "%lld / 11", static_cast<long long>(s.at(457)));
   w.text(localize("Beers today"), text);
-  for (int i = 0; i < 3; ++i) {
-    const bool running = s.at(45) == 2 && s.at(46) == i + 1;
-    snprintf(text, sizeof(text), "%s %d%s%s", localize("Quest"), i + 1, running ? ", " : "",
-             running ? localize("running") : "");
-    w.heading(text);
-    shakes::formatDuration(s.at(241 + i), text, sizeof(text));
-    w.text(localize("Duration"), text);
-    w.number("XP", s.at(280 + i));
-    w.number(localize("Gold"), s.at(283 + i) / 100);
-    const int item = s.low(244 + 12 * i);
-    if (item > 0) w.text(localize("Loot"), itemName(item));
+  if (status == 1) w.text(localize("City guard"), localize("no quests"));
+  if (status == 2) {
+    w.timer(localize("On a quest"), s.at(47), now, localize("done, collect it"));
+    const int running = static_cast<int>(s.at(46));
+    if (running >= 1 && running <= 3) questRows(w, s, running - 1);
   }
 }
 
@@ -245,6 +250,37 @@ const char* pageTab(const Page page) {
   return localize(kTabs[static_cast<int>(page)]);
 }
 
+void buildQuest(const shakes::Save& save, const int quest, PageData& out) {
+  out.count = 0;
+  if (quest < 1 || quest > 3) return;
+  Writer w{out};
+  questRows(w, save, quest - 1);
+  const int item = save.low(244 + 12 * (quest - 1));
+  if (item > 0) {
+    char value[40];
+    itemValue(save, 244 + 12 * (quest - 1), value, sizeof(value));
+    w.text(localize("Values"), value);
+  }
+  char text[32];
+  const int64_t rest = save.at(456) - save.at(241 + quest - 1);
+  snprintf(text, sizeof(text), "%lld min", static_cast<long long>(rest > 0 ? rest / 60 : 0));
+  w.text(localize("Adventure lust after"), text);
+}
+
+void buildBeer(const shakes::Save& save, PageData& out) {
+  out.count = 0;
+  Writer w{out};
+  w.text(localize("Cost"), localize("1 mushroom"));
+  w.number(localize("Mushrooms"), save.at(14));
+  char text[32];
+  snprintf(text, sizeof(text), "%lld min", static_cast<long long>(save.at(456) / 60));
+  w.text(localize("Thirst for adventure"), text);
+  snprintf(text, sizeof(text), "%lld min", static_cast<long long>((save.at(456) + shakes::kBeerSeconds) / 60));
+  w.text(localize("Adventure lust after"), text);
+  snprintf(text, sizeof(text), "%lld / %d", static_cast<long long>(save.at(457)), shakes::kBeersPerDay);
+  w.text(localize("Beers today"), text);
+}
+
 void buildPage(const shakes::Snapshot& snapshot, const Page page, const int64_t now, PageData& out) {
   out.count = 0;
   Writer w{out};
@@ -256,7 +292,7 @@ void buildPage(const shakes::Snapshot& snapshot, const Page page, const int64_t 
       hero(w, snapshot);
       break;
     case Page::Tavern:
-      tavern(w, snapshot.save);
+      tavern(w, snapshot.save, now);
       break;
     case Page::Gear:
       gear(w, snapshot.save);

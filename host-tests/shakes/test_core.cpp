@@ -179,6 +179,67 @@ int main() {
     expect(parse(parser, failure.text, 5) == failure.outcome, failure.text);
   }
 
+  {
+    const char* session = "0123456789abcdef0123456789abcdef";
+    expect(shakes::buildStartUrl("https://h", session, 2, false, url, sizeof(url)), "Annehmen-URL");
+    expect(shakes::buildFinishUrl("https://h", session, url, sizeof(url)), "Abholen-URL");
+    expect(!shakes::buildStartUrl("https://h", session, 0, false, url, sizeof(url)), "Auftrag 0 abgelehnt");
+    expect(!shakes::buildStartUrl("https://h", session, 4, false, url, sizeof(url)), "Auftrag 4 abgelehnt");
+
+    shakes::Save a;
+    a.v[2] = 1000;
+    a.v[45] = 2;
+    a.v[46] = 1;
+    a.v[47] = 1001;
+    expect(!shakes::questDone(a), "läuft noch: nicht abholen");
+    a.v[47] = 1000;
+    expect(shakes::questDone(a), "fertig");
+    a.v[45] = 1;
+    expect(!shakes::questDone(a), "Stadtwache ist kein Auftrag");
+
+    shakes::Save b = a;
+    expect(shakes::sameQuest(a, b, 2), "gleiches Angebot");
+    b.v[281] = 5;
+    expect(!shakes::sameQuest(a, b, 2) && shakes::sameQuest(a, b, 1), "geändertes Angebot");
+
+    shakes::Save s;
+    shakes::ResponseParser parser(s);
+    expect(parse(parser, "&Error:your backpack is full", 4) == shakes::Outcome::BackpackFull, "Rucksack voll");
+    shakes::Save s2;
+    shakes::ResponseParser tired(s2);
+    expect(parse(tired, "&Error:need more adventurelust", 4) == shakes::Outcome::TooTired, "zu müde");
+    shakes::Save s3;
+    shakes::ResponseParser fight(s3);
+    expect(parse(fight, "fight.r:1,2:3&winnerid:4711&Success:&ownplayersave.playerSave:" + save(), 3) ==
+                   shakes::Outcome::Ok &&
+               fight.winner() == 4711,
+           "Kampfsieger");
+
+    expect(shakes::buildBeerUrl("https://h", session, url, sizeof(url)), "Bier-URL");
+    shakes::Save thirsty;
+    thirsty.v[456] = shakes::kBeerThirstLimit;
+    thirsty.v[457] = 10;
+    expect(shakes::beerPossible(thirsty), "Bier an der Grenze");
+    thirsty.v[456] += 1;
+    expect(!shakes::beerPossible(thirsty), "noch zu munter");
+    thirsty.v[456] = 0;
+    thirsty.v[457] = shakes::kBeersPerDay;
+    expect(!shakes::beerPossible(thirsty), "Tageslimit");
+
+    const struct {
+      const char* answer;
+      shakes::Outcome outcome;
+    } errors[] = {{"&Error:cannot afford beer", shakes::Outcome::NoMushrooms},
+                  {"&Error:2muchthirst", shakes::Outcome::NotThirsty},
+                  {"&Error:max beers", shakes::Outcome::MaxBeers},
+                  {"&Error:no quest atm", shakes::Outcome::NoQuest}};
+    for (const auto& error : errors) {
+      shakes::Save save4;
+      shakes::ResponseParser answer(save4);
+      expect(parse(answer, error.answer, 5) == error.outcome, error.answer);
+    }
+  }
+
   char text[32];
   shakes::formatDuration(1, text, sizeof(text));
   expect(std::strcmp(text, "1 min") == 0, "aufgerundet");

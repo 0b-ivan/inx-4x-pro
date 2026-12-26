@@ -26,6 +26,12 @@ const char* pageTitle(Page page);
 // Kurzform für die Reiterleiste.
 const char* pageTab(Page page);
 
+// Angebot eines der drei Aufträge (1 bis 3) als Zeilen, ohne Überschrift.
+void buildQuest(const shakes::Save& save, int quest, PageData& out);
+
+// Was ein Bier kostet und bringt.
+void buildBeer(const shakes::Save& save, PageData& out);
+
 // now: geschätzte Serverzeit, gegen die die Restzeiten laufen.
 void buildPage(const shakes::Snapshot& snapshot, Page page, int64_t now, PageData& out);
 

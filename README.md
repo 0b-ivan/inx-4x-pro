@@ -74,11 +74,15 @@ englisch.
 
 **S&F** ist ein kleiner Begleiter für einen eigenen Shakes-&-Fidget-Server. Er
 zeigt auf sechs Seiten, was im Spiel los ist (Restzeiten, Held, Taverne,
-Ausrüstung, Festung, Sonstiges), und ändert im Spiel nichts. Der Stand kommt
-über WLAN und bleibt auf der SD-Karte, lässt sich also auch ohne Netz ansehen.
-Du trägst Serveradresse, Figurname und Passwort ein. Eine Figur hat nur eine
-Sitzung, die Anmeldung am Reader meldet dich deshalb im Browser ab. Der Reader
-meldet sich nie von selbst neu an. Einen Server bringt das Projekt nicht mit.
+Ausrüstung, Festung, Sonstiges). Der Stand kommt über WLAN und bleibt auf der
+SD-Karte, lässt sich also auch ohne Netz ansehen. In der Taverne kannst du
+Aufträge annehmen, abholen und Bier kaufen, jeweils erst nach einer Nachfrage.
+Bier kostet 1 Pilz. Ein Auftrag wird nur abgeholt, wenn er fertig ist, Zeit
+kauft der Reader nie ab. Fehlt die Antwort auf eine Aktion, wiederholt er sie
+nicht, sondern bittet dich zu aktualisieren. Du trägst Serveradresse,
+Figurname und Passwort ein. Eine Figur hat nur eine Sitzung, die Anmeldung am
+Reader meldet dich deshalb im Browser ab. Der Reader meldet sich nie von selbst
+neu an. Einen Server bringt das Projekt nicht mit.
 
 Die aktiven Funkfunktionen sind nur für eigene Netze und Geräte gedacht.
 

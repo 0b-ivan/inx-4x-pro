@@ -2,6 +2,7 @@
 
 #include <cstdio>
 #include <cstring>
+#include <initializer_list>
 
 namespace shakes {
 namespace {
@@ -229,6 +230,48 @@ bool buildPollUrl(const char* server, const char* session, char* out, const size
   return buildUrl(server, plain, out, cap);
 }
 
+namespace {
+
+bool buildSessionUrl(const char* server, const char* session, const char* command, char* out, const size_t cap) {
+  if (session == nullptr || strlen(session) != kSessionLen || !validArgument(session)) return false;
+  char plain[kSessionLen + 48];
+  snprintf(plain, sizeof(plain), "%s|%s", session, command);
+  return buildUrl(server, plain, out, cap);
+}
+
+}  // namespace
+
+bool buildStartUrl(const char* server, const char* session, const int quest, const bool force, char* out,
+                   const size_t cap) {
+  if (quest < 1 || quest > 3) return false;
+  char command[40];
+  snprintf(command, sizeof(command), "playeradventurestart:%d/%d/", quest, force ? 1 : 0);
+  return buildSessionUrl(server, session, command, out, cap);
+}
+
+bool buildFinishUrl(const char* server, const char* session, char* out, const size_t cap) {
+  // 0: nicht überspringen.
+  return buildSessionUrl(server, session, "playeradventurefinished:0/", out, cap);
+}
+
+bool buildBeerUrl(const char* server, const char* session, char* out, const size_t cap) {
+  return buildSessionUrl(server, session, "playerbeerbuy:/", out, cap);
+}
+
+bool beerPossible(const Save& save) { return save.at(456) <= kBeerThirstLimit && save.at(457) < kBeersPerDay; }
+
+bool questDone(const Save& save) { return save.at(45) == 2 && save.at(46) > 0 && save.at(47) <= save.at(2); }
+
+bool sameQuest(const Save& a, const Save& b, const int quest) {
+  if (quest < 1 || quest > 3) return false;
+  const int i = quest - 1;
+  // Dauer, Erfahrung, Gold, Gegenstand.
+  for (const int index : {241 + i, 280 + i, 283 + i, 244 + 12 * i, 245 + 12 * i}) {
+    if (a.at(index) != b.at(index)) return false;
+  }
+  return true;
+}
+
 bool usableSnapshot(const Snapshot& snapshot, const size_t bytesRead) {
   return bytesRead == sizeof(Snapshot) && snapshot.magic == kSnapshotMagic && snapshot.size == sizeof(Snapshot) &&
          snapshot.save.count > 460 && snapshot.save.count <= kSaveValues && snapshot.name[kNameCap - 1] == '\0' &&
@@ -263,6 +306,9 @@ void ResponseParser::feed(const char* data, const size_t length) {
         break;
       case Field::Name:
         textChar(name_, sizeof(name_), c);
+        break;
+      case Field::Winner:
+        if (c >= '0' && c <= '9' && winner_ < 100000000000000000LL) winner_ = winner_ * 10 + (c - '0');
         break;
       case Field::Guild:
         textChar(guild_, sizeof(guild_), c);
@@ -300,6 +346,9 @@ void ResponseParser::startValue() {
   } else if (equalsIgnoreCase(key_, "owngroupname.r")) {
     field_ = Field::Guild;
     memset(guild_, 0, sizeof(guild_));
+  } else if (equalsIgnoreCase(key_, "winnerid")) {
+    field_ = Field::Winner;
+    winner_ = 0;
   } else if (equalsIgnoreCase(key_, "error")) {
     field_ = Field::Error;
     memset(error_, 0, sizeof(error_));
@@ -341,6 +390,12 @@ Outcome ResponseParser::finish() {
     if (equalsIgnoreCase(error_, "sessionid invalid")) return Outcome::SessionExpired;
     if (equalsIgnoreCase(error_, "wrong pass")) return Outcome::WrongPassword;
     if (equalsIgnoreCase(error_, "player not found")) return Outcome::UnknownPlayer;
+    if (equalsIgnoreCase(error_, "your backpack is full")) return Outcome::BackpackFull;
+    if (equalsIgnoreCase(error_, "need more adventurelust")) return Outcome::TooTired;
+    if (equalsIgnoreCase(error_, "cannot afford beer")) return Outcome::NoMushrooms;
+    if (equalsIgnoreCase(error_, "2muchthirst")) return Outcome::NotThirsty;
+    if (equalsIgnoreCase(error_, "max beers")) return Outcome::MaxBeers;
+    if (equalsIgnoreCase(error_, "no quest atm")) return Outcome::NoQuest;
     return Outcome::ServerError;
   }
   // Ein abgeschnittener oder fremder Text (Anmeldeseite, Fehlerseite) hat keinen
