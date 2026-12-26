@@ -72,7 +72,7 @@ def embed_battleship_avatars(content: str) -> str:
 
 for root, _, files in os.walk(SRC_DIR):
     for file in files:
-        if file.endswith(".html") or file.endswith(".js"):
+        if file.endswith((".html", ".js", ".css")):
             file_path = os.path.join(root, file)
             with open(file_path, "r", encoding="utf-8") as f:
                 content = f.read()
@@ -86,7 +86,7 @@ for root, _, files in os.walk(SRC_DIR):
 
             compressed = gzip.compress(processed.encode('utf-8'), compresslevel=9)
 
-            suffix = "Html" if file.endswith(".html") else "Js"
+            suffix = {".html": "Html", ".js": "Js", ".css": "Css"}[os.path.splitext(file)[1]]
             base_name = sanitize_identifier(f"{os.path.splitext(file)[0]}{suffix}")
             header_path = os.path.join(root, f"{base_name}.generated.h")
 

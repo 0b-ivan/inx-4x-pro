@@ -24,35 +24,35 @@ void saveOrTest(WebServer& server, const bool testOnly) {
   const String body = server.arg("plain");
   if (body.length() > 2048 || deserializeJson(doc, body) || !doc["server"].is<const char*>() ||
       !doc["topics"].is<const char*>()) {
-    server.send(400, "text/plain", "Expected server and topics as text");
+    server.send(400, "text/plain", "Server und Topics werden als Text erwartet");
     return;
   }
   const std::string address = ntfy::normalizeServer(doc["server"].as<const char*>());
   if (address.empty()) {
-    server.send(400, "text/plain", "Enter an HTTP(S) server address without credentials");
+    server.send(400, "text/plain", "Bitte eine HTTP(S)-Serveradresse ohne Zugangsdaten eintragen");
     return;
   }
   const std::string topics = ntfy::normalizeTopics(doc["topics"].as<const char*>());
   if (topics.empty()) {
-    server.send(400, "text/plain", "Enter 1 to 8 topics (letters, digits, - and _), separated by commas");
+    server.send(400, "text/plain", "Bitte 1 bis 8 Topics eintragen (Buchstaben, Ziffern, - und _), durch Komma getrennt");
     return;
   }
   // Ohne "token" bleibt der gespeicherte, aber nur für denselben Server.
   std::string token = address == NTFY_CONFIG.server ? NTFY_CONFIG.token : std::string();
   if (doc["token"].is<const char*>()) token = doc["token"].as<const char*>();
   if (token.size() > 128) {
-    server.send(400, "text/plain", "Token is too long");
+    server.send(400, "text/plain", "Das Token ist zu lang");
     return;
   }
 
   if (testOnly) {
     const auto result = ntfy::fetch(address, topics, token, "latest");
     if (result.ok) {
-      server.send(200, "text/plain", "Connection OK");
+      server.send(200, "text/plain", "Verbindung in Ordnung");
     } else {
-      String error = "Request failed (HTTP ";
+      String error = "Abruf fehlgeschlagen (HTTP ";
       error += String(result.status);
-      error += "). 401/403: check the token. 0: check address, Wi-Fi, DNS and TLS.";
+      error += "). 401/403: Token prüfen. 0: Adresse, WLAN, DNS und TLS prüfen.";
       server.send(422, "text/plain", error);
     }
     return;
@@ -62,7 +62,7 @@ void saveOrTest(WebServer& server, const bool testOnly) {
   NTFY_CONFIG.topics = topics;
   NTFY_CONFIG.token = token;
   const bool saved = NTFY_CONFIG.saveToFile();
-  server.send(saved ? 200 : 500, "text/plain", saved ? "Saved" : "Could not save to SD card");
+  server.send(saved ? 200 : 500, "text/plain", saved ? "Gespeichert" : "Speichern auf der SD-Karte fehlgeschlagen");
 }
 
 }  // namespace
