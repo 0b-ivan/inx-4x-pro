@@ -629,34 +629,44 @@ void RandweltActivity::drawItem(const rw::Sketch& sketch) {
 }
 
 void RandweltActivity::drawCellar(const rw::Sketch& sketch) {
+  const bool all = state.floor >= rw::kEnemyCount;
+  const int dungeon = all ? rw::kDungeonCount - 1 : state.floor / rw::kEnemiesPerDungeon;
+  const int first = dungeon * rw::kEnemiesPerDungeon;
+  const rw::DungeonInfo& place = rw::dungeonInfo(dungeon);
   char line[96];
-  snprintf(line, sizeof(line), "%d von %d besiegt", state.floor, rw::kEnemyCount);
-  head(sketch, "Der Keller", line);
-  text(SMALL_FONT_ID, 26, 112, "der verlorenen Seiten");
-  if (state.floor >= rw::kEnemyCount) {
+  snprintf(line, sizeof(line), "%d von %d besiegt", state.floor - first, rw::kEnemiesPerDungeon);
+  head(sketch, place.name, line);
+  text(SMALL_FONT_ID, 26, 112, place.about);
+  if (all) {
     sketch.card(24, 160, 420, 200);
-    wrapped(UI_12_FONT_ID, 46, 190, 376, "Der Alte ist besiegt. Irgendwo über dir schlägt jemand ein Kapitel auf.", 5);
+    wrapped(UI_12_FONT_ID, 46, 190, 376, place.cleared, 5);
     tabs(sketch);
     return;
   }
-  for (int i = 0; i < rw::kEnemyCount; ++i) {
-    const int y = 134 + i * 47;
+  for (int row = 0; row < rw::kEnemiesPerDungeon; ++row) {
+    const int i = first + row;
+    const int y = 132 + row * 45;
     const bool current = i == state.floor;
     if (current) {
-      sketch.inked(24, y, 420, 42);
+      sketch.inked(24, y, 420, 40);
     } else {
-      sketch.box(24, y, 420, 42, 1);
+      sketch.box(24, y, 420, 40, 1);
     }
-    snprintf(line, sizeof(line), "%d. %s", i + 1, i <= state.floor ? rw::enemy(i).name : "???");
-    text(UI_10_FONT_ID, 40, y + 21, line, kAlignLeft, current, !current);
+    snprintf(line, sizeof(line), "%d. %s", row + 1, i <= state.floor ? rw::enemy(i).name : "???");
+    text(UI_10_FONT_ID, 40, y + 20, line, kAlignLeft, current, !current);
     if (i < state.floor) {
-      sketch.line(406, y + 21, 414, y + 30, 3);
-      sketch.line(414, y + 30, 430, y + 9, 3);
+      sketch.line(406, y + 20, 414, y + 29, 3);
+      sketch.line(414, y + 29, 430, y + 8, 3);
     }
   }
   const rw::Enemy& foe = rw::enemy(state.floor);
   snprintf(line, sizeof(line), "Leben %d · Schaden %d · Rüstung %d", foe.hp, foe.damage, foe.armor);
-  text(SMALL_FONT_ID, 240, 622, line, kAlignCenter);
+  if (dungeon == 0) {
+    text(SMALL_FONT_ID, 240, 608, line, kAlignCenter);
+  } else {
+    text(SMALL_FONT_ID, 240, 597, line, kAlignCenter);
+    text(UI_10_FONT_ID, 240, 622, rw::traitText(foe.trait), kAlignCenter, true);
+  }
   if (state.rest > 0) {
     snprintf(line, sizeof(line), "Erholung: noch %d Seiten", state.rest);
   } else {
@@ -671,14 +681,18 @@ void RandweltActivity::drawFight(const rw::Sketch& sketch) {
   const rw::Round& r = fightResult.round[f.round];
   int heroHp = f.round > 0 ? fightResult.round[f.round - 1].heroHp : fightResult.heroMax;
   int enemyHp = f.round > 0 ? fightResult.round[f.round - 1].enemyHp : fightResult.enemyMax;
+  // Geheilt wird erst nach dem Schlag des Gegners.
   if (f.phase > 0) {
     if (f.enemyTurn) {
-      enemyHp = r.enemyHp;
+      enemyHp = f.phase >= 2 ? r.enemyHp : r.enemyHp - r.healed;
       if (f.phase >= 2) heroHp = r.heroHp;
     } else if (f.phase >= 2) {
-      enemyHp = r.enemyHp;
+      enemyHp = r.enemyHp - r.healed;
     }
-    if (f.phase == 3) heroHp = r.heroHp;
+    if (f.phase == 3) {
+      enemyHp = r.enemyHp;
+      heroHp = r.heroHp;
+    }
   }
 
   char line[64];
@@ -707,7 +721,9 @@ void RandweltActivity::drawFight(const rw::Sketch& sketch) {
     }
   }
   const bool miss = f.phase == 2 && f.enemyTurn && (r.dodged || r.unseen);
+  const bool own = f.phase == 2 && !f.enemyTurn && (r.asleep || r.slipped);
   if (miss) heroX -= 36;
+  if (own && r.slipped) enemyX += 36;
   sketch.hero(heroX, 536, state.race, state.cls, end && !fightResult.won);
   sketch.monster(enemyX, 536, fightResult.enemy, end && fightResult.won);
 
@@ -716,7 +732,9 @@ void RandweltActivity::drawFight(const rw::Sketch& sketch) {
     for (int k = 0; k < 3; ++k) sketch.line(from, 420 + k * 24, from + (f.enemyTurn ? 44 : -44), 420 + k * 24);
   }
   if (f.phase == 2) {
-    if (miss) {
+    if (own) {
+      text(SKETCH_TITLE_FONT_ID, 240, 288, r.asleep ? "Du nickst ein ..." : "Weggehuscht!", kAlignCenter);
+    } else if (miss) {
       text(SKETCH_TITLE_FONT_ID, 240, 288, r.unseen ? "Wo bist du?" : "Daneben!", kAlignCenter);
     } else {
       const bool big = !f.enemyTurn && (r.crit || r.heavy);
@@ -761,7 +779,17 @@ void RandweltActivity::drawLog(const rw::Sketch& sketch) {
       snprintf(tail, sizeof(tail), " · er: %d", r.taken);
     }
     char line[96];
-    snprintf(line, sizeof(line), "%d.  %s: %d%s", i + 1, r.heavy ? "Wucht" : r.crit ? "Kritisch" : "Du", r.dealt, tail);
+    if (r.asleep) {
+      snprintf(line, sizeof(line), "%d.  Eingenickt%s", i + 1, tail);
+    } else if (r.slipped) {
+      snprintf(line, sizeof(line), "%d.  Weggehuscht%s", i + 1, tail);
+    } else {
+      snprintf(line, sizeof(line), "%d.  %s: %d%s%s", i + 1,
+               r.heavy  ? "Wucht"
+               : r.crit ? "Kritisch"
+                        : "Du",
+               r.dealt, tail, r.healed ? " · heilt" : "");
+    }
     text(SMALL_FONT_ID, 42, y, line);
   }
   button(sketch, "Weiter", 140, 720, 200, 56, Action::CloseFight, 0, true);

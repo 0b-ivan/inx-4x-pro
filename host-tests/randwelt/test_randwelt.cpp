@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cstdio>
 #include <cstring>
 
@@ -109,6 +110,11 @@ void fights() {
   const Fight won = fight(state);
   CHECK(won.won && won.rounds >= 1 && state.floor == 1 && state.gold == won.gold);
 
+  // Keller geschafft: der Dachboden schließt direkt an.
+  state = hero(11);
+  state.floor = kEnemiesPerDungeon;
+  CHECK(valid(state) && canFight(state));
+
   state = hero(11, kLeimling);
   state.floor = 9;
   const Fight lost = fight(state);
@@ -131,13 +137,52 @@ void fights() {
   CHECK(fa.rounds == fb.rounds && fa.round[0].dealt == fb.round[0].dealt && a.seed == b.seed);
 }
 
-// Jede Kombination muss den Keller in einer vernünftigen Zahl Seiten schaffen.
+void attic() {
+  for (int floor = kEnemiesPerDungeon; floor < kEnemyCount; ++floor) {
+    State state = hero(17, kMensch, kSetzer);
+    state.floor = static_cast<uint8_t>(floor);
+    state.attr[kZaeh] = 200;
+    state.equipped[kRuestung].value = 30;
+    const Enemy& foe = enemy(floor);
+    const Fight result = fight(state);
+    int healed = 0;
+    int asleep = 0;
+    int slipped = 0;
+    for (int i = 0; i < result.rounds; ++i) {
+      const Round& round = result.round[i];
+      healed += round.healed;
+      asleep += round.asleep;
+      slipped += round.slipped;
+      CHECK((!round.asleep && !round.slipped) || round.dealt == 0);
+      // Durchdringende Gegner treffen trotz Rüstung mit fast vollem Schaden.
+      if (round.taken > 0 && foe.trait == kPiercing) CHECK(round.taken >= foe.damage * 8 / 10);
+      CHECK(round.enemyHp <= foe.hp);
+    }
+    CHECK((foe.trait == kHealing) == (healed > 0));
+    CHECK((foe.trait == kDrowsy) == (asleep > 0));
+    CHECK(foe.trait == kSlippery || slipped == 0);
+  }
+
+  // Die neuen Namen liegen hinter den alten.
+  CHECK(strcmp(itemName(25), "Erstausgabe-Splitter") == 0);
+  CHECK(strcmp(itemName(26), "Goldprägestempel") == 0);
+  CHECK(strcmp(itemName(34), "Stern aus dem Dachfenster") == 0);
+}
+
+int median(int (&values)[51]) {
+  std::sort(values, values + 51);
+  return values[25];
+}
+
+// Jede Kombination muss beide Dungeons in einer vernünftigen Zahl Seiten schaffen.
 void balance() {
   for (int race = 0; race < kRaceCount; ++race) {
     for (int cls = 0; cls < kClassCount; ++cls) {
       int results[51];
+      int cellars[51];
       for (int run = 0; run < 51; ++run) {
         State state = hero(static_cast<uint32_t>(run + 1) * 7919u, race, cls);
+        int cellar = 0;
         while (state.floor < kEnemyCount && state.pages < 3000) {
           if (!state.hasQuest && !state.hasReport) accept(state, 1);
           readPages(state, 1);
@@ -163,20 +208,17 @@ void balance() {
             }
             if (wins >= 4) fight(state);
           }
+          if (cellar == 0 && state.floor >= kEnemiesPerDungeon) cellar = static_cast<int>(state.pages);
         }
         results[run] = static_cast<int>(state.pages);
+        cellars[run] = cellar ? cellar : 3000;
       }
-      for (int i = 0; i < 51; ++i) {
-        for (int j = i + 1; j < 51; ++j) {
-          if (results[j] < results[i]) {
-            const int t = results[i];
-            results[i] = results[j];
-            results[j] = t;
-          }
-        }
-      }
-      printf("  %s %s: Keller nach %d Seiten (Median)\n", raceInfo(race).name, classInfo(cls).name, results[25]);
-      CHECK(results[25] >= 120 && results[25] <= 450);
+      const int total = median(results);
+      const int first = median(cellars);
+      printf("  %s %s: Keller nach %d, Dachboden nach %d Seiten (Median)\n", raceInfo(race).name, classInfo(cls).name,
+             first, total);
+      CHECK(first >= 120 && first <= 450);
+      CHECK(total >= first + 250 && total <= 900);
     }
   }
 }
@@ -200,6 +242,7 @@ int main() {
   bag();
   training();
   fights();
+  attic();
   balance();
   pages();
   printf("%s\n", failures ? "FEHLGESCHLAGEN" : "OK");
