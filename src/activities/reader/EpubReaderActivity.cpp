@@ -1575,15 +1575,14 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
     const int gwBytes = renderer.getDisplayWidthBytes();
     const size_t planeBytes = static_cast<size_t>(gwBytes) * gh;
 
+    // Fasst der Puffer die ganze Ebene, reicht ein Durchlauf über die Seite
+    // statt einem je Streifen.
     auto renderPlaneToBuffer = [&](const bool lsbPlane, uint8_t* buf) {
       renderer.setRenderMode(lsbPlane ? GfxRenderer::GRAYSCALE_LSB : GfxRenderer::GRAYSCALE_MSB);
-      for (int y = 0; y < gh; y += STRIP_ROWS) {
-        const int rows = (gh - y < STRIP_ROWS) ? (gh - y) : STRIP_ROWS;
-        renderer.beginStripTarget(buf + static_cast<size_t>(y) * gwBytes, y, rows);
-        renderer.clearScreen(0x00);
-        renderGrayscalePass();
-        renderer.endStripTarget();
-      }
+      renderer.beginStripTarget(buf, 0, gh);
+      renderer.clearScreen(0x00);
+      renderGrayscalePass();
+      renderer.endStripTarget();
     };
 
     constexpr size_t PLANE_BUF_HEADROOM = 60000;
@@ -1618,6 +1617,9 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
 
       renderer.cleanupGrayscaleWithFrameBuffer();
       const auto tEnd = millis();
+      turnlog::add("GRAU Puffer=%d zeichnen %lu, warten %lu, schreiben %lu, Anzeige %lu, aufraeumen %lu",
+                   msbPlaneBuf ? 2 : 1, tGrayRender - tDisplay, tWait - tGrayRender, tGrayWrite - tWait,
+                   tGrayDisplay - tGrayWrite, tEnd - tGrayDisplay);
 
       LOG_DBG("ERS",
               "Page render (tiled async): prewarm=%lums bw_render=%lums display=%lums gray_render=%lums "
@@ -1669,6 +1671,8 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
         const auto tCleanup = millis();
 
         const auto tEnd = millis();
+        turnlog::add("GRAU Puffer=0 LSB %lu, MSB %lu, Anzeige %lu, aufraeumen %lu", tGrayLsb - tDisplay,
+                     tGrayMsb - tGrayLsb, tGrayDisplay - tGrayMsb, tCleanup - tGrayDisplay);
         LOG_DBG("ERS",
                 "Page render (tiled): prewarm=%lums bw_render=%lums display=%lums gray_lsb=%lums "
                 "gray_msb=%lums gray_display=%lums cleanup=%lums total=%lums",
