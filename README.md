@@ -84,6 +84,12 @@ Figurname und Passwort ein. Eine Figur hat nur eine Sitzung, die Anmeldung am
 Reader meldet dich deshalb im Browser ab. Der Reader meldet sich nie von selbst
 neu an. Einen Server bringt das Projekt nicht mit.
 
+Nachsehen geht auch ohne Anmeldung: Unter **Konto** koppelst du den Reader mit
+einem Code, den du im Spiel unter Einstellungen, Lesegerät eingibst. Danach
+holt er den Stand über einen Zugang, der nur lesen kann, und der Browser bleibt
+angemeldet. Anmelden musst du dich nur noch für Aufträge, Bier und die Items.
+Der Server braucht dafür `geraet/api.php`.
+
 Die aktiven Funkfunktionen sind nur für eigene Netze und Geräte gedacht.
 
 Über **LOKAL SPIELEN** spielen zwei Geräte ohne Router und ohne Kopplung

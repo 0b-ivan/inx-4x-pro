@@ -5,6 +5,9 @@
 // Er nimmt Tavernenaufträge an, holt sie ab und kauft Bier, jeweils erst nach
 // einer Nachfrage und nie von selbst wiederholt.
 //
+// Mit Geräteschlüssel (gekoppelt) kommt der Stand über den Lesezugang, ohne
+// Anmeldung; die braucht es dann nur noch für Aktionen und Gegenstände.
+//
 // Eine Figur hat nur eine Sitzung. Deshalb meldet die App sich nie von selbst
 // an: ohne gültige Sitzung zeigt sie das Konto und wartet auf den Tipp.
 
@@ -12,6 +15,7 @@
 
 #include "../../activities/Activity.h"
 #include "ShakesCore.h"
+#include "ShakesDevice.h"
 #include "ShakesScreens.h"
 
 class ShakesActivity final : public Activity {
@@ -26,14 +30,24 @@ class ShakesActivity final : public Activity {
   void render(RenderLock&&) override;
 
  private:
-  enum class View : uint8_t { Account, Busy, Pages, Quest, Beer, Notice };
-  enum class Request : uint8_t { None, Login, Poll, Accept, Collect, Beer };
+  enum class View : uint8_t { Account, Busy, Pages, Quest, Beer, Pair, Notice };
+  enum class Request : uint8_t { None, Login, Poll, Accept, Collect, Beer, Pair, PairCheck, Stand };
 
   void loadConfig();
   void saveConfig() const;
   void loadSnapshot();
   void saveSnapshot() const;
   void forgetSnapshot();
+  void loadStand();
+  void saveStand() const;
+  void unpair();
+  bool paired() const { return key_[0] != '\0' && code_[0] == '\0'; }
+  bool canShow() const { return hasData_ || hasStand_; }
+  // Lesezugang: koppeln, nachsehen, Stand holen. Bei Fehlern steht die Meldung da.
+  void startPairing();
+  // quiet: nach einer Aktion, ohne die Meldung der Aktion zu ersetzen.
+  void fetchStand(bool quiet);
+  void showPageData(toybox::Screen& screen);
   void showPage(shakesui::Page page);
   void startRequest(Request request);
   void queueRequest(Request request);
@@ -56,6 +70,8 @@ class ShakesActivity final : public Activity {
   // Sekunden seit dem Abruf, -1 wenn unbekannt.
   int64_t age() const;
   int64_t serverNow() const;
+  int64_t standAge() const;
+  int64_t standNow() const;
   uint32_t minuteSignature() const;
 
   View view_ = View::Account;
@@ -65,6 +81,9 @@ class ShakesActivity final : public Activity {
   char user_[shakes::kNameCap] = {};
   char password_[shakes::kPasswordCap] = {};
   char session_[shakes::kSessionLen + 1] = {};
+  char key_[shakes::kKeyLen + 1] = {};
+  char code_[shakes::kCodeLen + 1] = {};  // gesetzt, solange die Kopplung offen ist
+  bool pairPending_ = false;
 
   std::unique_ptr<shakes::Snapshot> snapshot_;
   std::unique_ptr<shakesui::PageData> page_;
@@ -72,6 +91,10 @@ class ShakesActivity final : public Activity {
   int quest_ = 0;       // gewähltes Angebot, 1 bis 3
   bool force_ = false;  // trotz vollem Rucksack
   bool hasData_ = false;
+  std::unique_ptr<shakes::Stand> stand_;
+  bool hasStand_ = false;
+  bool standThisBoot_ = false;
+  unsigned long standMillis_ = 0;
   bool fetchedThisBoot_ = false;
   unsigned long fetchedMillis_ = 0;
   unsigned long checkedAt_ = 0;

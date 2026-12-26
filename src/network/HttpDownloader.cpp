@@ -42,6 +42,8 @@ struct Sink {
   bool* cancelFlag = nullptr;
   size_t total = 0;
   size_t downloaded = 0;
+  std::string bearer;  // Geräteschlüssel, leer ohne
+  bool post = false;   // POST ohne Rumpf statt GET
 };
 
 // Written by both transports (wolfSSL and esp_http_client) before they
@@ -105,9 +107,14 @@ HttpDownloader::DownloadError runGetWolf(const std::string& startUrl, const std:
       http.addHeader("Authorization", std::string("Basic ") + encoded.c_str());
     }
 
+    if (!sink.bearer.empty() && tlsroots::mayForwardCredentials(startUrl, url)) {
+      http.addHeader("Authorization", "Bearer " + sink.bearer);
+    }
+
     LOG_DBG("HTTP", "wolfSSL GET: %s", url.c_str());
     unsigned long lastPumpMs = 0;
-    const int status = http.GET(
+    const int status = http.sendRequest(
+        sink.post ? "POST" : "GET", nullptr, 0,
         [&http, &sink](const uint8_t* data, size_t len) {
           if (http.getStatus() != 200) return true;
           if (sink.total == 0 && http.hasContentLength()) sink.total = http.getContentLength();
@@ -176,6 +183,7 @@ HttpDownloader::DownloadError runGet(const std::string& url, const std::string& 
   // only because Arduino's ssl_client drives mbedtls directly.
   config.crt_bundle_attach = esp_crt_bundle_attach;
   config.keep_alive_enable = true;
+  if (sink.post) config.method = HTTP_METHOD_POST;
 
   esp_http_client_handle_t client = esp_http_client_init(&config);
   if (!client) {
@@ -189,6 +197,10 @@ HttpDownloader::DownloadError runGet(const std::string& url, const std::string& 
     const std::string credentials = username + ":" + password;
     const String header = "Basic " + base64::encode(credentials.c_str());
     esp_http_client_set_header(client, "Authorization", header.c_str());
+  }
+
+  if (!sink.bearer.empty()) {
+    esp_http_client_set_header(client, "Authorization", ("Bearer " + sink.bearer).c_str());
   }
 
   // open()/read() does not auto-follow redirects (only perform() does), so step
@@ -328,6 +340,15 @@ bool HttpDownloader::fetchUrl(const std::string& url, const DataCallback& onData
   Sink sink;
   sink.write = onData;
   return runGetSecure(url, username, password, sink) == OK;
+}
+
+bool HttpDownloader::fetchWithKey(const std::string& url, const DataCallback& onData, const std::string& key,
+                                  const bool post) {
+  Sink sink;
+  sink.write = onData;
+  sink.bearer = key;
+  sink.post = post;
+  return runGetSecure(url, "", "", sink) == OK;
 }
 
 HttpDownloader::DownloadError HttpDownloader::downloadToFile(const std::string& url, const std::string& destPath,
