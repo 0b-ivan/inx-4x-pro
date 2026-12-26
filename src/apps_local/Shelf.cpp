@@ -75,6 +75,7 @@
 #include "morse-code/MorseCodeActivity.h"
 #include "murdle/MurdleActivity.h"
 #include "network-monitor/NetworkMonitorActivity.h"
+#include "ntfy/NtfyActivity.h"
 #include "otp-generator/OtpGeneratorActivity.h"
 #include "packet-monitor/PacketMonitorActivity.h"
 #include "password-manager/PasswordManagerActivity.h"
@@ -84,12 +85,14 @@
 #include "qr-generator/QrGeneratorActivity.h"
 #include "qr-totp/QrTotpActivity.h"
 #include "quick-wipe/QuickWipeActivity.h"
+#include "randwelt/RandweltActivity.h"
 #include "screen-decoy/ScreenDecoyActivity.h"
 #include "sd-encryption/SdEncryptionActivity.h"
 #include "sd-file-browser/SdFileBrowserActivity.h"
 #include "seasalt/SeaSaltActivity.h"
 #include "security-pin/SecurityPinActivity.h"
 #include "solitaire/SolitaireActivity.h"
+#include "status/StatusActivity.h"
 #include "steganography/SteganographyActivity.h"
 #include "study/StudyActivity.h"
 #include "sudoku/SudokuActivity.h"
@@ -132,6 +135,7 @@ constexpr shelf::Item kGames[] = {
     {"MINESWEEPER", &icon_minesweeper_32, &MinesweeperActivity::create, 0},
     {"SUDOKU", &icon_sudoku_32, &SudokuActivity::create, 0},
     {"TAROT", &icon_games_32, &TarotActivity::create, 0},
+    {"RANDWELT", &icon_dungeon_32, &RandweltActivity::create, 0},
     {"TOY BATTLE", &icon_toybattle_32, &ToyBattleActivity::create, 1},
     {"FOREHEAD", &icon_forehead_32, &ForeheadActivity::create, 2},
     {"TRIVIA", &icon_trivia_32, &TriviaActivity::create, 0},
@@ -143,6 +147,8 @@ constexpr shelf::Item kApps[] = {
     {"HACKER NEWS", &icon_hackernews_32, &HackerNewsActivity::create, 0},
     {"XKCD", &icon_xkcd_32, &XkcdActivity::create, 0},
     {"RSS READER", &icon_hackernews_32, &RssFeedListActivity::create, 0},
+    {"STATUS", &icon_network_28, &StatusActivity::create, 6},
+    {"NTFY", &icon_bell_32, &NtfyActivity::create, 0},
     {"AUTHENTICATOR", &icon_lock_28, &TotpActivity::create, 2},
     {"GET BOOKS", &icon_getbooks_32, &OpdsBookBrowserActivity::create, 0},
     {"INSTAPAPER", &icon_instapaper_32, &InstapaperActivity::create, 0},

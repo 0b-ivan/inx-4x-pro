@@ -156,7 +156,14 @@ void ShelfFolderActivity::loop() {
 }
 
 int ShelfFolderActivity::drawSection(const int y, const char* title) const {
-  renderer.drawText(SMALL_FONT_ID, kSide + kInset, y + 14, title, true, EpdFontFamily::BOLD);
+  // Die Handschrift kennt nur lateinische Zeichen (UTF-8-Startbytes unter 0xCE).
+  bool latin = true;
+  for (const char* c = title; *c != '\0'; c++) latin = latin && static_cast<uint8_t>(*c) < 0xCE;
+  if (GfxRenderer::isSketchStyle() && latin) {
+    renderer.drawText(SKETCH_LABEL_FONT_ID, kSide + kInset, y + 6, title, true);
+  } else {
+    renderer.drawText(SMALL_FONT_ID, kSide + kInset, y + 14, title, true, EpdFontFamily::BOLD);
+  }
   return y + kSectionHeight;
 }
 

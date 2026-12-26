@@ -190,6 +190,7 @@ DictionaryDefinitionActivity::Sheet DictionaryWordSelectActivity::sheetFor(const
 
 void DictionaryWordSelectActivity::drawWordInverted(const WordBox& word) const {
   renderer.fillRect(word.x - 2, word.y - 2, word.width + 4, lineHeight + 4, true);
+  renderer.sketchBox(word.x - 4, word.y - 4, word.width + 8, lineHeight + 8);
   renderer.drawText(fontId, word.x, word.y, word.text, false, word.style);
 }
 
@@ -507,10 +508,12 @@ void DictionaryWordSelectActivity::loop() {
 // next cursor move must do a full repaint.
 bool DictionaryWordSelectActivity::drawHighlightWithSnapshot() {
   const WordBox& word = words[selected];
-  int hx = word.x - 2;
-  int hy = word.y - 2;
-  int hw = word.width + 4;
-  int hh = lineHeight + 4;
+  // Im Skizzenstil ragt der Rahmen über die Markierung hinaus und muss mit gesichert werden.
+  const int margin = GfxRenderer::isSketchStyle() ? GfxRenderer::SKETCH_BOX_MARGIN : 0;
+  int hx = word.x - 2 - margin;
+  int hy = word.y - 2 - margin;
+  int hw = word.width + 4 + 2 * margin;
+  int hh = lineHeight + 4 + 2 * margin;
   // Clamp to the panel so save, draw and restore all use the same box.
   if (hx < 0) {
     hw += hx;
@@ -531,7 +534,8 @@ bool DictionaryWordSelectActivity::drawHighlightWithSnapshot() {
   snapshotH = static_cast<int16_t>(hh);
   snapshotIdx = saved ? selected : -1;
 
-  renderer.fillRect(hx, hy, hw, hh, true);
+  renderer.fillRect(word.x - 2, word.y - 2, word.width + 4, lineHeight + 4, true);
+  renderer.sketchBox(word.x - 4, word.y - 4, word.width + 8, lineHeight + 8);
   renderer.drawText(fontId, word.x, word.y, word.text, false, word.style);
   return saved;
 }
