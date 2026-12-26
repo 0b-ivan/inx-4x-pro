@@ -75,6 +75,7 @@
 #include "morse-code/MorseCodeActivity.h"
 #include "murdle/MurdleActivity.h"
 #include "network-monitor/NetworkMonitorActivity.h"
+#include "ntfy/NtfyActivity.h"
 #include "otp-generator/OtpGeneratorActivity.h"
 #include "packet-monitor/PacketMonitorActivity.h"
 #include "password-manager/PasswordManagerActivity.h"
@@ -145,6 +146,7 @@ constexpr shelf::Item kApps[] = {
     {"XKCD", &icon_xkcd_32, &XkcdActivity::create, 0},
     {"RSS READER", &icon_hackernews_32, &RssFeedListActivity::create, 0},
     {"STATUS", &icon_network_28, &StatusActivity::create, 6},
+    {"NTFY", &icon_bell_32, &NtfyActivity::create, 0},
     {"AUTHENTICATOR", &icon_lock_28, &TotpActivity::create, 2},
     {"GET BOOKS", &icon_getbooks_32, &OpdsBookBrowserActivity::create, 0},
     {"INSTAPAPER", &icon_instapaper_32, &InstapaperActivity::create, 0},

@@ -39,6 +39,7 @@
 #include "TotpWebHandlers.h"
 #include "WebDAVHandler.h"
 #include "WifiCredentialStore.h"
+#include "apps_local/ntfy/NtfyWebHandlers.h"
 #include "apps_local/rss/RssWebHandlers.h"
 #include "apps_local/status/StatusWebHandlers.h"
 #include "html/FilesPageHtml.generated.h"
@@ -309,6 +310,7 @@ void CrossPointWebServer::begin() {
 
     registerRssWebRoutes(*server);
     registerStatusWebRoutes(*server);
+    registerNtfyWebRoutes(*server);
 
     // OPDS server endpoints
     server->on("/api/opds", HTTP_GET, [this] { handleGetOpdsServers(); });

@@ -64,7 +64,7 @@ englisch.
 | Spiele allein | Connections, Solitaire, D&Diagrams, Murdle, Minesweeper, Sudoku, Tarot, Trivia |
 | Spiele zu zweit | Schach, Schiffe versenken, Jaipur, Sea Salt, Dame, Vier gewinnt, Kniffel, Knucklebones, Toy Battle |
 | Spiele in der Runde | Cards Whatever (in Entwicklung), Insider, Forehead, Wavelength |
-| Lesen und Lernen | EPUB-Reader, Study (Anki mit FSRS), Hacker News, XKCD, RSS-Leser, Bücher laden (OPDS), Instapaper |
+| Lesen und Lernen | EPUB-Reader, Study (Anki mit FSRS), Hacker News, XKCD, RSS-Leser, ntfy-Benachrichtigungen, Bücher laden (OPDS), Instapaper |
 | Werkzeuge | Profil, Rechner, Uhr, Countdown, Einheiten, Geräteinfo, Morsecode, Barcode, QR-Code, SD-Dateien, Schlüsselkopie, USB HID, USB-Speicher |
 | Sicherheit | Authenticator, Passwörter, OTP-Generator, TOTP per QR, Zugangsdaten, Verschlüsseln, SD-Verschlüsselung, Steganografie, PIN-Schutz, Schnelllöschen, Tarnbild |
 | WLAN | Netzwerke suchen, WLAN verbinden, WLAN-Diagnose, WLAN per QR, WLAN-Heatmap, Netzwechsel, Netzmonitor, Paketmonitor, AP-Verlauf, SSID-Kanal, Hersteller (OUI), Geräteerkennung, Probe-Sniffer, Personendichte, Deauth-Wächter, Umfeldwache, Ortung, Fahrzeugfinder, Wardriving |
