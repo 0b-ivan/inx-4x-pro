@@ -36,13 +36,13 @@
 #include "RecentBooksStore.h"
 #include "SdCardFontSystem.h"
 #include "activities/settings/TextSettingsActivity.h"
+#include "apps_local/randwelt/RandweltPages.h"
 #include "apps_local/trivia/AwsGlossary.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "util/BookmarkUtil.h"
 #include "util/ScreenshotUtil.h"
 #include "util/TermList.h"
-#include "util/TurnLog.h"
 
 namespace {
 constexpr int PAGE_TURN_RATES[] = {1, 1, 3, 6, 12};
@@ -226,11 +226,6 @@ bool EpubReaderActivity::loadBook() {
   }
 
   loadCachedBookmarks();
-  turnlog::add("START " CROSSPOINT_VERSION
-               " touch=%d menuTipp=%d halten=%d AA=%d refresh=%d begriffe=%d ausrichtung=%d schrift=%d/%d sd=%s",
-               SETTINGS.touchReaderControls, SETTINGS.tapForReaderMenu, SETTINGS.longPressButtonBehavior,
-               SETTINGS.textAntiAliasing, SETTINGS.getRefreshFrequency(), SETTINGS.markTerms, SETTINGS.orientation,
-               SETTINGS.fontFamily, SETTINGS.fontPointSize, SETTINGS.sdFontFamilyName);
   return true;
 }
 
@@ -383,7 +378,6 @@ void EpubReaderActivity::loop() {
     int pressX = 0;
     int pressY = 0;
     if (mappedInput.wasScreenLongPress(pressX, pressY)) {
-      turnlog::add("-> Langdruck: Nachschlagen");
       openDictionaryWordSelect(&pressX, &pressY);
       return;
     }
@@ -397,7 +391,6 @@ void EpubReaderActivity::loop() {
   if (!automaticPageTurnActive && !atEndOfBook && !RenderLock::peek() && mappedInput.wasScreenTapped(tapX, tapY)) {
     std::string term = tappedTerm(tapX, tapY);
     if (!term.empty()) {
-      turnlog::add("-> Begriff: %s", term.c_str());
       openDictionaryWordSelect(&tapX, &tapY, std::move(term));
       return;
     }
@@ -507,7 +500,6 @@ void EpubReaderActivity::loop() {
   }
 
   if (confirmReleased || ReaderUtils::isTouchMenuGesture(renderer, mappedInput)) {
-    turnlog::add("-> Menue");
     openReaderMenu();
   }
 
@@ -599,7 +591,6 @@ void EpubReaderActivity::loop() {
 
   if (turnGuardActive) {
     pendingManualTurn = prevTriggered ? -1 : 1;
-    turnlog::add("-> vorgemerkt %d (zeichnet: %d)", pendingManualTurn, RenderLock::peek() ? 1 : 0);
     return;
   }
 
@@ -965,13 +956,8 @@ void EpubReaderActivity::toggleAutoPageTurn(const uint8_t selectedPageTurnOption
 }
 
 bool EpubReaderActivity::pageTurn(bool isForwardTurn) {
-  if (!section) {
-    turnlog::add("-> Blatt %s ohne Kapitel", isForwardTurn ? "vor" : "zurueck");
-    return false;
-  }
-  turnlog::countTurn();
-  turnlog::add("-> Blatt %s von Kapitel %d Seite %d/%d baut=%d", isForwardTurn ? "vor" : "zurueck", currentSpineIndex,
-               section->currentPage, static_cast<int>(section->pageCount), section->isBuilding() ? 1 : 0);
+  randwelt::readerTurned(isForwardTurn, millis());
+  if (!section) return false;
   {
     RenderLock lock;
     clearDeferredReposition();
@@ -1325,12 +1311,8 @@ void EpubReaderActivity::renderBook() {
     currentPageFootnotes = std::move(p->footnotes);
 
     const auto start = millis();
-    turnlog::add("ZEICHNEN Kapitel %d Seite %d, Wechsel bis Vollbild %d, AA %d", currentSpineIndex,
-                 section->currentPage, pagesUntilFullRefresh, SETTINGS.textAntiAliasing);
     renderContents(std::move(p), orientedMarginTop, orientedMarginRight, orientedMarginBottom, orientedMarginLeft);
     LOG_DBG("ERS", "Rendered page in %dms", millis() - start);
-    turnlog::drawn(millis() - start);
-    turnlog::add("FERTIG nach %lu ms", millis() - start);
     lastRenderCompleteMs = millis();
   }
 
@@ -1410,7 +1392,21 @@ bool EpubReaderActivity::saveProgress(int spineIndex, int currentPage, int pageC
                  ? currentPageVisibleOffset
                  : section->getVisibleTextOffsetForPage(static_cast<uint16_t>(currentPage));
   }
-  return EpubReaderUtils::saveProgress(*epub, spineIndex, currentPage, pageCount, offset);
+  const bool saved = EpubReaderUtils::saveProgress(*epub, spineIndex, currentPage, pageCount, offset);
+  if (saved && pageCount > 0) {
+    // Ganze Prozent für die Buchkarte der Startseite, nur bei Änderung geschrieben.
+    const float chapter = static_cast<float>(currentPage + 1) / static_cast<float>(pageCount);
+    const int percent =
+        std::clamp(static_cast<int>(epub->calculateProgress(spineIndex, chapter) * 100.0f + 0.5f), 0, 100);
+    if (percent != savedPercent) {
+      HalFile file;
+      if (Storage.openFileForWrite("ERS", epub->getCachePath() + "/percent.bin", file)) {
+        const uint8_t value = static_cast<uint8_t>(percent);
+        if (file.write(&value, 1) == 1) savedPercent = percent;
+      }
+    }
+  }
+  return saved;
 }
 
 void EpubReaderActivity::rememberCurrentContentOffset() {
@@ -1544,12 +1540,6 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
 
   page->render(renderer, fontId, orientedMarginLeft, orientedMarginTop);
   renderStatusBar();
-  {
-    char diag[96];
-    turnlog::summary(diag, sizeof(diag));
-    renderer.fillRect(0, 0, renderer.getScreenWidth(), renderer.getLineHeight(SMALL_FONT_ID) + 2, false);
-    renderer.drawText(SMALL_FONT_ID, 6, 1, diag, true);
-  }
   markPageTerms(*page, fontId, orientedMarginLeft, orientedMarginTop);
   const auto tBwRender = millis();
 
@@ -1567,7 +1557,6 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
     ReaderUtils::displayWithRefreshCycle(renderer, pagesUntilFullRefresh, overlapRefresh);
   }
   const auto tDisplay = millis();
-  turnlog::phases(tPrewarm - t0, tBwRender - tPrewarm, tDisplay - tBwRender);
 
   if (tiledGrayscale) {
     constexpr int STRIP_ROWS = 80;
@@ -1617,9 +1606,6 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
 
       renderer.cleanupGrayscaleWithFrameBuffer();
       const auto tEnd = millis();
-      turnlog::add("GRAU Puffer=%d zeichnen %lu, warten %lu, schreiben %lu, Anzeige %lu, aufraeumen %lu",
-                   msbPlaneBuf ? 2 : 1, tGrayRender - tDisplay, tWait - tGrayRender, tGrayWrite - tWait,
-                   tGrayDisplay - tGrayWrite, tEnd - tGrayDisplay);
 
       LOG_DBG("ERS",
               "Page render (tiled async): prewarm=%lums bw_render=%lums display=%lums gray_render=%lums "
@@ -1671,8 +1657,6 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
         const auto tCleanup = millis();
 
         const auto tEnd = millis();
-        turnlog::add("GRAU Puffer=0 LSB %lu, MSB %lu, Anzeige %lu, aufraeumen %lu", tGrayLsb - tDisplay,
-                     tGrayMsb - tGrayLsb, tGrayDisplay - tGrayMsb, tCleanup - tGrayDisplay);
         LOG_DBG("ERS",
                 "Page render (tiled): prewarm=%lums bw_render=%lums display=%lums gray_lsb=%lums "
                 "gray_msb=%lums gray_display=%lums cleanup=%lums total=%lums",

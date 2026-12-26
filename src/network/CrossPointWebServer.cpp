@@ -39,10 +39,13 @@
 #include "TotpWebHandlers.h"
 #include "WebDAVHandler.h"
 #include "WifiCredentialStore.h"
+#include "apps_local/ntfy/NtfyWebHandlers.h"
 #include "apps_local/rss/RssWebHandlers.h"
+#include "apps_local/status/StatusWebHandlers.h"
 #include "html/FilesPageHtml.generated.h"
 #include "html/FontsPageHtml.generated.h"
 #include "html/HomePageHtml.generated.h"
+#include "html/appCss.generated.h"
 #include "html/AuthenticatorPageHtml.generated.h"
 #include "apps_local/totp/TotpCore.h"
 #include "html/SettingsPageHtml.generated.h"
@@ -269,6 +272,10 @@ void CrossPointWebServer::begin() {
     server->on("/", HTTP_GET, [this] { handleRoot(); });
     server->on("/files", HTTP_GET, [this] { handleFileList(); });
     server->on("/authenticator", HTTP_GET, [this] { handleAuthenticatorPage(); });
+    server->on("/app.css", HTTP_GET, [this] {
+      server->sendHeader("Content-Encoding", "gzip");
+      server->send_P(200, "text/css", appCss, appCssCompressedSize);
+    });
     server->on("/js/jszip.min.js", HTTP_GET, [this] { handleJszip(); });
 
     server->on("/api/status", HTTP_GET, [this] { handleStatus(); });
@@ -307,6 +314,8 @@ void CrossPointWebServer::begin() {
     server->on("/api/fonts/delete", HTTP_POST, [this] { handleFontDelete(); });
 
     registerRssWebRoutes(*server);
+    registerStatusWebRoutes(*server);
+    registerNtfyWebRoutes(*server);
 
     // OPDS server endpoints
     server->on("/api/opds", HTTP_GET, [this] { handleGetOpdsServers(); });
