@@ -505,6 +505,19 @@ void FrontlightPanelActivity::drawSlider(UiScreen& screen, const int x, const in
   const int trackX = x + STEP_SIZE + 16;
   const int trackWidth = width - 2 * (STEP_SIZE + 16);
   const int knobX = trackX + trackWidth * percent / 100;
+  if (GfxRenderer::isSketchStyle()) {
+    // Gezeichnete Schiene mit schraffierter Füllung und offenem Knopf.
+    renderer.drawLine(trackX, rowY + 19, trackX + trackWidth, rowY + 19, 2, true);
+    renderer.drawLine(trackX, rowY + 32, trackX + trackWidth, rowY + 32, 2, true);
+    renderer.drawLine(trackX, rowY + 16, trackX, rowY + 36, 2, true);
+    renderer.drawLine(trackX + trackWidth, rowY + 16, trackX + trackWidth, rowY + 36, 2, true);
+    renderer.sketchHatch(trackX, rowY + 20, knobX - trackX, 12, 5, true);
+    renderer.fillRoundedRect(knobX - 14, rowY + 12, 28, 28, 14, Color::White);
+    renderer.drawRoundedRect(knobX - 14, rowY + 12, 28, 28, 3, 14, true);
+    renderer.drawRoundedRect(knobX - 13, rowY + 14, 28, 27, 1, 13, true);
+    screen.frame().hit(makeRect(trackX, rowY, trackWidth, STEP_SIZE), dragAction, 0, fui::InputTouch | fui::InputDrag);
+    return;
+  }
   renderer.fillRoundedRect(trackX, rowY + 22, trackWidth, 8, 4, Color::LightGray);
   renderer.fillRoundedRect(trackX, rowY + 22, knobX - trackX, 8, 4, Color::Black);
   renderer.fillRoundedRect(knobX - 14, rowY + 12, 28, 28, 14, Color::Black);
@@ -552,7 +565,16 @@ void FrontlightPanelActivity::drawToggleRow(UiScreen& screen, const fui::Rect& r
                                             const fui::ActionId action, const bool separator) {
   const int toggleX = row.x + row.width - TOGGLE_WIDTH - 4;
   const int toggleY = row.y + (row.height - TOGGLE_HEIGHT) / 2;
-  if (on) {
+  if (GfxRenderer::isSketchStyle()) {
+    // Kästchen mit Schieber: rechts ausgemalt ist an, links leer ist aus.
+    renderer.drawRect(toggleX, toggleY, TOGGLE_WIDTH, TOGGLE_HEIGHT, 2, true);
+    const int knobLeft = toggleX + (on ? TOGGLE_WIDTH - 27 : 5);
+    if (on) {
+      renderer.fillRect(knobLeft, toggleY + 5, 22, TOGGLE_HEIGHT - 10, true);
+    } else {
+      renderer.drawRect(knobLeft, toggleY + 5, 22, TOGGLE_HEIGHT - 10, true);
+    }
+  } else if (on) {
     renderer.fillRoundedRect(toggleX, toggleY, TOGGLE_WIDTH, TOGGLE_HEIGHT, 15, Color::Black);
     renderer.fillRoundedRect(toggleX + 29, toggleY + 3, 24, 24, 12, Color::White);
   } else {
