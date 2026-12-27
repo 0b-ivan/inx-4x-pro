@@ -131,7 +131,6 @@ void gear(Writer& w, const shakes::Save& s) {
     if (kSlots[i] == 2 && s.low(48 + 12 * i) == 0 && s.low(29) != 1) continue;
     itemValue(s, 48 + 12 * i, value, sizeof(value));
     w.text(itemName(kSlots[i]), value);
-    if (s.low(48 + 12 * i) != 0) w.tap(i + 1);
   }
   w.heading(localize("Backpack"));
   int carried = 0;
@@ -141,8 +140,6 @@ void gear(Writer& w, const shakes::Save& s) {
     ++carried;
     itemValue(s, 168 + 12 * i, value, sizeof(value));
     w.text(itemName(type), value);
-    // Tränke und Edelsteine werden beim Anlegen verbraucht, die bleiben liegen.
-    if (shakes::wornTap(type) != 0) w.tap(shakes::kWorn + 1 + i);
   }
   if (carried == 0) w.text(localize("Nothing in it"), "");
 }
@@ -213,8 +210,6 @@ const char* pageTab(const Page page) {
   return localize(kTabs[static_cast<int>(page)]);
 }
 
-const char* itemTitle(const int type) { return itemName(type); }
-
 void buildQuest(const shakes::Save& save, const int quest, PageData& out) {
   out.count = 0;
   if (quest < 1 || quest > 3) return;
@@ -230,56 +225,6 @@ void buildQuest(const shakes::Save& save, const int quest, PageData& out) {
   const int64_t rest = save.at(456) - save.at(241 + quest - 1);
   snprintf(text, sizeof(text), "%lld min", static_cast<long long>(rest > 0 ? rest / 60 : 0));
   w.text(localize("Adventure lust after"), text);
-}
-
-namespace {
-
-// Grundwerte und je eine Zeile pro Attribut.
-void itemRows(Writer& w, const shakes::Save& s, const int from) {
-  char text[48];
-  const int type = s.low(from);
-  const auto a = static_cast<long long>(s.at(from + 2));
-  if (type == 1) {
-    snprintf(text, sizeof(text), "%lld-%lld", a, static_cast<long long>(s.at(from + 3)));
-    w.text(localize("Damage"), text);
-  } else if (type == 2) {
-    snprintf(text, sizeof(text), "%lld %%", a);
-    w.text(localize("Block"), text);
-  } else if (type <= 7 && a > 0) {
-    w.number(localize("Armor"), a);
-  }
-  for (int i = 0; i < 3; ++i) {
-    const int attribute = s.low(from + 4 + i);
-    const int64_t bonus = s.at(from + 7 + i);
-    if (bonus <= 0 || attribute < 1 || attribute > 6) continue;
-    char number[32];
-    shakes::formatNumber(bonus, number, sizeof(number));
-    snprintf(text, sizeof(text), "+%s", number);
-    w.text(localize(attribute == 6 ? "All attributes" : kAttributes[attribute - 1]), text);
-  }
-}
-
-}  // namespace
-
-void buildItem(const shakes::Save& save, const int tap, PageData& out) {
-  out.count = 0;
-  const int from = shakes::itemOffset(tap);
-  if (from < 0 || save.low(from) == 0) return;
-  Writer w{out};
-  itemRows(w, save, from);
-  if (tap <= shakes::kWorn) {
-    if (shakes::freeCarried(save) < 0) w.text(localize("Backpack full, cannot take off."), "");
-    return;
-  }
-  const int worn = shakes::wornTap(save.low(from));
-  if (worn == 0) return;
-  w.heading(localize("Worn now"));
-  if (save.low(shakes::itemOffset(worn)) == 0) {
-    w.text(localize("empty"), "");
-  } else {
-    itemRows(w, save, shakes::itemOffset(worn));
-  }
-  if (!shakes::classFits(save, from)) w.text(localize("Your class cannot wear this."), "");
 }
 
 void buildBeer(const shakes::Save& save, PageData& out) {

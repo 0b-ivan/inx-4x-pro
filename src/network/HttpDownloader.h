@@ -49,11 +49,12 @@ class HttpDownloader {
                        const std::string& password = "");
 
   /**
-   * Wie fetchUrl mit onData, aber mit Geräteschlüssel als Bearer-Kopfzeile und
-   * wahlweise als POST ohne Nutzdaten. Den HTTP-Status liefert lastStatus().
+   * Wie fetchUrl mit onData, aber mit Geräteschlüssel als Bearer-Kopfzeile. Mit
+   * body wird daraus ein POST mit Formularfeldern. onData bekommt auch die
+   * Antwort eines Fehlerstatus, den lastStatus() nennt.
    */
   static bool fetchWithKey(const std::string& url, const DataCallback& onData, const std::string& key,
-                           bool post = false);
+                           const char* body = nullptr);
 
   /**
    * Download a file to the SD card with optional credentials.

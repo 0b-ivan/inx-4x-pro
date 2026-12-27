@@ -32,6 +32,8 @@ enum : freeink::ui::ActionId {
 struct PageModel {
   const char* subtitle = "";  // Name und Alter des Stands
   Page page = Page::Now;
+  const char* hint = nullptr;  // eine Zeile über den Zeilen
+  bool load = false;           // Knopf, der die Liste holt
   const PageData* data = nullptr;
   // Taverne: die drei Angebote, leer wenn gerade keins angenommen werden kann.
   struct Offer {

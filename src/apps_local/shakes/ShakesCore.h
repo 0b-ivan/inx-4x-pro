@@ -84,24 +84,6 @@ constexpr int kBeersPerDay = 11;
 // Nach Lust und Zähler möglich. Ob die Pilze reichen, entscheidet der Server.
 bool beerPossible(const Save& save);
 
-// Legt einen Gegenstand um. tap: welcher (siehe itemOffset), to: Rucksackfach
-// 0 bis 4 beim Ablegen, beim Anlegen ohne Bedeutung.
-bool buildMoveUrl(const char* server, const char* session, int tap, int to, char* out, size_t cap);
-
-// Gegenstände sind von 1 an gezählt: 1 bis 10 getragen, 11 bis 15 Rucksack.
-constexpr int kWorn = 10;
-constexpr int kCarried = 5;
-// Position der zwölf Werte im Spielstand, -1 bei unbekannter Nummer.
-int itemOffset(int tap);
-// Fach (1 bis 10), in das diese Gegenstandsart gehört, 0 wenn man sie nicht anlegt.
-int wornTap(int type);
-// Klassenprüfung wie in Account::moveItem() des Servers.
-bool classFits(const Save& save, int offset);
-// Erstes leeres Rucksackfach 0 bis 4, -1 wenn voll.
-int freeCarried(const Save& save);
-// Liegt an beiden Stellen derselbe Gegenstand?
-bool sameItem(const Save& a, int fromA, const Save& b, int fromB);
-
 // false: fremde oder alte Datei.
 bool usableSnapshot(const Snapshot& snapshot, size_t bytesRead);
 

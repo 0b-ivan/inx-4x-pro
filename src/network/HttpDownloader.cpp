@@ -42,8 +42,9 @@ struct Sink {
   bool* cancelFlag = nullptr;
   size_t total = 0;
   size_t downloaded = 0;
-  std::string bearer;  // Geräteschlüssel, leer ohne
-  bool post = false;   // POST ohne Rumpf statt GET
+  std::string bearer;          // Geräteschlüssel, leer ohne
+  const char* body = nullptr;  // POST mit diesem Rumpf statt GET
+  bool errorBody = false;      // auch die Antwort eines Fehlerstatus abliefern
 };
 
 // Written by both transports (wolfSSL and esp_http_client) before they
@@ -114,12 +115,13 @@ HttpDownloader::DownloadError runGetWolf(const std::string& startUrl, const std:
     LOG_DBG("HTTP", "wolfSSL GET: %s", url.c_str());
     unsigned long lastPumpMs = 0;
     // Der Client schickt Content-Length nur mit Rumpf, und manche Proxys
-    // weisen ein POST ohne sie mit 411 ab.
-    static constexpr uint8_t kPostBody[] = {'{', '}'};
+    // weisen ein POST ohne sie mit 411 ab: jedes POST hat deshalb einen.
+    if (sink.body != nullptr) http.addHeader("Content-Type", "application/x-www-form-urlencoded");
     const int status = http.sendRequest(
-        sink.post ? "POST" : "GET", sink.post ? kPostBody : nullptr, sink.post ? sizeof(kPostBody) : 0,
+        sink.body != nullptr ? "POST" : "GET", reinterpret_cast<const uint8_t*>(sink.body),
+        sink.body != nullptr ? strlen(sink.body) : 0,
         [&http, &sink](const uint8_t* data, size_t len) {
-          if (http.getStatus() != 200) return true;
+          if (http.getStatus() != 200 && !(sink.errorBody && !isRedirect(http.getStatus()))) return true;
           if (sink.total == 0 && http.hasContentLength()) sink.total = http.getContentLength();
           if (!sink.write(data, len)) return false;
           sink.downloaded += len;
@@ -186,7 +188,7 @@ HttpDownloader::DownloadError runGet(const std::string& url, const std::string& 
   // only because Arduino's ssl_client drives mbedtls directly.
   config.crt_bundle_attach = esp_crt_bundle_attach;
   config.keep_alive_enable = true;
-  if (sink.post) config.method = HTTP_METHOD_POST;
+  if (sink.body != nullptr) config.method = HTTP_METHOD_POST;
 
   esp_http_client_handle_t client = esp_http_client_init(&config);
   if (!client) {
@@ -204,6 +206,11 @@ HttpDownloader::DownloadError runGet(const std::string& url, const std::string& 
 
   if (!sink.bearer.empty()) {
     esp_http_client_set_header(client, "Authorization", ("Bearer " + sink.bearer).c_str());
+  }
+  // Nur der Simulator nimmt diesen Weg mit Rumpf, die Geräte haben wolfSSL.
+  if (sink.body != nullptr) {
+    esp_http_client_set_header(client, "Content-Type", "application/x-www-form-urlencoded");
+    esp_http_client_set_post_field(client, sink.body, static_cast<int>(strlen(sink.body)));
   }
 
   // open()/read() does not auto-follow redirects (only perform() does), so step
@@ -233,6 +240,11 @@ HttpDownloader::DownloadError runGet(const std::string& url, const std::string& 
   g_lastStatus = status;
   if (status != 200) {
     LOG_ERR("HTTP", "unexpected status: %d", status);
+    if (sink.errorBody) {
+      char error[128];
+      const int got = esp_http_client_read(client, error, sizeof(error));
+      if (got > 0) sink.write(reinterpret_cast<const uint8_t*>(error), got);
+    }
     esp_http_client_cleanup(client);
     return HttpDownloader::HTTP_ERROR;
   }
@@ -346,11 +358,12 @@ bool HttpDownloader::fetchUrl(const std::string& url, const DataCallback& onData
 }
 
 bool HttpDownloader::fetchWithKey(const std::string& url, const DataCallback& onData, const std::string& key,
-                                  const bool post) {
+                                  const char* body) {
   Sink sink;
   sink.write = onData;
   sink.bearer = key;
-  sink.post = post;
+  sink.body = body;
+  sink.errorBody = true;
   return runGetSecure(url, "", "", sink) == OK;
 }
 

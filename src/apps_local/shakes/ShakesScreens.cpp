@@ -168,11 +168,10 @@ void buildPageScreen(toybox::Screen& screen, const PageModel& model) {
     }
     if (model.offers != nullptr) offers(screen, model.offers);
   } else {
-    if (model.page == Page::Gear && !model.login) {
-      line(screen, toybox::localize("Tap an item to change it."), screen.theme().smallText, kSubtitleHeight);
-    }
-    rows(screen, *model.data, remaining(screen, actions || model.login ? 2 : 1));
+    if (model.hint != nullptr) line(screen, model.hint, screen.theme().smallText, kSubtitleHeight);
+    rows(screen, *model.data, remaining(screen, actions || model.login || model.load ? 2 : 1));
   }
+  if (model.load) button(screen, toybox::localize("REFRESH"), ActionRefresh, bottomRow(screen, 1, 0, 1));
   if (model.login) button(screen, toybox::localize("SIGN IN FOR ACTIONS"), ActionLogin, bottomRow(screen, 1, 0, 1));
   if (actions) {
     button(screen, toybox::localize("REFRESH"), ActionRefresh, bottomRow(screen, 1, 0, 2));
