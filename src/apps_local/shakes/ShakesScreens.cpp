@@ -1,6 +1,7 @@
 #include "ShakesScreens.h"
 
 #include <cstdio>
+#include <cstring>
 
 #include "../ui/LocalI18n.h"
 
@@ -59,7 +60,7 @@ fui::Rect bottomRow(toybox::Screen& screen, const int row, const int column, con
 }
 
 // Die Zeilen der Seite, so hoch wie der freie Platz es erlaubt.
-void rows(toybox::Screen& screen, const PageData& data, const int height) {
+void rows(toybox::Screen& screen, const PageData& data, const int height, const fui::ActionId tapAction = ActionItem) {
   if (data.count == 0) return;
   // Überschriften bekommen Luft nach oben, damit der Strich zu ihnen gehört.
   constexpr int kHeadingSpace = 10;
@@ -82,7 +83,7 @@ void rows(toybox::Screen& screen, const PageData& data, const int height) {
       // Der Strich unter der Zeile zeigt, dass man sie antippen kann.
       screen.target().fill(fui::makeRect(where.x, static_cast<int16_t>(where.bottom() - 1), where.width, 1),
                            fui::Paint::solid(fui::Color::Black));
-      screen.frame().hit(where, ActionItem, row.tap);
+      screen.frame().hit(where, tapAction, row.tap);
     }
   }
 }
@@ -151,6 +152,129 @@ void buildConfirmScreen(toybox::Screen& screen, const ConfirmModel& model) {
   button(screen, toybox::localize("BACK"), ActionBack, bottomRow(screen, 0, 0, 1));
 }
 
+namespace {
+
+// Name, Stufe und Lebensbalken eines Kämpfers in `where`.
+void fighter(toybox::Screen& screen, const shakes::Fighter& who, const fui::Rect& where) {
+  const auto black = fui::Paint::solid(fui::Color::Black);
+  const fui::TextStyle& body = screen.theme().bodyText;
+  char level[32], life[32];
+  snprintf(level, sizeof(level), "%s %lld", toybox::localize("Level"), static_cast<long long>(who.level));
+  shakes::formatNumber(who.life, life, sizeof(life));
+  screen.target().text(fui::makeRect(where.x, where.y, where.width, 34), who.name, onPaper(body, fui::TextAlign::Left));
+  screen.target().text(fui::makeRect(where.x, static_cast<int16_t>(where.y + 34), where.width, 30), level,
+                       onPaper(screen.theme().smallText, fui::TextAlign::Left));
+  const auto y = static_cast<int16_t>(where.y + 68);
+  constexpr int16_t kBar = 18;
+  screen.target().fill(fui::makeRect(where.x, y, where.width, 2), black);
+  screen.target().fill(fui::makeRect(where.x, static_cast<int16_t>(y + kBar - 2), where.width, 2), black);
+  screen.target().fill(fui::makeRect(where.x, y, 2, kBar), black);
+  screen.target().fill(fui::makeRect(static_cast<int16_t>(where.x + where.width - 2), y, 2, kBar), black);
+  screen.target().text(fui::makeRect(where.x, static_cast<int16_t>(y + kBar + 2), where.width, 30), life,
+                       onPaper(screen.theme().smallText, fui::TextAlign::Right));
+  if (who.lifeMax > 0 && who.life > 0) {
+    const int64_t full = who.life < who.lifeMax ? who.life : who.lifeMax;
+    const auto width = static_cast<int16_t>(static_cast<double>(where.width) * static_cast<double>(full) /
+                                            static_cast<double>(who.lifeMax));
+    screen.target().fill(fui::makeRect(where.x, y, width, kBar), black);
+  }
+}
+
+constexpr int16_t kFighterHeight = 118;
+
+}  // namespace
+
+void buildFightList(toybox::Screen& screen, const PageData& data) {
+  chrome(screen, toybox::localize("Fights"));
+  rows(screen, data, remaining(screen, 1), ActionFight);
+  button(screen, toybox::localize("BACK"), ActionBack, bottomRow(screen, 0, 0, 1));
+}
+
+void buildFight(toybox::Screen& screen, const FightModel& model) {
+  const shakes::Frame& frame = *model.frame;
+  chrome(screen, model.title);
+  const fui::Rect area = screen.contentRect();
+  const int bottom = bottomRow(screen, 0, 0, 2).y - toybox::kGutter;
+  const fui::TextStyle& small = screen.theme().smallText;
+  const char* latest = frame.lines > 0 ? frame.log[frame.lines - 1] : "";
+  char round[40] = {};
+  if (frame.rounds > 1) snprintf(round, sizeof(round), toybox::localize("Round %d of %d"), frame.round, frame.rounds);
+  const char* result = model.loot != nullptr ? toybox::localize(frame.won ? "VICTORY" : "DEFEATED") : nullptr;
+  const auto rect = [](const int x, const int y, const int width, const int height) {
+    return fui::makeRect(static_cast<int16_t>(x), static_cast<int16_t>(y), static_cast<int16_t>(width),
+                         static_cast<int16_t>(height));
+  };
+  // Wie im Beispiel: Gegner rechts oben, eigene Figur links unten.
+  // Am Ende werden die Figuren kleiner, damit die Beute dazwischen passt.
+  const int pictureWidth = model.loot != nullptr ? area.width * 2 / 5 : area.width * 3 / 5;
+  const int pictureHeight = pictureWidth * 35 / 33;
+  const int textWidth = area.width - pictureWidth;
+  model.sprites[1] = rect(area.x + textWidth, area.y, pictureWidth, pictureHeight);
+  model.sprites[0] = rect(area.x, bottom - pictureHeight, pictureWidth, pictureHeight);
+  fighter(screen, frame.fighters[1], rect(area.x, area.y, textWidth - 4, kFighterHeight));
+  screen.target().text(rect(area.x, area.y + kFighterHeight + 4, textWidth - 4, 30), round,
+                       onPaper(small, fui::TextAlign::Left));
+  const int right = area.x + pictureWidth + 4;
+  const int beside = area.width - pictureWidth - 4;
+  if (model.loot != nullptr) {
+    fighter(screen, frame.fighters[0], rect(right, bottom - kFighterHeight, beside, kFighterHeight));
+    gap(screen, pictureHeight + 4);
+    line(screen, result, screen.theme().titleText, 46);
+    rows(screen, *model.loot, bottom - pictureHeight - (area.y + pictureHeight + 54));
+    button(screen, toybox::localize("WATCH AGAIN"), ActionFightAgain, bottomRow(screen, 0, 0, 2));
+    button(screen, toybox::localize("DONE"), ActionBack, bottomRow(screen, 0, 1, 2));
+    return;
+  }
+  // "Name: 1.640 Schaden" passt neben das Bild nur in drei Zeilen.
+  const char* split = strstr(latest, ": ");
+  const char* event = split != nullptr ? split + 2 : latest;
+  const char* word = strchr(event, ' ');
+  char who[48] = {}, amount[32] = {};
+  if (split != nullptr) snprintf(who, sizeof(who), "%.*s", static_cast<int>(split - latest), latest);
+  const bool number = split != nullptr && word != nullptr && event[0] >= '0' && event[0] <= '9';
+  if (number) snprintf(amount, sizeof(amount), "%.*s", static_cast<int>(word - event), event);
+  const int middle = area.y + pictureHeight + 6;
+  const fui::TextStyle body = onPaper(screen.theme().bodyText, fui::TextAlign::Left);
+  const fui::TextStyle title = onPaper(screen.theme().titleText, fui::TextAlign::Left);
+  screen.target().text(rect(right, middle, beside, 34), who, body);
+  if (number) screen.target().text(rect(right, middle + 36, beside, 44), amount, title);
+  screen.target().text(rect(right, middle + (number ? 82 : 36), beside, 34), number ? word + 1 : event, body);
+  fighter(screen, frame.fighters[0], rect(right, bottom - kFighterHeight, beside, kFighterHeight));
+  button(screen, toybox::localize("TO THE END"), ActionFightEnd, bottomRow(screen, 0, 0, 2));
+  button(screen, toybox::localize("NEXT HIT"), ActionFightNext, bottomRow(screen, 0, 1, 2));
+}
+
+// Ohne Bilder: nur Namen, Balken und Verlauf.
+void buildFightText(toybox::Screen& screen, const FightModel& model) {
+  const shakes::Frame& frame = *model.frame;
+  chrome(screen, model.title);
+  if (frame.rounds > 1) {
+    char round[40];
+    snprintf(round, sizeof(round), toybox::localize("Round %d of %d"), frame.round, frame.rounds);
+    line(screen, round, screen.theme().smallText, kSubtitleHeight);
+  }
+  // Gegner oben, eigene Figur unten, der Verlauf dazwischen.
+  fighter(screen, frame.fighters[1], screen.takeTop(kFighterHeight));
+  gap(screen, toybox::kGutter);
+  const int count = model.loot != nullptr ? 2 : 5;
+  for (int i = frame.lines > count ? frame.lines - count : 0; i < frame.lines; ++i) {
+    line(screen, frame.log[i], screen.theme().bodyText, 40);
+  }
+  for (int i = frame.lines; i < count; ++i) gap(screen, 40);
+  gap(screen, toybox::kGutter);
+  fighter(screen, frame.fighters[0], screen.takeTop(kFighterHeight));
+  if (model.loot != nullptr) {
+    gap(screen, toybox::kGutter);
+    line(screen, toybox::localize(frame.won ? "VICTORY" : "DEFEATED"), screen.theme().titleText, 52);
+    rows(screen, *model.loot, model.loot->count * 36);
+    button(screen, toybox::localize("WATCH AGAIN"), ActionFightAgain, bottomRow(screen, 0, 0, 2));
+    button(screen, toybox::localize("DONE"), ActionBack, bottomRow(screen, 0, 1, 2));
+    return;
+  }
+  button(screen, toybox::localize("TO THE END"), ActionFightEnd, bottomRow(screen, 0, 0, 2));
+  button(screen, toybox::localize("NEXT HIT"), ActionFightNext, bottomRow(screen, 0, 1, 2));
+}
+
 void buildPageScreen(toybox::Screen& screen, const PageModel& model) {
   chrome(screen, pageTitle(model.page));
   line(screen, model.subtitle, screen.theme().smallText, kSubtitleHeight);
@@ -169,8 +293,9 @@ void buildPageScreen(toybox::Screen& screen, const PageModel& model) {
     if (model.offers != nullptr) offers(screen, model.offers);
   } else {
     if (model.hint != nullptr) line(screen, model.hint, screen.theme().smallText, kSubtitleHeight);
-    rows(screen, *model.data, remaining(screen, actions || model.login || model.load ? 2 : 1));
+    rows(screen, *model.data, remaining(screen, actions || model.login || model.load || model.fights ? 2 : 1));
   }
+  if (model.fights) button(screen, toybox::localize("RECENT FIGHTS"), ActionFights, bottomRow(screen, 0 + 1, 0, 1));
   if (model.load) button(screen, toybox::localize("REFRESH"), ActionRefresh, bottomRow(screen, 1, 0, 1));
   if (model.login) button(screen, toybox::localize("SIGN IN FOR ACTIONS"), ActionLogin, bottomRow(screen, 1, 0, 1));
   if (actions) {
