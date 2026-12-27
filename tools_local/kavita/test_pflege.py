@@ -117,6 +117,72 @@ class GoogleBooks(unittest.TestCase):
         self.assertFalse(pflege.isbn_gueltig("9783161484101"))
 
 
+def marc(titel, autor, felder=""):
+    return (
+        '<record xmlns="http://www.loc.gov/MARC21/slim">'
+        f'<datafield tag="245"><subfield code="a">{titel}</subfield></datafield>'
+        f'<datafield tag="100"><subfield code="a">{autor}</subfield></datafield>{felder}</record>'
+    )
+
+
+def feld(tag, **unter):
+    innen = "".join(f'<subfield code="{k.lstrip("c")}">{v}</subfield>' for k, v in unter.items())
+    return f'<datafield tag="{tag}">{innen}</datafield>'
+
+
+class Nationalbibliothek(unittest.TestCase):
+    LINK = "https://services.dnb.de/plus/idn/1/blurb/"
+
+    def dnb(self, gesehen, satz):
+        def holen(url):
+            gesehen.append(url)
+            if url == self.LINK:
+                return f"<html><body><div>{BLURB}</div></body></html>".encode()
+            return f"<r>{satz}</r>".encode()
+
+        return pflege.Dnb(holen, pause=0)
+
+    def test_falsche_isbn_wird_verworfen(self):
+        g = []
+        d = self.dnb(g, marc("Herz und Fuß", "Berg, Ellen"))
+        self.assertEqual(d.suchen("9783161484100", "Am Meer", ["Ellen Berg"]), [])
+        self.assertEqual(len(g), 2, "nach der ISBN noch der Versuch über den Titel")
+        self.assertNotIn("Berg", "".join(g))
+        d = self.dnb([], marc("\x98Am\x9c Meer", "Roberts, Nora"))
+        self.assertEqual(d.suchen("9783161484100", "Am Meer", ["Ellen Berg"]), [])
+
+    def test_fuellt_luecken(self):
+        satz = marc(
+            "Am Meer",
+            "Berg, Ellen",
+            feld("655", a="Krimis, Thriller, Spionage") + feld("856", c3="Inhaltstext", u=self.LINK),
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            pfad = Path(tmp) / "a.epub"
+            epub(pfad, "<dc:title>Am Meer</dc:title><dc:creator>Ellen Berg</dc:creator>", ["<p>Text</p>"])
+            liste = pflege.aendern(pflege.Buch(pfad), "x", dnb=self.dnb([], satz))
+        werte = {f: (neu, h) for f, _, neu, h in liste}
+        self.assertEqual(werte["Genre"], ("Krimi", "DNB"))
+        self.assertEqual(werte["Klappentext"][1], "DNB")
+
+    def test_fremde_links_werden_nicht_geladen(self):
+        g = []
+        satz = marc("Am Meer", "Berg, Ellen", feld("856", c3="Inhaltstext", u="https://example.org/x"))
+        d = self.dnb(g, satz)
+        self.assertEqual(d.klappentext(d.suchen("", "Am Meer", ["Ellen Berg"])), "")
+        self.assertEqual(len(g), 1)
+
+    def test_sammelrubriken(self):
+        g = pflege.dnb_genres
+        self.assertEqual(g(["Krimis, Thriller, Spionage"], []), ["Krimi"])
+        self.assertEqual(g(["Krimis, Thriller, Spionage"], ["Thriller"]), ["Thriller"])
+        self.assertEqual(g(["Science Fiction, Fantasy"], []), [])
+        self.assertEqual(g(["Science Fiction, Fantasy"], ["Fantasy"]), ["Fantasy"])
+        self.assertEqual(g([], ["Liebe", "Armut", "(BISAC Subject Heading)FIC005000"]), [])
+        self.assertEqual(g(["Erzählende Literatur: Gegenwartsliteratur ab 1945"], []), ["Roman"])
+        self.assertEqual(g([], ["(VLB-WN)1121: Hardcover, Softcover / Belletristik/Krimis, Thriller, Spionage"]), ["Krimi"])
+
+
 class Lauf(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

@@ -6,9 +6,10 @@
     python3 pflege.py zurueck   /books --sicherung /backup/books
 
 Der Probelauf schreibt nichts in die Bibliothek. "schreiben" legt vor jeder
-Änderung das Original in der Sicherung ab. Nur Standardbibliothek. Ohne
---google geht nichts ins Netz; mit --google erfährt Google ISBN oder Titel der
-Bücher, denen Klappentext oder Genre fehlt.
+Änderung das Original in der Sicherung ab. Nur Standardbibliothek. Ohne --dnb
+und --google geht nichts ins Netz; damit erfahren die Deutsche
+Nationalbibliothek bzw. Google ISBN oder Titel der Bücher, denen Klappentext
+oder Genre fehlt.
 """
 
 import argparse
@@ -27,6 +28,7 @@ import tempfile
 import time
 import urllib.error
 import urllib.request
+import xml.etree.ElementTree as ET
 import zipfile
 from pathlib import Path
 from urllib.parse import quote, unquote
@@ -229,14 +231,12 @@ class Google:
             if treffer:
                 return treffer
         soll = schluessel(titel)
-        nachnamen = {schluessel(a.split(",")[0] if "," in a else a.split()[-1]) for a in autoren if a.strip()}
-        if len(soll) < 4 or not nachnamen - {""}:
+        if len(soll) < 4 or not autoren:
             return []
         passend = []
         for t in self.abfrage('intitle:"%s"' % re.split(r"[:(]", titel)[0].strip()):
             info = t.get("volumeInfo", {})
-            namen = schluessel(" ".join(info.get("authors", [])).replace("-", ""))
-            if schluessel(info.get("title", "")) == soll and any(n and n in namen for n in nachnamen):
+            if schluessel(info.get("title", "")) == soll and autor_passt(autoren, info.get("authors", [])):
                 passend.append(info)
         return passend
 
@@ -256,6 +256,159 @@ def aus_google(buch, google, braucht_text, braucht_genre):
             # "Fiction" allein sagt nichts, das wäre fast jeder Roman.
             kategorien = [g for g in genres(info.get("categories", [])) if g != "Roman"]
     return text, kategorien
+
+
+MARC = "{http://www.loc.gov/MARC21/slim}"
+# Aus den freien Schlagwörtern zählen nur ganze Gattungsbegriffe: "Liebe" oder
+# "Mord" beschreiben dort das Thema, nicht die Gattung.
+GATTUNGEN = {
+    "abenteuerroman", "autobiografie", "biografie", "dystopie", "erzählungen", "fantasy", "historischer roman",
+    "horror", "jugendbuch", "kinderbuch", "klassiker", "kochbuch", "krimi", "kriminalroman", "liebesroman",
+    "lyrik", "märchen", "mystery", "ratgeber", "satire", "science fiction", "science-fiction", "steampunk",
+    "thriller", "western",
+}
+# Buchhandelsrubriken, die mehrere Genres zusammenwerfen: (Muster, ihre Genres,
+# Ersatz, wenn kein Einzelbegriff entscheidet).
+SAMMELRUBRIKEN = [
+    (r"krimis?, thriller", ["Krimi", "Thriller"], ["Krimi"]),
+    (r"science.?fiction, fantasy|fantasy, science.?fiction", ["Science-Fiction", "Fantasy"], []),
+]
+
+
+def dnb_genres(gattung, schlagworte):
+    """Genres aus dem Gattungsfeld (655) und den Schlagwörtern eines Treffers."""
+    einzeln, sammel = [], []
+    for wert, ist_gattung in [(w, True) for w in gattung] + [(w, False) for w in schlagworte]:
+        if wert.startswith("(VLB-WN)") and "/" in wert:
+            wert = wert.split("/", 1)[1].rsplit("Belletristik/", 1)[-1]
+        elif wert.startswith("("):
+            continue  # Produktform, Zielgruppe und reine Codes
+        rubrik = next((r for r in SAMMELRUBRIKEN if re.search(r[0], wert, re.I)), None)
+        if rubrik:
+            sammel.append(rubrik)
+        elif ist_gattung or wert.lower() in GATTUNGEN:
+            einzeln.append(wert)
+    gefunden = genres(einzeln)
+    for _, enthalten, ersatz in sammel:
+        if not set(enthalten) & set(gefunden):
+            gefunden += ersatz
+    if not gefunden and any(w.startswith("Erzählende Literatur") for w in gattung + schlagworte):
+        gefunden = ["Roman"]
+    return gefunden[:5]
+
+
+def autor_passt(autoren, gefunden):
+    """Steht ein Nachname aus dem Buch bei den gefundenen Autoren?"""
+    nachnamen = {schluessel(a.split(",")[0] if "," in a else a.split()[-1]) for a in autoren if a.strip()}
+    namen = schluessel(" ".join(gefunden).replace("-", ""))
+    return any(n and n in namen for n in nachnamen)
+
+
+class Dnb:
+    """Sucht im Katalog der Deutschen Nationalbibliothek. Gesendet werden ISBN oder Titel."""
+
+    URL = (
+        "https://services.dnb.de/sru/dnb?version=1.1&operation=searchRetrieve"
+        "&recordSchema=MARC21-xml&maximumRecords=20&query="
+    )
+    TEXT_HOSTS = ("https://services.dnb.de/", "https://deposit.dnb.de/")
+
+    def __init__(self, holen=None, pause=1.0):
+        self.holen = holen or self._holen
+        self.pause = pause
+        self.anfragen = 0
+        self.gesperrt = ""
+
+    def _holen(self, url):
+        anfrage = urllib.request.Request(url, headers={"User-Agent": "kavita-pflege"})
+        with urllib.request.urlopen(anfrage, timeout=30) as antwort:
+            return antwort.read()
+
+    def abrufen(self, url):
+        for versuch in range(3):
+            if self.gesperrt:
+                return None
+            time.sleep(self.pause * (1 + versuch * 4))
+            self.anfragen += 1
+            try:
+                return self.holen(url)
+            except urllib.error.HTTPError as e:
+                if e.code == 404:
+                    return None
+                if e.code in (401, 403) or (e.code == 429 and versuch == 2):
+                    self.gesperrt = f"HTTP {e.code}"
+            except OSError:
+                pass
+        return None
+
+    def saetze(self, q):
+        roh = self.abrufen(self.URL + quote(q))
+        if not roh:
+            return []
+        try:
+            return list(ET.fromstring(roh).iter(MARC + "record"))
+        except ET.ParseError:
+            return []
+
+    @staticmethod
+    def werte(satz, tag, code="a"):
+        # U+0098/U+009C klammern in MARC den Artikel ein, der beim Sortieren nicht zählt.
+        return [
+            u.text.replace("\x98", "").replace("\x9c", "").strip()
+            for f in satz.findall(MARC + "datafield")
+            if f.get("tag") == tag
+            for u in f.findall(MARC + "subfield")
+            if u.get("code") == code and u.text
+        ]
+
+    def suchen(self, isbn, titel, autoren):
+        """Sätze, bei denen Titel und Autor zum Buch passen, auch bei ISBN-Treffern."""
+        soll = schluessel(titel)
+        if len(soll) < 2 or not autoren:
+            return []
+
+        def passt(satz):
+            titel_dort = self.werte(satz, "245") + self.werte(satz, "240")
+            autoren_dort = self.werte(satz, "100") + self.werte(satz, "700")
+            return any(schluessel(t) == soll for t in titel_dort) and autor_passt(autoren, autoren_dort)
+
+        if isbn:
+            treffer = [s for s in self.saetze("num=" + isbn) if passt(s)]
+            if treffer:
+                return treffer
+        kurz = re.split(r"[:(]", titel)[0].replace('"', " ").strip()
+        return [s for s in self.saetze('tit="%s"' % kurz) if passt(s)]
+
+    def klappentext(self, saetze):
+        for satz in saetze:
+            for feld in satz.findall(MARC + "datafield"):
+                if feld.get("tag") != "856":
+                    continue
+                unter = {u.get("code"): (u.text or "") for u in feld.findall(MARC + "subfield")}
+                url = unter.get("u", "").replace("http://", "https://", 1)
+                if unter.get("3") != "Inhaltstext" or not url.startswith(self.TEXT_HOSTS):
+                    continue
+                roh = self.abrufen(url)
+                text = seitentext(roh) if roh else ""
+                if len(text) >= 100:
+                    return text if len(text) <= 3000 else text[:3000].rsplit(" ", 1)[0] + " …"
+        return ""
+
+
+def aus_dnb(buch, dnb, braucht_text, braucht_genre):
+    titel = buch.dc("title")
+    autoren = [texte(a) for a in buch.dc("creator")]
+    saetze = dnb.suchen(isbn_finden(buch), texte(titel[0]) if titel else "", autoren)
+    sprachen = [texte(e)[:2].lower() for e in buch.dc("language")]
+    soll = "eng" if sprachen[:1] == ["en"] else "ger"
+    saetze = [s for s in saetze if (dnb.werte(s, "041") or ["ger"])[0] == soll]
+    text = dnb.klappentext(saetze) if braucht_text else ""
+    gefunden = []
+    if braucht_genre:
+        gattung = [w for s in saetze for w in dnb.werte(s, "655")]
+        schlagworte = [w for s in saetze for tag in ("650", "653", "689") for w in dnb.werte(s, tag)]
+        gefunden = dnb_genres(gattung, schlagworte)
+    return text, gefunden
 
 
 def seitentext(roh):
@@ -314,7 +467,7 @@ class Buch:
         self.meta.appendChild(e)
 
 
-def aendern(buch, ordner, autorenordner="", heute=None, google=None):
+def aendern(buch, ordner, autorenordner="", heute=None, google=None, dnb=None):
     """Ändert die Metadaten im Speicher und liefert [(Feld, alt, neu, Hinweis)]."""
     heute = heute or datetime.date.today().year
     liste = []
@@ -351,22 +504,33 @@ def aendern(buch, ordner, autorenordner="", heute=None, google=None):
 
     beschreibung = buch.dc("description")
     alt_text = re.sub(r"<[^>]+>", "", texte(beschreibung[0])) if beschreibung else ""
-    if len(alt_text) <= 50:
-        neu = klappentext(buch.seiten)
-        if neu:
-            for e in list(beschreibung):
-                e.parentNode.removeChild(e)
-            buch.neues_dc("description", neu)
-            liste.append(("Klappentext", alt_text, neu, "aus Buchtext"))
-
     subjekte = list(buch.dc("subject"))
     alte = [t for t in (texte(e) for e in subjekte) if t]
     neue = genres(alte)
     quelle = "vorhandene Genres"
+    # "Roman" allein ist so ungenau, dass eine Angabe der DNB besser ist.
+    ungenau = neue in ([], ["Roman"])
+    dnb_text, dnb_gefunden = "", []
+    if dnb and (len(alt_text) <= 50 or ungenau):
+        dnb_text, dnb_gefunden = aus_dnb(buch, dnb, len(alt_text) <= 50, ungenau)
+
+    if len(alt_text) <= 50:
+        # Der Verlagstext aus dem Katalog ist verlässlicher als der aus dem Buch geratene.
+        neu = dnb_text or klappentext(buch.seiten)
+        if neu:
+            for e in list(beschreibung):
+                e.parentNode.removeChild(e)
+            buch.neues_dc("description", neu)
+            liste.append(("Klappentext", alt_text, neu, "DNB" if dnb_text else "aus Buchtext"))
+
+    if dnb_gefunden and dnb_gefunden != ["Roman"]:
+        neue, quelle = dnb_gefunden, "DNB"
     if not neue:
         titeltext = texte(titel[0]) if titel else ""
         neue = genres([titeltext])
         quelle = "aus Titel"
+    if not neue and dnb_gefunden:
+        neue, quelle = dnb_gefunden, "DNB"
     # Ohne Zuordnung bleiben die alten Einträge stehen.
     if neue and neue != alte:
         for e in subjekte:
@@ -463,6 +627,7 @@ def lauf(args):
         alle = sorted(random.Random(args.saat).sample(alle, min(args.stichprobe, len(alle))))
     zahlen, fehler = collections.Counter(), 0
     google = Google() if args.google else None
+    dnb = Dnb() if args.dnb else None
     with open(args.bericht, "w", newline="", encoding="utf-8-sig") as f:
         bericht = csv.writer(f, delimiter=";")
         bericht.writerow(["Datei", "Feld", "alt", "neu", "Hinweis"])
@@ -473,7 +638,7 @@ def lauf(args):
             try:
                 buch = Buch(pfad)
                 autorenordner = rel.parts[0] if len(rel.parts) > 1 else ""
-                liste = aendern(buch, pfad.parent.name, autorenordner, google=google)
+                liste = aendern(buch, pfad.parent.name, autorenordner, google=google, dnb=dnb)
                 if echt and any(neu for _, _, neu, _ in liste):
                     schreiben(buch, args.sicherung / rel)
             except Exception as e:  # ein kaputtes Buch darf den Lauf nicht abbrechen
@@ -489,6 +654,10 @@ def lauf(args):
         print(f"  {len(unlesbar)} Ordner nicht lesbar, deren Bücher fehlen (siehe Bericht)")
     for feld, n in zahlen.most_common():
         print(f"  {feld:12} {n}")
+    if dnb:
+        print(f"  DNB: {dnb.anfragen} Abrufe")
+        if dnb.gesperrt:
+            print(f"  DNB abgebrochen: {dnb.gesperrt}")
     if google:
         print(f"  Google Books: {google.anfragen} Anfragen")
         if google.gesperrt:
@@ -519,6 +688,7 @@ def main(argv=None):
     p.add_argument("bibliothek", type=Path)
     p.add_argument("--sicherung", type=Path, help="Ordner außerhalb der Bibliothek für die Originale")
     p.add_argument("--bericht", type=Path, default=Path("bericht.csv"))
+    p.add_argument("--dnb", action="store_true", help="Lücken über die Nationalbibliothek füllen (sendet ISBN oder Titel)")
     p.add_argument("--google", action="store_true", help="Lücken über Google Books füllen (sendet ISBN oder Titel)")
     p.add_argument("--stichprobe", type=int, default=0, help="nur so viele zufällige Bücher")
     p.add_argument("--saat", type=int, default=1, help="gleiche Zahl, gleiche Stichprobe")
