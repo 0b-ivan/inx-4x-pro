@@ -335,6 +335,14 @@ void ActivityManager::notifyReaderSettingsChanged() {
   if (currentActivity) currentActivity->onReaderSettingsChanged();
 }
 
+bool ActivityManager::bookNavInfoBelow(BookNavInfo& info) const {
+  return !stackActivities.empty() && stackActivities.back()->getBookNavInfo(info);
+}
+
+void ActivityManager::requestBookNavBelow(const BookNav nav) {
+  if (!stackActivities.empty()) stackActivities.back()->requestBookNav(nav);
+}
+
 bool ActivityManager::isBookOpen() const {
   return std::any_of(stackActivities.begin(), stackActivities.end(),
                      [](const auto& activity) { return activity->isBookActivity(); }) ||

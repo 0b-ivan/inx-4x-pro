@@ -40,6 +40,7 @@ enum Action : fui::ActionId {
   ACTION_SLEEP_TIMEOUT,
   ACTION_TRANSFER,
   ACTION_SETTINGS,
+  ACTION_BOOK_NAV,
 };
 
 struct Preset {
@@ -111,6 +112,7 @@ void FrontlightPanelActivity::onEnter() {
   settingsChanged = false;
   layoutOnEnter = currentLayout();
   bookOpen = activityManager.isBookOpen();
+  hasBookNav = activityManager.bookNavInfoBelow(nav);
   fontSizes = readerFontPointSizes(&sdFontSystem.registry(), SETTINGS.sdFontFamilyName);
 
   std::vector<DictionaryEntry> found;
@@ -206,10 +208,18 @@ void FrontlightPanelActivity::onAction(const fui::ActionEvent& event) {
     case ACTION_SETTINGS:
       activityManager.goToSettings();
       return;
+    case ACTION_BOOK_NAV:
+      navigate(static_cast<BookNav>(event.value));
+      return;
     default:
       return;
   }
   requestUpdate();
+}
+
+void FrontlightPanelActivity::navigate(const BookNav target) {
+  activityManager.requestBookNavBelow(target);
+  close();
 }
 
 void FrontlightPanelActivity::setLight(const bool on) {
@@ -353,8 +363,9 @@ void FrontlightPanelActivity::buildPanelScreen(UiScreen& screen) {
 
   // Segmentschalter wie im Nachschlage-Blatt. "Lesen" gibt es nur mit offenem Buch.
   renderer.drawRoundedRect(x, SEGMENT_TOP, width, SEGMENT_HEIGHT, 2, 14, true);
-  Tab tabs[3] = {Tab::Light};
+  Tab tabs[4] = {Tab::Light};
   int tabCount = 1;
+  if (hasBookNav) tabs[tabCount++] = Tab::Book;
   if (bookOpen) tabs[tabCount++] = Tab::Read;
   tabs[tabCount++] = Tab::Device;
   const int cell = width / tabCount;
@@ -363,6 +374,7 @@ void FrontlightPanelActivity::buildPanelScreen(UiScreen& screen) {
     const fui::Rect rect = makeRect(x + cell * i, SEGMENT_TOP, cell, SEGMENT_HEIGHT);
     if (active) renderer.fillRoundedRect(rect.x + 4, rect.y + 4, cell - 8, SEGMENT_HEIGHT - 8, 10, Color::Black);
     const StrId label = tabs[i] == Tab::Light  ? StrId::STR_QUICK_TAB_LIGHT
+                        : tabs[i] == Tab::Book ? StrId::STR_QUICK_TAB_BOOK
                         : tabs[i] == Tab::Read ? StrId::STR_TAB_READ
                                                : StrId::STR_QUICK_TAB_DEVICE;
     drawCentred(renderer, UI_10_FONT_ID, rect, I18N.get(label), !active);
@@ -372,6 +384,9 @@ void FrontlightPanelActivity::buildPanelScreen(UiScreen& screen) {
   switch (tab) {
     case Tab::Light:
       buildLightTab(screen, x, width, compact);
+      break;
+    case Tab::Book:
+      buildBookTab(screen, x, width, compact);
       break;
     case Tab::Read:
       buildReadTab(screen, x, width, compact);
@@ -409,6 +424,40 @@ void FrontlightPanelActivity::buildLightTab(UiScreen& screen, const int x, const
     drawToggleRow(screen, makeRect(x, y, width, ROW_HEIGHT), tr(STR_FRONTLIGHT), lightOn, ACTION_LIGHT, true);
     drawToggleRow(screen, makeRect(x, y + ROW_HEIGHT, width, ROW_HEIGHT), tr(STR_NIGHT_MODE), night, ACTION_NIGHT_MODE,
                   false);
+  }
+}
+
+void FrontlightPanelActivity::buildBookTab(UiScreen& screen, const int x, const int width, const bool compact) {
+  const int rowHeight = compact ? ROW_HEIGHT - 8 : ROW_HEIGHT;
+  int y = CONTENT_TOP;
+  const auto chapter = renderer.truncatedText(UI_12_FONT_ID, nav.chapter.c_str(), width, EpdFontFamily::BOLD);
+  renderer.drawText(UI_12_FONT_ID, x, y, chapter.c_str(), true, EpdFontFamily::BOLD);
+  char line[64];
+  snprintf(line, sizeof(line), "%s %d/%d  ·  %s%d %%", tr(STR_BOOK_PAGE), nav.page, nav.pageCount, tr(STR_BOOK_PREFIX),
+           nav.percent);
+  renderer.drawText(UI_10_FONT_ID, x, y + (compact ? 28 : 34), line);
+  const int barY = y + (compact ? 54 : 66);
+  renderer.fillRoundedRect(x, barY, width, 8, 4, Color::LightGray);
+  renderer.fillRoundedRect(x, barY, std::max(8, width * nav.percent / 100), 8, 4, Color::Black);
+  y += compact ? 68 : 84;
+
+  const auto row = [&](const char* label, const BookNav target) {
+    drawValueRow(screen, makeRect(x, y, width, rowHeight), label, nullptr, ACTION_BOOK_NAV, true,
+                 static_cast<int16_t>(target));
+    y += rowHeight;
+  };
+  row(tr(STR_SELECT_CHAPTER), BookNav::Contents);
+  if (nav.hasBookmarks) row(tr(STR_BOOKMARKS), BookNav::Bookmarks);
+  row(tr(STR_GO_TO_PERCENT), BookNav::Percent);
+  if (nav.hasFootnotes) row(tr(STR_FOOTNOTES), BookNav::Footnotes);
+
+  const int buttonY = sheetHeight() - BUTTON_HEIGHT - (compact ? 24 : 30);
+  const int third = (width - 24) / 3;
+  const StrId labels[3] = {StrId::STR_BOOK_PREV_CHAPTER, StrId::STR_BOOK_MARK, StrId::STR_BOOK_NEXT_CHAPTER};
+  const BookNav targets[3] = {BookNav::PrevChapter, BookNav::ToggleBookmark, BookNav::NextChapter};
+  for (int i = 0; i < 3; i++) {
+    drawButton(screen, makeRect(x + i * (third + 12), buttonY, third, BUTTON_HEIGHT), I18N.get(labels[i]), false,
+               ACTION_BOOK_NAV, static_cast<int16_t>(targets[i]));
   }
 }
 
@@ -532,7 +581,8 @@ void FrontlightPanelActivity::drawRowLabel(const fui::Rect& row, const char* lab
 
 // value == nullptr zeichnet nur den Pfeil.
 void FrontlightPanelActivity::drawValueRow(UiScreen& screen, const fui::Rect& row, const char* label, const char* value,
-                                           const fui::ActionId action, const bool separator) {
+                                           const fui::ActionId action, const bool separator,
+                                           const int16_t actionValue) {
   const int textY = row.y + (row.height - renderer.getLineHeight(UI_10_FONT_ID)) / 2;
   const int arrowX = row.x + row.width - 4 - renderer.getTextWidth(UI_12_FONT_ID, ">");
   renderer.drawText(UI_12_FONT_ID, arrowX, textY, ">");
@@ -545,7 +595,7 @@ void FrontlightPanelActivity::drawValueRow(UiScreen& screen, const fui::Rect& ro
   }
   drawRowLabel(row, label, reserved);
   if (separator) renderer.fillRect(row.x, row.y + row.height - 1, row.width, 1, true);
-  screen.frame().hit(row, action, 0, fui::InputTouch);
+  screen.frame().hit(row, action, actionValue, fui::InputTouch);
 }
 
 void FrontlightPanelActivity::drawStepRow(UiScreen& screen, const fui::Rect& row, const char* label, const char* value,
