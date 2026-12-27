@@ -2,6 +2,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "RandweltBook.h"
 #include "RandweltCore.h"
 #include "RandweltPages.h"
 
@@ -174,6 +175,198 @@ int median(int (&values)[51]) {
   return values[25];
 }
 
+void warden() {
+  State state = hero(11);
+  state.attr[kKraft] = 200;
+  const Fight won = fightWarden(state, 4);
+  CHECK(won.won && won.chapter == 4 && won.gold == 10 && state.gold == 10 && state.floor == 0);
+  CHECK(won.loot != 0 && state.bagCount == 2 && state.bag[1].slot == 4 % kSlotCount);
+  CHECK(wardenEnemy(state).hp == 56);
+  CHECK(valid(state));
+
+  state = hero(11);
+  state.floor = kEnemyCount;
+  state.attr[kKraft] = 2000;
+  CHECK(fightWarden(state, 1).won);  // auch nach dem letzten Gegner
+
+  state = hero(3);
+  CHECK(giveSeal(state));
+  CHECK(strcmp(itemName(state.bag[1].name), "Buchsiegel") == 0);
+  state.bagCount = kBagSize;
+  CHECK(!giveSeal(state));
+}
+
+void book() {
+  BookState b{};
+  openBook(b, bookHash("/books/alice.epub"));
+  CHECK(!chapterSeen(b, 1, true));  // erste Seite: nur merken
+  for (int i = 0; i < kPagesPerWarden - 1; ++i) pageCounted(b);
+  CHECK(chapterSeen(b, 2, true) && b.wardenChapter == 0);  // zu kurz gelesen
+  pageCounted(b);
+  CHECK(chapterSeen(b, 3, true) && b.wardenChapter == 3);
+  CHECK(!chapterSeen(b, 2, true) && !chapterSeen(b, 3, true));  // zurück und wieder vor
+  CHECK(!chapterSeen(b, -1, true));
+
+  // Münzen: alle paar Seiten eine, sie bleibt auf ihrer Seite.
+  b = BookState{};
+  openBook(b, 7);
+  int due = 0;
+  for (int i = 0; i < 60; ++i) {
+    pageCounted(b);
+    if (b.coinDue) {
+      ++due;
+      CHECK(b.coinDue >= 1 && b.coinDue <= 3);
+      CHECK(placeCoin(b, 2, static_cast<uint32_t>(i) * 100));
+    }
+  }
+  CHECK(due >= 8 && due <= 12);
+  b = BookState{};
+  openBook(b, 7);
+  b.coinDue = 2;
+  CHECK(placeCoin(b, 1, 500));
+  CHECK(coinAt(b, 1, 500) == 2 && coinAt(b, 1, 501) == 0);
+  openBook(b, 8);
+  CHECK(coinAt(b, 1, 500) == 0);  // anderes Buch
+  openBook(b, 7);
+  CHECK(takeCoin(b, 1, 500) == 2 && b.looseCoins == 2 && takeCoin(b, 1, 500) == 0);
+  // Ist alles belegt, verfällt die älteste.
+  for (int i = 0; i <= kMaxCoins; ++i) {
+    b.coinDue = 1;
+    CHECK(placeCoin(b, 3, static_cast<uint32_t>(i)));
+  }
+  CHECK(coinAt(b, 3, 0) == 0 && coinAt(b, 3, 1) == 1 && coinAt(b, 3, kMaxCoins) == 1);
+
+  b = BookState{};
+  openBook(b, 9);
+  CHECK(!finishBook(b, "Kurz"));
+  for (int i = 0; i < kPagesForSeal; ++i) pageCounted(b);
+  CHECK(finishBook(b, "Alice") && b.sealPending);
+  b.sealPending = 0;
+  CHECK(!finishBook(b, "Alice"));  // je Buch nur eines
+
+  CHECK(addWord(b, "Pfuhl") && !addWord(b, "Pfuhl") && !addWord(b, ""));
+  CHECK(addWord(b, "Raupe") && addWord(b, "Igel") && !addWord(b, "Zeuge"));
+  startWordQuest(b);
+  CHECK(strcmp(b.questWord, "Pfuhl") == 0 && b.wordCount == 2 && strcmp(b.words[0], "Raupe") == 0);
+  CHECK(!addWord(b, "Pfuhl"));
+  char cut[6];
+  copyText(cut, sizeof(cut), "aaaaü");
+  CHECK(strcmp(cut, "aaaa") == 0);
+  CHECK(valid(b));
+}
+
+void books() {
+  BookState b{};
+  openBook(b, 1);
+  for (int i = 0; i < 12; ++i) pageCounted(b);
+  chapterSeen(b, 2, false);
+  openBook(b, 2);
+  CHECK(b.bookPages == 0 && b.chapter == -1);
+  for (int i = 0; i < 3; ++i) pageCounted(b);
+  openBook(b, 1);
+  CHECK(b.bookPages == 12 && b.chapter == 2);
+  openBook(b, 2);
+  CHECK(b.bookPages == 3);
+  for (uint32_t id = 10; id < 10 + kPastBooks + 1; ++id) openBook(b, id);
+  openBook(b, 1);
+  CHECK(b.bookPages == 0);  // zu lange her
+
+  // Auch nach vielen Büchern gibt es noch Siegel.
+  b = BookState{};
+  for (uint32_t id = 1; id <= kMaxSealed + 3; ++id) {
+    openBook(b, id);
+    for (int i = 0; i < kPagesForSeal; ++i) pageCounted(b);
+    CHECK(finishBook(b, "x"));
+    b.sealPending = 0;
+  }
+  CHECK(b.sealedCount == kMaxSealed && valid(b));
+}
+
+// Zufällige Dauerspiele: kein Ablauf darf den Stand ungültig machen.
+void chaos() {
+  for (uint32_t run = 1; run <= 400; ++run) {
+    uint32_t seed = run * 2654435761u;
+    const auto roll = [&seed](const uint32_t bound) {
+      seed = seed * 1664525u + 1013904223u;
+      return (seed >> 8) % bound;
+    };
+    State state{};
+    const uint8_t points[kAttrCount] = {1, 1, 1, 1};
+    createHero(state, seed, static_cast<int>(roll(kRaceCount)), static_cast<int>(roll(kClassCount)), "Zufall", points);
+    BookState b{};
+    if (run % 3 == 0) state.floor = static_cast<uint8_t>(roll(kEnemyCount + 1));
+    if (run % 5 == 0) state.gold = 100000;
+    for (int op = 0; op < 3000; ++op) {
+      const uint16_t level = state.level;
+      const int any = static_cast<int>(roll(14)) - 2;
+      switch (roll(17)) {
+        case 0:
+          accept(state, any);
+          break;
+        case 1:
+          readPages(state, roll(5) == 0 ? roll(500) : 1);
+          break;
+        case 2:
+          collect(state);
+          break;
+        case 3:
+          train(state, any);
+          break;
+        case 4:
+          equip(state, any);
+          break;
+        case 5:
+          sell(state, any);
+          break;
+        case 6:
+          CHECK(fight(state).rounds <= kMaxRounds);
+          break;
+        case 7:
+          CHECK(fightWarden(state, any).rounds <= kMaxRounds);
+          break;
+        case 8:
+          giveSeal(state);
+          break;
+        case 9:
+          openBook(b, 1 + roll(8));
+          break;
+        case 10:
+          pageCounted(b);
+          chapterSeen(b, static_cast<int>(roll(40)) - 1, roll(2));
+          break;
+        case 11:
+          placeCoin(b, static_cast<uint16_t>(roll(3)), roll(20));
+          break;
+        case 12:
+          takeCoin(b, static_cast<uint16_t>(roll(3)), roll(20));
+          break;
+        case 13:
+          finishBook(b, "Ein sehr langer Buchtitel mit Umlauten äöüäöüäöüäöü");
+          b.sealPending = static_cast<uint8_t>(b.sealPending && roll(2));
+          break;
+        case 14: {
+          const char* word[] = {"a", "bb", "Donaudampfschifffahrtsgesellschaftskapitän", "Öl", "", "c"};
+          addWord(b, word[roll(6)]);
+          break;
+        }
+        case 15:
+          startWordQuest(b);
+          break;
+        default:
+          rollOffers(state);
+          break;
+      }
+      CHECK(state.level >= level);
+      CHECK(state.floor <= kEnemyCount && state.bagCount <= kBagSize && state.ink <= kInkMax);
+      if (!valid(state) || !valid(b)) {
+        printf("Lauf %u, Schritt %d\n", run, op);
+        CHECK(false);
+        return;
+      }
+    }
+  }
+}
+
 // Jede Kombination muss beide Dungeons in einer vernünftigen Zahl Seiten schaffen.
 void balance() {
   for (int race = 0; race < kRaceCount; ++race) {
@@ -243,6 +436,10 @@ int main() {
   training();
   fights();
   attic();
+  warden();
+  book();
+  books();
+  chaos();
   balance();
   pages();
   printf("%s\n", failures ? "FEHLGESCHLAGEN" : "OK");

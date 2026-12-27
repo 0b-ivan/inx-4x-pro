@@ -461,6 +461,18 @@ void Sketch::monster(const int cx, const int footY, const int index, const bool 
       f.line(-16, 4, 16, 4, 2);
       f.rect(-20, 14, 40, 22, 2);
       break;
+    case kWarden:  // Hüter: ein zugeschlagenes Buch mit Riegel
+      f.rect(-40, -44, 80, 100);
+      f.line(-26, -44, -26, 56, 2);
+      f.dot(-6, -14, 5);
+      f.dot(20, -14, 5);
+      f.line(-10, -28, 0, -22);
+      f.line(24, -28, 14, -22);
+      f.line(-6, 14, 22, 14);
+      f.line(-20, 56, -28, 66);
+      f.line(20, 56, 28, 66);
+      f.line(40, 0, 56, -30, 7);
+      break;
     default:  // Die letzte Seite
       f.line(-36, -62, 22, -62);
       f.line(22, -62, 42, -42);

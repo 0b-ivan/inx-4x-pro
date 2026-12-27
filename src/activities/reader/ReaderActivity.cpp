@@ -64,7 +64,7 @@ void ReaderActivity::onEnter() {
     return;
   }
 
-  randwelt::readerOpened(millis());
+  randwelt::readerOpened(millis(), bookPath.c_str());
   APP_STATE.openEpubPath = bookPath;
   APP_STATE.saveToFile();
   RECENT_BOOKS.addBook(bookPath, getBookTitle(), getBookAuthor(), getBookThumbBmpPath());
