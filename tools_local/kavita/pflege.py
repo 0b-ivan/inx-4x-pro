@@ -111,6 +111,21 @@ def genres(werte):
     return gefunden[:3]
 
 
+def reihe_aus_ordner(ordner, autorenordner=""):
+    """(Reihe, Band) aus "Reihe NN - Titel", sonst None."""
+    treffer = REIHE.match(ordner)
+    if not treffer:
+        return None
+    reihe = treffer.group(1).strip(" -_")
+    # "Autor - Reihe": der Autor gehört nicht in den Reihennamen.
+    vorn, trenner, rest = reihe.partition(" - ")
+    if trenner and set(re.findall(r"\w+", vorn.lower())) == set(re.findall(r"\w+", autorenordner.lower())):
+        reihe = rest.strip(" -_")
+    if not reihe or re.search(r"(?i)\b(sammelband|short stories)\b", reihe):
+        return None
+    return reihe, str(int(treffer.group(2)))
+
+
 def autor_drehen(name):
     """'Berg, Ellen' -> 'Ellen Berg'. Alles Mehrdeutige bleibt, wie es ist."""
     teile = [t.strip() for t in name.split(",")]
@@ -177,7 +192,7 @@ class Buch:
         self.meta.appendChild(e)
 
 
-def aendern(buch, ordner, heute=None):
+def aendern(buch, ordner, autorenordner="", heute=None):
     """Ändert die Metadaten im Speicher und liefert [(Feld, alt, neu, Hinweis)]."""
     heute = heute or datetime.date.today().year
     liste = []
@@ -201,9 +216,9 @@ def aendern(buch, ordner, heute=None):
                 autor.removeChild(autor.lastChild)
             liste.append(("Autor", alt, neu, ""))
 
-    treffer = REIHE.match(ordner)
+    treffer = reihe_aus_ordner(ordner, autorenordner)
     if treffer and buch.calibre("calibre:series") is None:
-        reihe, band = treffer.group(1), str(int(treffer.group(2)))
+        reihe, band = treffer
         buch.neues_meta("calibre:series", reihe)
         alter_index = buch.calibre("calibre:series_index")
         if alter_index is not None:
@@ -285,8 +300,13 @@ def schreiben(buch, sicherung):
             os.remove(neu)
 
 
-def buecher(wurzel):
-    return sorted(p for p in wurzel.rglob("*") if p.suffix.lower() == ".epub" and p.is_file())
+def buecher(wurzel, unlesbar=None):
+    """Alle EPUBs. Ordner, die sich nicht lesen lassen, landen in "unlesbar"."""
+    unlesbar = [] if unlesbar is None else unlesbar
+    gefunden = []
+    for ordner, _, dateien in os.walk(wurzel, onerror=unlesbar.append):
+        gefunden += [Path(ordner) / d for d in dateien if d.lower().endswith(".epub")]
+    return sorted(gefunden)
 
 
 def lauf(args):
@@ -296,18 +316,22 @@ def lauf(args):
         ziel = args.sicherung.resolve()
         if ziel == wurzel or wurzel in ziel.parents:
             sys.exit("Die Sicherung darf nicht in der Bibliothek liegen (Kavita würde sie einlesen).")
-    alle = buecher(wurzel)
+    unlesbar = []
+    alle = buecher(wurzel, unlesbar)
     if args.stichprobe:
         alle = sorted(random.Random(args.saat).sample(alle, min(args.stichprobe, len(alle))))
     zahlen, fehler = collections.Counter(), 0
     with open(args.bericht, "w", newline="", encoding="utf-8-sig") as f:
         bericht = csv.writer(f, delimiter=";")
         bericht.writerow(["Datei", "Feld", "alt", "neu", "Hinweis"])
+        for fehlt in unlesbar:
+            bericht.writerow([fehlt.filename, "Unlesbar", "", "", fehlt.strerror])
         for pfad in alle:
             rel = pfad.relative_to(wurzel)
             try:
                 buch = Buch(pfad)
-                liste = aendern(buch, pfad.parent.name)
+                autorenordner = rel.parts[0] if len(rel.parts) > 1 else ""
+                liste = aendern(buch, pfad.parent.name, autorenordner)
                 if echt and any(neu for _, _, neu, _ in liste):
                     schreiben(buch, args.sicherung / rel)
             except Exception as e:  # ein kaputtes Buch darf den Lauf nicht abbrechen
@@ -319,6 +343,8 @@ def lauf(args):
                 if neu:
                     zahlen[feld] += 1
     print(f"{len(alle)} Bücher, {fehler} Fehler, {'geschrieben' if echt else 'Probelauf, nichts geändert'}")
+    if unlesbar:
+        print(f"  {len(unlesbar)} Ordner nicht lesbar, deren Bücher fehlen (siehe Bericht)")
     for feld, n in zahlen.most_common():
         print(f"  {feld:12} {n}")
     print(f"Bericht: {args.bericht}")

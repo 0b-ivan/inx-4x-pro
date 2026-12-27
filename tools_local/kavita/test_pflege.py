@@ -3,11 +3,13 @@
 
 import csv
 import io
+import os
 import tempfile
 import unittest
 import zipfile
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 import pflege
 
@@ -50,6 +52,14 @@ class Regeln(unittest.TestCase):
         self.assertEqual(pflege.autor_drehen("Berg, Ellen"), "Ellen Berg")
         for bleibt in ("Ellen Berg", "Sjöwall, Maj & Wahlöö, Per", "King, Jr.", "A, B, C"):
             self.assertEqual(pflege.autor_drehen(bleibt), bleibt)
+
+    def test_reihe(self):
+        r = pflege.reihe_aus_ordner
+        self.assertEqual(r("Alex Cross 08 - X"), ("Alex Cross", "8"))
+        self.assertEqual(r("Piers Anthony - Die Doppelwelt 2 - X", "Anthony, Piers"), ("Die Doppelwelt", "2"))
+        self.assertEqual(r("Dr. Ruth Galloway - 4 - X"), ("Dr. Ruth Galloway", "4"))
+        self.assertIsNone(r("Short Stories - Sammelband 5 - X"))
+        self.assertIsNone(r("101 Reisen mit der Bahn"))
 
     def test_genres(self):
         self.assertEqual(pflege.genres(["Belletristik/Thriller", "moewig 3537"]), ["Thriller"])
@@ -105,6 +115,19 @@ class Lauf(unittest.TestCase):
         self.assertEqual(self.buch.read_bytes(), stand)
         self.assertEqual(self.run_tool("zurueck", "--sicherung", sicherung), 0)
         self.assertEqual(self.buch.read_bytes(), vorher)
+
+    def test_unlesbarer_ordner_bricht_nicht_ab(self):
+        echt = os.scandir
+
+        def scandir(pfad):
+            if str(pfad).endswith("kaputt"):
+                raise OSError(2, "Name nicht darstellbar", str(pfad))
+            return echt(pfad)
+
+        (self.tmp / "books" / "kaputt").mkdir()
+        with mock.patch("os.scandir", scandir):
+            self.assertEqual(self.run_tool("probelauf"), 0)
+        self.assertIn("Unlesbar", (self.tmp / "b.csv").read_text(encoding="utf-8-sig"))
 
     def test_sicherung_nicht_in_bibliothek(self):
         with self.assertRaises(SystemExit):
