@@ -10,6 +10,9 @@
 #include <I18n.h>
 #include <Logging.h>
 #include <Memory.h>
+#if defined(BOARD_HAS_PSRAM) && !defined(SIMULATOR)
+#include <esp_heap_caps.h>
+#endif
 #include <esp_system.h>
 
 #include <algorithm>
@@ -51,6 +54,25 @@ namespace {
 // Nur für den Teststand, nicht mergen.
 char diagTimes[120] = "Zeiten: erst ab der zweiten Seite";
 char diagFont[96] = "";
+
+// Puffer für eine ganze Graustufen-Ebene. Er kommt aus dem PSRAM: am internen
+// Heap gemessen reicht der Platz oft nicht, und der Weg in Streifen zeichnet die
+// Seite für jeden Streifen neu.
+struct PlaneFree {
+  void operator()(uint8_t* p) const { free(p); }
+};
+using PlaneBuffer = std::unique_ptr<uint8_t[], PlaneFree>;
+
+PlaneBuffer allocPlaneBuffer(const size_t bytes) {
+#if defined(BOARD_HAS_PSRAM) && !defined(SIMULATOR)
+  return PlaneBuffer(static_cast<uint8_t*>(heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)));
+#else
+  constexpr size_t HEADROOM = 60000;
+  constexpr size_t MAX_ALLOC_RESERVE = 16 * 1024;
+  if (ESP.getFreeHeap() < bytes + HEADROOM || ESP.getMaxAllocHeap() < bytes + MAX_ALLOC_RESERVE) return {};
+  return PlaneBuffer(static_cast<uint8_t*>(malloc(bytes)));
+#endif
+}
 
 // Nach dem ganzen Seitenaufbau: was das Entpacken der Schrift gekostet hat.
 void noteFontStats(GfxRenderer& renderer) {
@@ -1628,14 +1650,8 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
       renderer.endStripTarget();
     };
 
-    constexpr size_t PLANE_BUF_HEADROOM = 60000;
-    constexpr size_t PLANE_BUF_MAX_ALLOC_RESERVE = 16 * 1024;
-    const auto planeBufFits = [planeBytes] {
-      return ESP.getFreeHeap() >= planeBytes + PLANE_BUF_HEADROOM &&
-             ESP.getMaxAllocHeap() >= planeBytes + PLANE_BUF_MAX_ALLOC_RESERVE;
-    };
-    auto lsbPlaneBuf = (overlapRefresh && planeBufFits()) ? makeUniqueNoThrow<uint8_t[]>(planeBytes) : nullptr;
-    auto msbPlaneBuf = (lsbPlaneBuf && planeBufFits()) ? makeUniqueNoThrow<uint8_t[]>(planeBytes) : nullptr;
+    auto lsbPlaneBuf = allocPlaneBuffer(planeBytes);
+    auto msbPlaneBuf = lsbPlaneBuf ? allocPlaneBuffer(planeBytes) : PlaneBuffer();
 
     if (lsbPlaneBuf) {
       renderPlaneToBuffer(true, lsbPlaneBuf.get());
