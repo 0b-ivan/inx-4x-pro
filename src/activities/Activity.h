@@ -8,6 +8,7 @@
 
 #include "ActivityManager.h"  // for using the ActivityManager singleton
 #include "ActivityResult.h"
+#include "BookNav.h"
 #include "GfxRenderer.h"
 #include "MappedInputManager.h"
 #include "RenderLock.h"
@@ -55,6 +56,10 @@ class Activity {
   // Layout-Einstellungen wurden außerhalb des Readers geändert (Schnellmenü).
   // Läuft unter dem RenderLock des ActivityManagers, darf also keinen nehmen.
   virtual void onReaderSettingsChanged() {}
+  // Navigation aus dem Schnellmenü. Nur Ansichten, die hier true liefern,
+  // bekommen den Reiter "Buch".
+  virtual bool getBookNavInfo(BookNavInfo&) const { return false; }
+  virtual void requestBookNav(BookNav) {}
   virtual bool isHomeActivity() const { return false; }
   virtual bool handleHomeGesture() { return false; }
   virtual ScreenshotInfo getScreenshotInfo() const { return {}; }

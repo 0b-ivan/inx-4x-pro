@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "BookNav.h"
 #include "GfxRenderer.h"
 #include "MappedInputManager.h"
 #include "util/ScreenshotInfo.h"
@@ -112,6 +113,9 @@ class ActivityManager {
 
   bool handleForcedRefresh();
   void notifyReaderSettingsChanged();
+  // Beide meinen die Ansicht direkt unter der obersten (dem Schnellmenü).
+  bool bookNavInfoBelow(BookNavInfo& info) const;
+  void requestBookNavBelow(BookNav nav);
   bool skipLoopDelay() const;
   ScreenshotInfo getScreenshotInfo() const;
 
