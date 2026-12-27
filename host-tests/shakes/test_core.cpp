@@ -5,6 +5,7 @@
 
 #include "../../src/apps_local/shakes/ShakesCore.h"
 #include "../../src/apps_local/shakes/ShakesDevice.h"
+#include "../../src/apps_local/shakes/ShakesFight.h"
 #include "../../src/apps_local/shakes/ShakesGear.h"
 #include "../../src/apps_local/shakes/ShakesPages.h"
 
@@ -337,6 +338,44 @@ int main() {
     char* flag = std::strstr(gear->json, "true");
     std::memcpy(flag, "null", 4);
     expect(!shakes::planMove(*gear, 12, move), "gesperrtes Gerät plant nichts");
+  }
+
+  {  // Kampf-Wiedergabe
+    const char* json =
+        R"({"gewonnen":true,"ich":1,"runden":[{"kaempfer":[{"name":"Ork","stufe":3,"leben":100,"leben_max":100},)"
+        R"({"name":"Ivo","stufe":5,"leben":200,"leben_max":200}],)"
+        R"("schlaege":[[1,1,40],[0,0,150],[1,4,40],[0,100,100],[1,200,100],[1,11,-5]]}]})";
+    const shakes::Json fight = shakes::Json::parse(json, std::strlen(json));
+    expect(shakes::fightSteps(fight) == 7, "Schritte");
+    shakes::Frame frame;
+    shakes::fightFrame(fight, 0, frame);
+    expect(std::strcmp(frame.fighters[0].name, "Ivo") == 0 && frame.lines == 0 && !frame.done, "eigene Seite zuerst");
+    shakes::fightFrame(fight, 1, frame);
+    expect(frame.fighters[1].life == 40 && std::strstr(frame.log[0], "60") != nullptr, "Schaden trifft den Gegner");
+    shakes::fightFrame(fight, 4, frame);
+    expect(frame.fighters[1].life == 100 && frame.fighters[0].life == 150, "Wiederbelebung gilt der Seite selbst");
+    shakes::fightFrame(fight, 6, frame);
+    expect(frame.done && frame.won && frame.fighters[1].life == 0 && frame.lines == 6, "Ende, Leben nie negativ");
+    expect(shakes::fightSteps(shakes::Json::parse("{}", 2)) == 0, "kein Kampf");
+    const char* json2 = R"({"monster_bereiche":{"troll":[[20,23]],"assassine":[[93,95]]}})";
+    const shakes::Json table = shakes::Json::parse(json2, std::strlen(json2));
+    shakes::Fighter who;
+    who.monster = 21;
+    expect(std::strcmp(shakes::figureFor(who, table), "troll") == 0 && shakes::facesLeft("troll"), "Monsterbild");
+    who.monster = 94;
+    expect(std::strcmp(shakes::figureFor(who, table), "assassine") == 0, "Klassenbild für Menschen");
+    who.monster = 5;
+    expect(std::strcmp(shakes::figureFor(who, table), "unbekannt") == 0, "unbekanntes Monster");
+    who.monster = 392;
+    expect(std::strcmp(shakes::figureFor(who, table), "magier") == 0, "Gefährte");
+    who.player = true;
+    who.klasse = 3;
+    expect(std::strcmp(shakes::figureFor(who, table), "kundschafter") == 0 && !shakes::facesLeft("kundschafter"),
+           "Spieler nach Klasse");
+    char url[shakes::kUrlCap];
+    expect(shakes::buildFightsUrl("https://h", 123, url, sizeof(url)) &&
+               std::strcmp(url, "https://h/geraet/api.php?bereich=kampf&id=123") == 0,
+           "Kampf-Adresse");
   }
 
   std::printf("shakes: %d checks, %d failed\n", checks, failed);
