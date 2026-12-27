@@ -31,8 +31,22 @@ class ShakesActivity final : public Activity {
   void render(RenderLock&&) override;
 
  private:
-  enum class View : uint8_t { Account, Busy, Pages, Quest, Beer, Pair, Item, Notice };
-  enum class Request : uint8_t { None, Login, Poll, Accept, Collect, Beer, Pair, PairCheck, Stand, Gear, Move };
+  enum class View : uint8_t { Account, Busy, Pages, Quest, Beer, Pair, Item, Fights, Fight, Notice };
+  enum class Request : uint8_t {
+    None,
+    Login,
+    Poll,
+    Accept,
+    Collect,
+    Beer,
+    Pair,
+    PairCheck,
+    Stand,
+    Gear,
+    Move,
+    Fights,
+    Fight
+  };
 
   void loadConfig();
   void saveConfig() const;
@@ -54,7 +68,14 @@ class ShakesActivity final : public Activity {
   void fetchGear(bool quiet);
   void moveItem();
   bool keyedRequest(const char* url, const char* body, shakes::Stand& out);
-  void showKeyedError(const shakes::Stand& reply, int status);
+  bool keyedRequest(const char* url, const char* body, char* out, size_t cap, size_t& length);
+  void showKeyedError(const shakes::Json& reply, int status, const char* headline);
+  void fetchFights();
+  void fetchFight();
+  shakes::Json fight() const;
+  void stepFight(int step);
+  void loadPictureTable();
+  void drawFighters() const;
   void adoptGear(std::unique_ptr<shakes::Stand> incoming);
   void showPageData(toybox::Screen& screen);
   void showPage(shakesui::Page page);
@@ -111,6 +132,17 @@ class ShakesActivity final : public Activity {
   bool hasGear_ = false;
   bool gearThisBoot_ = false;
   unsigned long gearMillis_ = 0;
+  // Liste und der gewählte Kampf, erst beim ersten Öffnen angelegt.
+  std::unique_ptr<shakes::Stand> fights_;
+  std::unique_ptr<char[]> fightJson_;
+  std::unique_ptr<shakes::Frame> frame_;
+  size_t fightLength_ = 0;
+  int64_t fightId_ = 0;
+  int step_ = 0;
+  int steps_ = 0;
+  std::unique_ptr<shakes::Stand> pictureTable_;  // zuordnung.json von der SD-Karte
+  bool pictures_ = false;
+  freeink::ui::Rect sprites_[2] = {};
   bool fetchedThisBoot_ = false;
   unsigned long fetchedMillis_ = 0;
   unsigned long checkedAt_ = 0;

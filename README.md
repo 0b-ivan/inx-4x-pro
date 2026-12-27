@@ -93,6 +93,13 @@ oder verbrauchen kann der Reader nichts, und im Spiel lässt sich das Ausrüsten
 je Gerät sperren. Anmelden musst du dich nur noch für Aufträge und Bier. Der
 Server braucht dafür `geraet/api.php`.
 
+Gekoppelt spielt der Reader unter **Held**, **Letzte Kämpfe** auch die letzten
+20 Kämpfe Schlag für Schlag nach, mit Lebensbalken und am Ende mit der Beute.
+Für die Figuren legst du die Bilder auf die SD-Karte nach
+`/shakes/kampfbilder/`, also `zuordnung.json` und darin den Ordner `figuren/`
+(1-Bit-PNG). Das Projekt liefert keine Bilder mit. Ohne sie siehst du Namen,
+Balken und den Verlauf als Text.
+
 Die aktiven Funkfunktionen sind nur für eigene Netze und Geräte gedacht.
 
 Über **LOKAL SPIELEN** spielen zwei Geräte ohne Router und ohne Kopplung
