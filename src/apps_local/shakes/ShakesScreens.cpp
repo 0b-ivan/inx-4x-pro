@@ -162,8 +162,9 @@ void buildPageScreen(toybox::Screen& screen, const PageModel& model) {
     }
     if (model.offers != nullptr) offers(screen, model.offers);
   } else {
-    rows(screen, *model.data, remaining(screen, actions ? 2 : 1));
+    rows(screen, *model.data, remaining(screen, actions || model.login ? 2 : 1));
   }
+  if (model.login) button(screen, toybox::localize("SIGN IN FOR ACTIONS"), ActionLogin, bottomRow(screen, 1, 0, 1));
   if (actions) {
     button(screen, toybox::localize("REFRESH"), ActionRefresh, bottomRow(screen, 1, 0, 2));
     button(screen, toybox::localize("ACCOUNT"), ActionAccount, bottomRow(screen, 1, 1, 2));
@@ -195,12 +196,30 @@ void buildAccount(toybox::Screen& screen, const AccountModel& model) {
   line(screen, toybox::localize("Signing in here signs you out"), screen.theme().smallText, kSubtitleHeight);
   line(screen, toybox::localize("in the browser and on the phone."), screen.theme().smallText, kSubtitleHeight);
 
+  button(screen, model.paired ? toybox::localize("REMOVE PAIRING") : toybox::localize("PAIR AS READER"),
+         model.paired ? ActionUnpair : ActionPair, bottomRow(screen, 1, 0, 1), model.paired || model.canPair);
   const fui::Rect safe = screen.frame().safeRect();
   button(screen, toybox::localize("SIGN IN"), ActionLogin,
          fui::makeRect(static_cast<int16_t>(safe.x + toybox::kMargin),
                        static_cast<int16_t>(safe.bottom() - toybox::kMargin - toybox::kPillHeight),
                        static_cast<int16_t>(safe.width - toybox::kMargin * 2), toybox::kPillHeight),
          model.canLogin);
+}
+
+void buildPair(toybox::Screen& screen, const PairModel& model) {
+  chrome(screen, toybox::localize("Pairing"));
+  const fui::TextStyle& body = screen.theme().bodyText;
+  const char* hint = model.pending ? toybox::localize("Not confirmed yet.") : "";
+  // Code groß in der Mitte, Anleitung darüber.
+  line(screen, toybox::localize("In the game open"), body, 40, fui::TextAlign::Center);
+  line(screen, toybox::localize("Settings, then Reader,"), body, 40, fui::TextAlign::Center);
+  line(screen, toybox::localize("and enter this code:"), body, 40, fui::TextAlign::Center);
+  gap(screen, 60);
+  line(screen, model.code, screen.theme().titleText, 80, fui::TextAlign::Center);
+  gap(screen, 40);
+  line(screen, hint, screen.theme().smallText, 40, fui::TextAlign::Center);
+  button(screen, toybox::localize("CHECK"), ActionPairCheck, bottomRow(screen, 1, 0, 1));
+  button(screen, toybox::localize("CANCEL"), ActionUnpair, bottomRow(screen, 0, 0, 1));
 }
 
 void buildNotice(toybox::Screen& screen, const NoticeModel& model) {

@@ -113,6 +113,10 @@ bool HttpDownloader::fetchUrl(const std::string& url, const DataCallback& onData
   return readCanned(url, onData);
 }
 
+bool HttpDownloader::fetchWithKey(const std::string& url, const DataCallback& onData, const std::string&, bool) {
+  return readCanned(url, onData);
+}
+
 HttpDownloader::DownloadError HttpDownloader::downloadToFile(const std::string& url, const std::string& destPath,
                                                              ProgressCallback progress, bool* cancelFlag,
                                                              const std::string&, const std::string&) {

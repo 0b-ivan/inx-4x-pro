@@ -22,6 +22,9 @@ enum : freeink::ui::ActionId {
   ActionForce,
   ActionCollect,
   ActionBack,
+  ActionPair,       // Kopplung beginnen
+  ActionPairCheck,  // wurde der Code eingegeben?
+  ActionUnpair,
 };
 
 struct PageModel {
@@ -38,6 +41,7 @@ struct PageModel {
   bool collect = false;  // ein fertiger Auftrag wartet
   bool beer = false;     // Bierknopf zeigen
   bool beerEnabled = false;
+  bool login = false;  // gekoppelt, aber für Aktionen noch nicht angemeldet
 };
 
 // Nachfrage vor einer Aktion, die etwas ändert.
@@ -53,6 +57,13 @@ struct AccountModel {
   const char* name = "";
   bool hasPassword = false;
   bool canLogin = false;
+  bool paired = false;
+  bool canPair = false;
+};
+
+struct PairModel {
+  const char* code = "";
+  bool pending = false;  // beim letzten Nachsehen noch nicht bestätigt
 };
 
 struct NoticeModel {
@@ -65,6 +76,7 @@ struct NoticeModel {
 void buildPageScreen(toybox::Screen& screen, const PageModel& model);
 void buildConfirmScreen(toybox::Screen& screen, const ConfirmModel& model);
 void buildAccount(toybox::Screen& screen, const AccountModel& model);
+void buildPair(toybox::Screen& screen, const PairModel& model);
 void buildNotice(toybox::Screen& screen, const NoticeModel& model);
 
 }  // namespace shakesui

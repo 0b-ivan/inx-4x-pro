@@ -3,6 +3,7 @@
 #include <string>
 
 #include "../../src/apps_local/shakes/ShakesCore.h"
+#include "../../src/apps_local/shakes/ShakesDevice.h"
 #include "../../src/apps_local/shakes/ShakesPages.h"
 
 namespace {
@@ -238,6 +239,55 @@ int main() {
       shakes::ResponseParser answer(save4);
       expect(parse(answer, error.answer, 5) == error.outcome, error.answer);
     }
+  }
+
+  {  // Lesezugang
+    char url[160];
+    expect(
+        shakes::buildDeviceUrl("https://h/api", url, sizeof(url)) && std::strcmp(url, "https://h/geraet/api.php") == 0,
+        "Adresse mit /api");
+    expect(shakes::buildDeviceUrl("https://h", url, sizeof(url)) && std::strcmp(url, "https://h/geraet/api.php") == 0,
+           "Adresse ohne /api");
+    expect(!shakes::buildDeviceUrl("", url, sizeof(url)), "keine Adresse");
+
+    const char* nested = "{\"a\":{\"b\":\"}\\\"{\",\"c\":[1,{\"d\":-2}]},\"e\":12.5,\"f\":true,\"g\":null}";
+    const auto all = shakes::Json::parse(nested, std::strlen(nested));
+    expect(all["a"]["c"].at(1)["d"].number() == -2, "verschachtelt, Klammern im Text");
+    expect(all["e"].real() > 12.4 && all["f"].truth() && !all["g"].isObject(), "Zahl, Wahrheit, null");
+    expect(!all["x"].exists() && !all["a"]["c"].at(2).exists() && all["g"]["y"].number() == 0, "Fehlendes bleibt leer");
+    char cut[4];
+    const char* umlaut = "{\"n\":\"ab\xc3\xa4\"}";
+    shakes::Json::parse(umlaut, std::strlen(umlaut))["n"].text(cut, sizeof(cut));
+    expect(std::strcmp(cut, "ab") == 0, "kein halber Umlaut");
+    expect(!shakes::Json::parse("{\"a\":{\"b\":1", 11).exists(), "abgeschnitten");
+
+    const std::string key(64, 'a');
+    const std::string answer = "{\"code\":\"AB2CD3\",\"schluessel\":\"" + key + "\",\"gueltig_bis\":9}";
+    shakes::Pairing pairing;
+    expect(shakes::readPairing(answer.data(), answer.size(), pairing) && key == pairing.key, "Kopplung");
+    const std::string bad = "{\"code\":\"AB2CD3\",\"schluessel\":\"" + std::string(63, 'a') + "\\n\"}";
+    expect(!shakes::readPairing(bad.data(), bad.size(), pairing), "Schlüssel mit Zeilenumbruch abgelehnt");
+
+    static shakes::Stand stand;
+    const char* json =
+        "{\"v\":1,\"zeit\":1000,\"figur\":{\"name\":\"Ivan\",\"gold\":5},\"taverne\":{\"status\":\"abenteuer\",\"bis\":"
+        "1300},"
+        "\"festung\":{\"holz\":{\"lager\":1,\"lager_max\":9,\"seit\":400,\"pro_stunde\":600,\"max\":50}},"
+        "\"unterwelt\":null}";
+    stand.length = std::strlen(json);
+    std::memcpy(stand.json, json, stand.length);
+    expect(stand.usable(), "Stand lesbar");
+    static shakesui::PageData page;
+    shakesui::buildDevicePage(stand, shakesui::Page::Fortress, 1000, page);
+    bool capped = false;
+    for (int i = 0; i < page.count; ++i) capped |= std::strcmp(page.lines[i].value, "50") == 0;
+    expect(capped, "Produktion gedeckelt");
+    for (int i = 0; i < shakesui::kPages; ++i) {
+      shakesui::buildDevicePage(stand, static_cast<shakesui::Page>(i), 2000, page);
+      expect(page.count > 0 && page.count <= shakesui::kMaxLines, "jede Seite hat Zeilen");
+    }
+    stand.length = 10;
+    expect(!stand.usable(), "halbe Antwort verworfen");
   }
 
   char text[32];

@@ -29,9 +29,11 @@ namespace {
 
 // Kennwort verschleiert mit dem Geräteschlüssel, wie die anderen Zugänge.
 constexpr const char* kConfigPath = "/.crosspoint/shakes.cfg";
-constexpr size_t kConfigCap = 512;
+constexpr size_t kConfigCap = 768;
 // Der letzte Spielstand, damit er auch ohne Netz lesbar ist.
 constexpr const char* kSnapshotPath = "/.crosspoint/shakes.dat";
+// Die letzte Antwort des Lesezugangs: eine Zeile Uhrzeit, dann JSON.
+constexpr const char* kStandPath = "/.crosspoint/shakes.json";
 // Davor liegende Uhrzeiten heißen: die Geräteuhr wurde nie gestellt.
 constexpr int64_t kClockFloor = 1700000000;
 
@@ -70,7 +72,8 @@ void ShakesActivity::onEnter() {
   toybox::ensureFonts(renderer);
   snapshot_ = makeUniqueNoThrow<shakes::Snapshot>();
   page_ = makeUniqueNoThrow<shakesui::PageData>();
-  if (!snapshot_ || !page_) {
+  stand_ = makeUniqueNoThrow<shakes::Stand>();
+  if (!snapshot_ || !page_ || !stand_) {
     LOG_ERR("SHAKES", "OOM: snapshot");
     showNotice(toybox::localize("NO ANSWER"), toybox::localize("Out of memory."));
     requestUpdate();
@@ -78,10 +81,17 @@ void ShakesActivity::onEnter() {
   }
   loadConfig();
   loadSnapshot();
-  view_ = hasData_ ? View::Pages : View::Account;
+  loadStand();
+  view_ = code_[0] != '\0' ? View::Pair : canShow() ? View::Pages : View::Account;
   requestUpdate();
   // Mit gespeichertem Stand bleibt das Funkmodul aus, bis jemand aktualisiert.
-  if (!hasData_ && session_[0] != '\0') startRequest(Request::Poll);
+  if (!canShow() && code_[0] == '\0') {
+    if (paired()) {
+      startRequest(Request::Stand);
+    } else if (session_[0] != '\0') {
+      startRequest(Request::Poll);
+    }
+  }
 }
 
 void ShakesActivity::onExit() {
@@ -106,6 +116,12 @@ void ShakesActivity::loadConfig() {
   readValue(buffer.get(), "server", server_, sizeof(server_));
   readValue(buffer.get(), "name", user_, sizeof(user_));
   readValue(buffer.get(), "session", session_, sizeof(session_));
+  readValue(buffer.get(), "code", code_, sizeof(code_));
+  char hiddenKey[160];
+  readValue(buffer.get(), "key", hiddenKey, sizeof(hiddenKey));
+  bool keyOk = false;
+  const std::string key = obfuscation::deobfuscateFromBase64(hiddenKey, &keyOk);
+  if (keyOk && key.size() == shakes::kKeyLen) snprintf(key_, sizeof(key_), "%s", key.c_str());
   char hidden[128];
   readValue(buffer.get(), "pass", hidden, sizeof(hidden));
   bool ok = false;
@@ -122,6 +138,10 @@ void ShakesActivity::saveConfig() const {
   out += obfuscation::obfuscateToBase64(password_);
   out += "\nsession=";
   out += session_;
+  out += "\ncode=";
+  out += code_;
+  out += "\nkey=";
+  if (key_[0] != '\0') out += obfuscation::obfuscateToBase64(key_);
   out += "\n";
   if (!Storage.writeFile(kConfigPath, out)) LOG_ERR("SHAKES", "could not write %s", kConfigPath);
 }
@@ -146,6 +166,118 @@ void ShakesActivity::saveSnapshot() const {
 void ShakesActivity::forgetSnapshot() {
   hasData_ = false;
   if (Storage.exists(kSnapshotPath)) Storage.remove(kSnapshotPath);
+}
+
+void ShakesActivity::loadStand() {
+  hasStand_ = false;
+  if (!paired() || !Storage.exists(kStandPath)) return;
+  HalFile file;
+  if (!Storage.openFileForRead("SHAKES", kStandPath, file)) return;
+  int64_t when = 0;
+  if (file.read(&when, sizeof(when)) != sizeof(when)) return;
+  const int got = file.read(stand_->json, shakes::kStandCap - 1);
+  stand_->fetchedAt = when;
+  stand_->length = got > 0 ? static_cast<size_t>(got) : 0;
+  stand_->json[stand_->length] = '\0';
+  hasStand_ = stand_->usable();
+}
+
+void ShakesActivity::saveStand() const {
+  HalFile file;
+  if (!Storage.openFileForWrite("SHAKES", kStandPath, file) ||
+      file.write(&stand_->fetchedAt, sizeof(stand_->fetchedAt)) != sizeof(stand_->fetchedAt) ||
+      file.write(stand_->json, stand_->length) != stand_->length) {
+    LOG_ERR("SHAKES", "could not write %s", kStandPath);
+  }
+}
+
+void ShakesActivity::unpair() {
+  key_[0] = '\0';
+  code_[0] = '\0';
+  hasStand_ = false;
+  standThisBoot_ = false;
+  if (Storage.exists(kStandPath)) Storage.remove(kStandPath);
+  saveConfig();
+}
+
+void ShakesActivity::startPairing() {
+  auto url = makeUniqueNoThrow<char[]>(shakes::kUrlCap);
+  if (!url || !shakes::buildDeviceUrl(server_, url.get(), shakes::kUrlCap)) return;
+  std::string body;
+  const bool ok = HttpDownloader::fetchWithKey(
+      url.get(),
+      [&body](const uint8_t* data, size_t length) {
+        if (body.size() + length > 512) return false;
+        body.append(reinterpret_cast<const char*>(data), length);
+        return true;
+      },
+      "", true);
+  shakes::Pairing pairing;
+  if (!ok || !shakes::readPairing(body.data(), body.size(), pairing)) {
+    char why[96];
+    snprintf(why, sizeof(why), toybox::localize("Pairing did not start (HTTP %d)."), HttpDownloader::lastStatus());
+    showNotice(toybox::localize("NO ANSWER"), why, toybox::localize("ACCOUNT"), shakesui::ActionAccount);
+    return;
+  }
+  unpair();
+  memcpy(key_, pairing.key, sizeof(key_));
+  memcpy(code_, pairing.code, sizeof(code_));
+  saveConfig();
+  pairPending_ = false;
+  view_ = View::Pair;
+}
+
+void ShakesActivity::fetchStand(const bool quiet) {
+  auto url = makeUniqueNoThrow<char[]>(shakes::kUrlCap);
+  auto incoming = makeUniqueNoThrow<shakes::Stand>();
+  if (!url || !incoming || !shakes::buildDeviceUrl(server_, url.get(), shakes::kUrlCap)) return;
+  shakes::Stand* sink = incoming.get();
+  const bool ok = HttpDownloader::fetchWithKey(
+      url.get(),
+      [sink](const uint8_t* data, size_t length) {
+        if (sink->length + length >= shakes::kStandCap) return false;
+        memcpy(sink->json + sink->length, data, length);
+        sink->length += length;
+        return true;
+      },
+      key_);
+  const int status = HttpDownloader::lastStatus();
+  if (ok && incoming->usable()) {
+    incoming->fetchedAt = deviceClock();
+    stand_ = std::move(incoming);
+    code_[0] = '\0';
+    saveConfig();
+    saveStand();
+    hasStand_ = true;
+    standThisBoot_ = true;
+    standMillis_ = millis();
+    if (!quiet) {
+      view_ = View::Pages;
+      shownMinutes_ = minuteSignature();
+    }
+    return;
+  }
+  if (quiet) return;
+  const bool pairing = code_[0] != '\0';
+  if (pairing && status == 403) {
+    pairPending_ = true;
+    view_ = View::Pair;
+    return;
+  }
+  if (status == 401) {
+    unpair();
+    showNotice(toybox::localize("PAIR AGAIN"), toybox::localize("The server no longer knows this reader."),
+               toybox::localize("ACCOUNT"), shakesui::ActionAccount);
+    return;
+  }
+  char why[96];
+  if (status == 503) {
+    snprintf(why, sizeof(why), "%s", toybox::localize("The game is under maintenance."));
+  } else {
+    snprintf(why, sizeof(why), toybox::localize("The server did not answer (HTTP %d)."), status);
+  }
+  showNotice(toybox::localize("NO ANSWER"), why, canShow() ? "OK" : toybox::localize("ACCOUNT"),
+             canShow() ? shakesui::ActionBack : shakesui::ActionAccount);
 }
 
 void ShakesActivity::showPage(const shakesui::Page page) {
@@ -200,8 +332,8 @@ std::unique_ptr<shakes::Snapshot> ShakesActivity::exchange(const char* url, int6
   if (!fetched) {
     char why[96];
     snprintf(why, sizeof(why), toybox::localize("The server did not answer (HTTP %d)."), HttpDownloader::lastStatus());
-    showNotice(toybox::localize("NO ANSWER"), why, hasData_ ? "OK" : toybox::localize("ACCOUNT"),
-               hasData_ ? shakesui::ActionBack : shakesui::ActionAccount);
+    showNotice(toybox::localize("NO ANSWER"), why, canShow() ? "OK" : toybox::localize("ACCOUNT"),
+               canShow() ? shakesui::ActionBack : shakesui::ActionAccount);
     return nullptr;
   }
 
@@ -211,8 +343,10 @@ std::unique_ptr<shakes::Snapshot> ShakesActivity::exchange(const char* url, int6
     case shakes::Outcome::SessionExpired:
       session_[0] = '\0';
       saveConfig();
+      // Gekoppelt reicht ein Tipp zum Anmelden, von selbst passiert es nie.
       showNotice(toybox::localize("SIGNED OUT"), toybox::localize("The character was used on another device."),
-                 toybox::localize("ACCOUNT"), shakesui::ActionAccount);
+                 paired() ? toybox::localize("SIGN IN") : toybox::localize("ACCOUNT"),
+                 paired() ? shakesui::ActionLogin : shakesui::ActionAccount);
       return nullptr;
     case shakes::Outcome::WrongPassword:
       showNotice(toybox::localize("WRONG PASSWORD"), toybox::localize("The server rejected the password."),
@@ -242,8 +376,8 @@ std::unique_ptr<shakes::Snapshot> ShakesActivity::exchange(const char* url, int6
       showResult(toybox::localize("NOTHING TO COLLECT"), toybox::localize("No quest is open."));
       return nullptr;
     case shakes::Outcome::ServerError:
-      showNotice(toybox::localize("SERVER SAYS NO"), parser->error(), hasData_ ? "OK" : toybox::localize("ACCOUNT"),
-                 hasData_ ? shakesui::ActionBack : shakesui::ActionAccount);
+      showNotice(toybox::localize("SERVER SAYS NO"), parser->error(), canShow() ? "OK" : toybox::localize("ACCOUNT"),
+                 canShow() ? shakesui::ActionBack : shakesui::ActionAccount);
       return nullptr;
     case shakes::Outcome::BadResponse:
       if (action) {
@@ -291,6 +425,15 @@ void ShakesActivity::runRequest() {
   const Request request = queued_;
   queued_ = Request::None;
   requestUpdateAndWait();
+
+  if (request == Request::Pair) {
+    startPairing();
+    return;
+  }
+  if (request == Request::PairCheck || request == Request::Stand) {
+    fetchStand(false);
+    return;
+  }
 
   auto url = makeUniqueNoThrow<char[]>(shakes::kUrlCap);
   if (!url) {
@@ -423,10 +566,25 @@ int64_t ShakesActivity::serverNow() const {
   return snapshot_->save.at(2) + (seconds > 0 ? seconds : 0);
 }
 
+int64_t ShakesActivity::standAge() const {
+  if (standThisBoot_) return (millis() - standMillis_) / 1000;
+  const int64_t now = deviceClock();
+  if (now == 0 || stand_->fetchedAt == 0 || now < stand_->fetchedAt) return -1;
+  return now - stand_->fetchedAt;
+}
+
+int64_t ShakesActivity::standNow() const {
+  const int64_t seconds = standAge();
+  return stand_->root()["zeit"].number() + (seconds > 0 ? seconds : 0);
+}
+
 // Ändert sich genau dann, wenn das Alter oder eine Restzeit eine neue Minute zeigt.
 uint32_t ShakesActivity::minuteSignature() const {
+  // Die Zeiten des Lesezugangs ändern sich mit seinem Alter.
+  const auto standMinutes = static_cast<uint32_t>(hasStand_ ? standAge() / 60 : 0);
+  if (!hasData_) return standMinutes;
   const int64_t now = serverNow();
-  auto signature = static_cast<uint32_t>(age() / 60);
+  auto signature = static_cast<uint32_t>(age() / 60) * 31 + standMinutes;
   for (const int index : {47, 451, 459, 460, 496, 497, 498, 572, 595}) {
     signature = signature * 31 + static_cast<uint32_t>((shakes::secondsLeft(snapshot_->save.at(index), now) + 59) / 60);
   }
@@ -468,7 +626,12 @@ void ShakesActivity::editField(const fui::ActionId field) {
                              // Die alte Sitzung gehört zu den alten Angaben.
                              session_[0] = '\0';
                              forgetSnapshot();
-                             saveConfig();
+                             // Name und Passwort ändern nichts an der Kopplung.
+                             if (field == shakesui::ActionServer) {
+                               unpair();
+                             } else {
+                               saveConfig();
+                             }
                            }
                            requestUpdate();
                          });
@@ -480,7 +643,7 @@ void ShakesActivity::handleAction(const fui::ActionId action, const int value) {
       if (value >= 0 && value < shakesui::kPages) showPage(static_cast<shakesui::Page>(value));
       break;
     case shakesui::ActionRefresh:
-      startRequest(Request::Poll);
+      startRequest(paired() ? Request::Stand : Request::Poll);
       break;
     case shakesui::ActionAccount:
       view_ = View::Account;
@@ -509,6 +672,17 @@ void ShakesActivity::handleAction(const fui::ActionId action, const int value) {
     case shakesui::ActionCollect:
       startRequest(Request::Collect);
       break;
+    case shakesui::ActionPair:
+      if (server_[0] != '\0') startRequest(Request::Pair);
+      break;
+    case shakesui::ActionPairCheck:
+      startRequest(Request::PairCheck);
+      break;
+    case shakesui::ActionUnpair:
+      unpair();
+      view_ = View::Account;
+      requestUpdate();
+      break;
     case shakesui::ActionBack:
       showPage(current_);
       break;
@@ -528,7 +702,7 @@ void ShakesActivity::handleAction(const fui::ActionId action, const int value) {
 void ShakesActivity::goBack() {
   // Von Konto, Angebot und Meldungen zurück zum Stand, von einer Unterseite zur
   // Übersicht.
-  if (hasData_ && view_ != View::Pages) {
+  if (canShow() && view_ != View::Pages && view_ != View::Pair) {
     showPage(current_);
     return;
   }
@@ -541,7 +715,13 @@ void ShakesActivity::goBack() {
 
 void ShakesActivity::loop() {
   if (queued_ != Request::None) {
+    const Request request = queued_;
     runRequest();
+    // Nach einer Anmeldung oder Aktion soll auch der Lesezugang aktuell sein.
+    if (paired() && (request == Request::Login || request == Request::Accept || request == Request::Collect ||
+                     request == Request::Beer)) {
+      fetchStand(true);
+    }
     requestUpdate();
     return;
   }
@@ -595,8 +775,17 @@ void ShakesActivity::render(RenderLock&&) {
       model.server = server_;
       model.name = user_;
       model.hasPassword = password_[0] != '\0';
+      model.paired = paired();
+      model.canPair = server_[0] != '\0';
       model.canLogin = server_[0] != '\0' && user_[0] != '\0' && password_[0] != '\0';
       shakesui::buildAccount(screen, model);
+      break;
+    }
+    case View::Pair: {
+      shakesui::PairModel model;
+      model.code = code_;
+      model.pending = pairPending_;
+      shakesui::buildPair(screen, model);
       break;
     }
     case View::Busy:
@@ -631,54 +820,69 @@ void ShakesActivity::render(RenderLock&&) {
       shakesui::buildConfirmScreen(screen, model);
       break;
     }
-    case View::Pages: {
-      shakesui::buildPage(*snapshot_, current_, serverNow(), *page_);
-      char ageText[64];
-      const int64_t seconds = age();
-      if (seconds < 0) {
-        snprintf(ageText, sizeof(ageText), "%s", toybox::localize("age unknown"));
-      } else if (seconds < 60) {
-        snprintf(ageText, sizeof(ageText), "%s", toybox::localize("just now"));
-      } else {
-        char duration[32];
-        shakes::formatDuration(seconds - seconds % 60, duration, sizeof(duration));
-        snprintf(ageText, sizeof(ageText), toybox::localize("%s ago"), duration);
-      }
-      char subtitle[112];
-      snprintf(subtitle, sizeof(subtitle), "%s, %s", snapshot_->name, ageText);
-      shakesui::PageModel model;
-      model.subtitle = subtitle;
-      model.page = current_;
-      model.data = page_.get();
-
-      shakesui::PageModel::Offer offers[3];
-      char titles[3][48], rewards[3][64];
-      const shakes::Save& save = snapshot_->save;
-      if (current_ == shakesui::Page::Tavern) {
-        model.beer = true;
-        model.beerEnabled = shakes::beerPossible(save);
-        if (save.at(45) == 0) {
-          for (int i = 0; i < 3; ++i) {
-            char duration[24], xp[24], gold[24];
-            shakes::formatDuration(save.at(241 + i), duration, sizeof(duration));
-            shakes::formatNumber(save.at(280 + i), xp, sizeof(xp));
-            shakes::formatNumber(save.at(283 + i) / 100, gold, sizeof(gold));
-            const bool item = save.low(244 + 12 * i) > 0;
-            snprintf(titles[i], sizeof(titles[i]), "%s %d: %s%s%s", toybox::localize("Quest"), i + 1, duration,
-                     item ? " + " : "", item ? toybox::localize("item") : "");
-            snprintf(rewards[i], sizeof(rewards[i]), "XP %s, %s %s", xp, toybox::localize("Gold"), gold);
-            offers[i] = {titles[i], rewards[i], save.at(241 + i) <= save.at(456)};
-          }
-          model.offers = offers;
-        }
-        model.collect = save.at(45) == 2 && shakes::secondsLeft(save.at(47), serverNow()) == 0;
-      }
-      shakesui::buildPageScreen(screen, model);
+    case View::Pages:
+      showPageData(screen);
       break;
-    }
   }
 
   interactionsReady_ = true;
   toybox::reportOverflow(interactions_, "S&F");
   renderer.displayBuffer();
+}
+
+void ShakesActivity::showPageData(toybox::Screen& screen) {
+  // Gekoppelt zeigen die Seiten den Lesezugang. Taverne und Gegenstände
+  // kommen aus der letzten Anmeldung, sobald es eine gab.
+  const bool fromStand =
+      hasStand_ && (!hasData_ || (current_ != shakesui::Page::Tavern && current_ != shakesui::Page::Gear));
+  if (fromStand) {
+    shakesui::buildDevicePage(*stand_, current_, standNow(), *page_);
+  } else {
+    shakesui::buildPage(*snapshot_, current_, serverNow(), *page_);
+  }
+  char ageText[64];
+  const int64_t seconds = fromStand ? standAge() : age();
+  if (seconds < 0) {
+    snprintf(ageText, sizeof(ageText), "%s", toybox::localize("age unknown"));
+  } else if (seconds < 60) {
+    snprintf(ageText, sizeof(ageText), "%s", toybox::localize("just now"));
+  } else {
+    char duration[32];
+    shakes::formatDuration(seconds - seconds % 60, duration, sizeof(duration));
+    snprintf(ageText, sizeof(ageText), toybox::localize("%s ago"), duration);
+  }
+  char subtitle[112];
+  char standName[48] = {};
+  if (fromStand) stand_->root()["figur"]["name"].text(standName, sizeof(standName));
+  snprintf(subtitle, sizeof(subtitle), "%s, %s", fromStand ? standName : snapshot_->name, ageText);
+  shakesui::PageModel model;
+  model.subtitle = subtitle;
+  model.page = current_;
+  model.data = page_.get();
+
+  shakesui::PageModel::Offer offers[3];
+  char titles[3][48], rewards[3][64];
+  const shakes::Save& save = snapshot_->save;
+  model.login =
+      fromStand && password_[0] != '\0' && (current_ == shakesui::Page::Tavern || current_ == shakesui::Page::Gear);
+  if (!fromStand && current_ == shakesui::Page::Tavern) {
+    model.beer = true;
+    model.beerEnabled = shakes::beerPossible(save);
+    if (save.at(45) == 0) {
+      for (int i = 0; i < 3; ++i) {
+        char duration[24], xp[24], gold[24];
+        shakes::formatDuration(save.at(241 + i), duration, sizeof(duration));
+        shakes::formatNumber(save.at(280 + i), xp, sizeof(xp));
+        shakes::formatNumber(save.at(283 + i) / 100, gold, sizeof(gold));
+        const bool item = save.low(244 + 12 * i) > 0;
+        snprintf(titles[i], sizeof(titles[i]), "%s %d: %s%s%s", toybox::localize("Quest"), i + 1, duration,
+                 item ? " + " : "", item ? toybox::localize("item") : "");
+        snprintf(rewards[i], sizeof(rewards[i]), "XP %s, %s %s", xp, toybox::localize("Gold"), gold);
+        offers[i] = {titles[i], rewards[i], save.at(241 + i) <= save.at(456)};
+      }
+      model.offers = offers;
+    }
+    model.collect = save.at(45) == 2 && shakes::secondsLeft(save.at(47), serverNow()) == 0;
+  }
+  shakesui::buildPageScreen(screen, model);
 }
