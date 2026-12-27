@@ -37,7 +37,7 @@ namespace {
 constexpr char COVER_DIR[] = "/.crosspoint/covers";
 constexpr int HERO_COUNT = 4;
 constexpr int REC_COUNT = 4;
-constexpr int PAGE_SIZE = 9;
+constexpr int TILES_PER_PAGE = 9;
 constexpr int LIST_ROWS = 10;
 constexpr int GENRE_LIMIT = 60;
 constexpr size_t MAX_COVER_BYTES = 600 * 1024;
@@ -314,7 +314,7 @@ void BookStoreActivity::loadRecommendations() {
 
 void BookStoreActivity::loadBrowse() {
   std::vector<Book> next;
-  if (!fetchSeries(filter, sort, page, PAGE_SIZE, next)) {
+  if (!fetchSeries(filter, sort, page, TILES_PER_PAGE, next)) {
     fail(tr(STR_FETCH_FEED_FAILED));
     return;
   }
@@ -688,7 +688,7 @@ void BookStoreActivity::turn(int delta) {
     requestUpdate();
   } else if (view == View::BROWSE) {
     const int next = page + delta;
-    const bool more = totalPages > 0 ? next <= totalPages : delta < 0 || static_cast<int>(tiles.size()) == PAGE_SIZE;
+    const bool more = totalPages > 0 ? next <= totalPages : delta < 0 || static_cast<int>(tiles.size()) == TILES_PER_PAGE;
     if (next < 1 || !more) return;
     page = next;
     pending = Pending::BROWSE;
@@ -959,7 +959,7 @@ void BookStoreActivity::renderBrowse() {
   if (totalPages > 0) position += " / " + std::to_string(totalPages);
   centered(UI_12_FONT_ID, {0, 756, width, 40}, position);
   if (page > 1) button({20, 756, 110, 40}, "‹", Action::PREV);
-  if (totalPages > 0 ? page < totalPages : static_cast<int>(tiles.size()) == PAGE_SIZE) {
+  if (totalPages > 0 ? page < totalPages : static_cast<int>(tiles.size()) == TILES_PER_PAGE) {
     button({width - 130, 756, 110, 40}, "›", Action::NEXT);
   }
 }
