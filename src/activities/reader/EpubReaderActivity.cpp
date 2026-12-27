@@ -52,6 +52,17 @@ namespace {
 char diagTimes[120] = "Zeiten: erst ab der zweiten Seite";
 char diagFont[96] = "";
 
+// Nach dem ganzen Seitenaufbau: was das Entpacken der Schrift gekostet hat.
+void noteFontStats(GfxRenderer& renderer) {
+  const auto* fcm = renderer.getFontCacheManager();
+  const auto* decompressor = fcm ? fcm->getDecompressor() : nullptr;
+  if (!decompressor) return;
+  const auto& stats = decompressor->getStats();
+  snprintf(diagFont, sizeof(diagFont), "Glyphen %u in %ums, Fehlgriffe %u, Entpacken %ums",
+           static_cast<unsigned>(stats.getBitmapCalls), static_cast<unsigned>(stats.getBitmapTimeUs / 1000),
+           static_cast<unsigned>(stats.cacheMisses), static_cast<unsigned>(stats.decompressTimeMs));
+}
+
 // Ob die Statuszeile eine Textzeile hat und nicht nur den Fortschrittsbalken.
 bool statusBarHasText() {
   const UITheme& theme = UITheme::getInstance();
@@ -1753,17 +1764,6 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
               tBwRender - tPrewarm, tDisplay - tBwRender, tEnd - t0);
     }
   }
-}
-
-// Nach dem ganzen Seitenaufbau: was das Entpacken der Schrift gekostet hat.
-static void noteFontStats(GfxRenderer& renderer) {
-  const auto* fcm = renderer.getFontCacheManager();
-  const auto* decompressor = fcm ? fcm->getDecompressor() : nullptr;
-  if (!decompressor) return;
-  const auto& stats = decompressor->getStats();
-  snprintf(diagFont, sizeof(diagFont), "Glyphen %u in %ums, Fehlgriffe %u, Entpacken %ums",
-           static_cast<unsigned>(stats.getBitmapCalls), static_cast<unsigned>(stats.getBitmapTimeUs / 1000),
-           static_cast<unsigned>(stats.cacheMisses), static_cast<unsigned>(stats.decompressTimeMs));
 }
 
 void EpubReaderActivity::renderStatusBar() const {
