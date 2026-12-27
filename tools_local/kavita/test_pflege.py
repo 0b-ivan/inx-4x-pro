@@ -242,6 +242,20 @@ class Lauf(unittest.TestCase):
             self.assertEqual(self.run_tool("probelauf"), 0)
         self.assertIn("Unlesbar", (self.tmp / "b.csv").read_text(encoding="utf-8-sig"))
 
+    def test_genre_datei_nur_fuer_luecken(self):
+        ohne = self.tmp / "books" / "A" / "B" / "o.epub"
+        epub(ohne, "<dc:title>Ohne</dc:title>", ["<p>Text</p>"])
+        datei = self.tmp / "m.jsonl"
+        datei.write_text(
+            '{"pfad": "A/B/o.epub", "genre": "Thriller"}\n'
+            '{"pfad": "Berg, Ellen/Haus 02 - Am Meer/am-meer.epub", "genre": "Krimi"}\n',
+            encoding="utf-8",
+        )
+        self.assertEqual(self.run_tool("probelauf", "--genre-datei", str(datei)), 0)
+        with open(self.tmp / "b.csv", encoding="utf-8-sig") as f:
+            modell = [(z["Datei"], z["neu"]) for z in csv.DictReader(f, delimiter=";") if z["Hinweis"] == "Sprachmodell"]
+        self.assertEqual(modell, [(str(Path("A/B/o.epub")), "Thriller")])
+
     def test_sicherung_nicht_in_bibliothek(self):
         with self.assertRaises(SystemExit):
             self.run_tool("schreiben", "--sicherung", str(self.tmp / "books" / "alt"))

@@ -467,7 +467,7 @@ class Buch:
         self.meta.appendChild(e)
 
 
-def aendern(buch, ordner, autorenordner="", heute=None, google=None, dnb=None):
+def aendern(buch, ordner, autorenordner="", heute=None, google=None, dnb=None, modell=""):
     """Ändert die Metadaten im Speicher und liefert [(Feld, alt, neu, Hinweis)]."""
     heute = heute or datetime.date.today().year
     liste = []
@@ -558,6 +558,14 @@ def aendern(buch, ordner, autorenordner="", heute=None, google=None, dnb=None):
                     buch.neues_dc("subject", g)
                 liste.append(("Genre", "; ".join(alte), "; ".join(kategorien), "Google Books"))
 
+    # Letzte Stufe: die Vermutung eines Sprachmodells, nur wenn sonst kein Genre da ist.
+    if modell and not genres([texte(e) for e in buch.dc("subject")]):
+        alte = [texte(e) for e in buch.dc("subject")]
+        for e in list(buch.dc("subject")):
+            e.parentNode.removeChild(e)
+        buch.neues_dc("subject", modell)
+        liste.append(("Genre", "; ".join(alte), modell, "Sprachmodell"))
+
     # Das Änderungsdatum der Datei bleibt, wo es ist.
     daten = [d for d in buch.dc("date") if d.getAttribute("opf:event") != "modification"]
     alt = texte(daten[0]) if daten else ""
@@ -605,6 +613,19 @@ def schreiben(buch, sicherung):
             os.remove(neu)
 
 
+def genre_datei(pfad):
+    """{Buchpfad: Genre} aus JSON-Zeilen mit "pfad" und "genre" (etwa von einem Sprachmodell)."""
+    erlaubt = {name for name, _ in GENRES} - {"Roman"}  # "Roman" sagt nichts
+    ergebnis = {}
+    with open(pfad, encoding="utf-8") as f:
+        for zeile in f:
+            if zeile.strip():
+                eintrag = json.loads(zeile)
+                if eintrag.get("genre") in erlaubt:
+                    ergebnis[eintrag["pfad"]] = eintrag["genre"]
+    return ergebnis
+
+
 def buecher(wurzel, unlesbar=None):
     """Alle EPUBs. Ordner, die sich nicht lesen lassen, landen in "unlesbar"."""
     unlesbar = [] if unlesbar is None else unlesbar
@@ -628,6 +649,7 @@ def lauf(args):
     zahlen, fehler = collections.Counter(), 0
     google = Google() if args.google else None
     dnb = Dnb() if args.dnb else None
+    vermutet = genre_datei(args.genre_datei) if args.genre_datei else {}
     with open(args.bericht, "w", newline="", encoding="utf-8-sig") as f:
         bericht = csv.writer(f, delimiter=";")
         bericht.writerow(["Datei", "Feld", "alt", "neu", "Hinweis"])
@@ -638,7 +660,7 @@ def lauf(args):
             try:
                 buch = Buch(pfad)
                 autorenordner = rel.parts[0] if len(rel.parts) > 1 else ""
-                liste = aendern(buch, pfad.parent.name, autorenordner, google=google, dnb=dnb)
+                liste = aendern(buch, pfad.parent.name, autorenordner, google=google, dnb=dnb, modell=vermutet.get(rel.as_posix(), ""))
                 if echt and any(neu for _, _, neu, _ in liste):
                     schreiben(buch, args.sicherung / rel)
             except Exception as e:  # ein kaputtes Buch darf den Lauf nicht abbrechen
@@ -689,6 +711,7 @@ def main(argv=None):
     p.add_argument("--sicherung", type=Path, help="Ordner außerhalb der Bibliothek für die Originale")
     p.add_argument("--bericht", type=Path, default=Path("bericht.csv"))
     p.add_argument("--dnb", action="store_true", help="Lücken über die Nationalbibliothek füllen (sendet ISBN oder Titel)")
+    p.add_argument("--genre-datei", type=Path, help="JSON-Zeilen mit pfad und genre, nur für Bücher ohne Genre")
     p.add_argument("--google", action="store_true", help="Lücken über Google Books füllen (sendet ISBN oder Titel)")
     p.add_argument("--stichprobe", type=int, default=0, help="nur so viele zufällige Bücher")
     p.add_argument("--saat", type=int, default=1, help="gleiche Zahl, gleiche Stichprobe")

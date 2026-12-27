@@ -29,6 +29,13 @@ Titel. Ein Treffer zählt nur, wenn Titel **und** Autor passen, auch bei
 ISBN-Treffern (in Büchern stehen falsche ISBNs). Rubriken wie „Krimis,
 Thriller, Spionage“ zählen nur, wenn kein genaueres Schlagwort da ist.
 
+## Genres aus einem Sprachmodell (`--genre-datei`)
+
+Eine Datei mit je einer Zeile `{"pfad": "Autor/Ordner/Buch.epub", "genre":
+"Thriller"}`, anderswo erzeugt. Sie gilt nur für Bücher, die nach allen anderen
+Stufen kein Genre haben. „Roman“ und Namen außerhalb der festen Liste werden
+ignoriert.
+
 ## Google Books (`--google`)
 
 Füllt Klappentext und Genre bei Büchern, denen danach noch etwas fehlt. Google
