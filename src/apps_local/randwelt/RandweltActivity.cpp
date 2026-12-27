@@ -29,6 +29,9 @@ constexpr int kAlignRight = 2;
 constexpr const char* kNames[12] = {"Alva",  "Bodo",  "Cleo", "Darian", "Elif", "Fenn",
                                     "Gunda", "Hauke", "Ilvy", "Jaro",   "Kuno", "Liv"};
 
+const char* coins(const uint32_t n) { return n == 1 ? "Münze" : "Münzen"; }
+const char* pages(const uint32_t n) { return n == 1 ? "Seite" : "Seiten"; }
+
 // „+2 Wissen  -1 Kraft“, leer ohne Bonus.
 void modText(const int8_t mod[rw::kAttrCount], char* out, const size_t size) {
   out[0] = '\0';
@@ -186,6 +189,7 @@ void RandweltActivity::askName() {
 }
 
 void RandweltActivity::handle(const Action action, const int arg) {
+  if (action != Action::Restart) confirmRestart = false;
   switch (action) {
     case Action::PickRace:
       draftRace = arg;
@@ -323,8 +327,9 @@ void RandweltActivity::button(const rw::Sketch& sketch, const char* label, const
 }
 
 void RandweltActivity::head(const rw::Sketch& sketch, const char* title, const char* right) {
-  text(SKETCH_TITLE_FONT_ID, 22, 58, title);
-  const int width = renderer.getTextWidth(SKETCH_TITLE_FONT_ID, title);
+  const auto shown = renderer.truncatedText(SKETCH_TITLE_FONT_ID, title, 436);
+  text(SKETCH_TITLE_FONT_ID, 22, 58, shown.c_str());
+  const int width = renderer.getTextWidth(SKETCH_TITLE_FONT_ID, shown.c_str());
   sketch.line(16, 86, 40 + (width > 400 ? 400 : width), 83, 3, 9);
   if (right) text(SMALL_FONT_ID, 458, 24, right, kAlignRight);
 }
@@ -354,13 +359,13 @@ void RandweltActivity::drawCreate(const rw::Sketch& sketch) {
       const int y = 108 + i * 147;
       const rw::RaceInfo& race = rw::raceInfo(i);
       sketch.card(24, y, 420, 134);
-      if (draftRace == i) sketch.box(31, y + 7, 406, 120, 4, false);
-      text(SKETCH_TITLE_FONT_ID, 46, y + 30, race.name);
-      text(SMALL_FONT_ID, 46, y + 66, race.about);
+      if (draftRace == i) sketch.box(31, y + 6, 406, 123, 4, false);
+      text(SKETCH_TITLE_FONT_ID, 46, y + 26, race.name);
+      text(SMALL_FONT_ID, 46, y + 74, race.about);
       char mods[64];
       modText(race.mod, mods, sizeof(mods));
-      text(UI_10_FONT_ID, 46, y + 92, mods[0] ? mods : "+2 freie Punkte", kAlignLeft, true);
-      text(SMALL_FONT_ID, 46, y + 116, race.perk);
+      text(UI_10_FONT_ID, 46, y + 98, mods[0] ? mods : "+2 freie Punkte", kAlignLeft, true);
+      text(SMALL_FONT_ID, 46, y + 117, race.perk);
       addHit(24, y, 420, 134, Action::PickRace, i);
     }
     ready = draftRace >= 0;
@@ -372,10 +377,10 @@ void RandweltActivity::drawCreate(const rw::Sketch& sketch) {
       if (draftClass == i) sketch.box(31, y + 6, 406, 166, 4, false);
       sketch.hero(368, y + 168, draftRace, i, false, 5);
       text(SKETCH_TITLE_FONT_ID, 46, y + 30, info.name);
-      wrapped(SMALL_FONT_ID, 46, y + 50, 250, info.about, 2);
+      wrapped(SMALL_FONT_ID, 46, y + 68, 280, info.about, 2);
       snprintf(line, sizeof(line), "Schaden aus %s", rw::attrName(info.main));
-      text(UI_10_FONT_ID, 46, y + 112, line, kAlignLeft, true);
-      wrapped(SMALL_FONT_ID, 46, y + 126, 250, info.perk, 2);
+      text(UI_10_FONT_ID, 46, y + 114, line, kAlignLeft, true);
+      wrapped(SMALL_FONT_ID, 46, y + 128, 250, info.perk, 2);
       addHit(24, y, 420, 178, Action::PickClass, i);
     }
     ready = draftClass >= 0;
@@ -434,7 +439,7 @@ void RandweltActivity::drawCreate(const rw::Sketch& sketch) {
 
 void RandweltActivity::drawTavern(const rw::Sketch& sketch) {
   char line[96];
-  snprintf(line, sizeof(line), "Stufe %d · %u Münzen", state.level, static_cast<unsigned>(state.gold));
+  snprintf(line, sizeof(line), "Stufe %d · %u %s", state.level, static_cast<unsigned>(state.gold), coins(state.gold));
   head(sketch, "Zum Eselsohr", line);
 
   if (state.hasReport) {
@@ -481,7 +486,7 @@ void RandweltActivity::drawReport(const rw::Sketch& sketch) {
   const int after = wrapped(UI_12_FONT_ID, 44, 136, 380, quest.title, 2);
   wrapped(UI_10_FONT_ID, 44, after + 14, 380, quest.result, 5);
   char line[64];
-  snprintf(line, sizeof(line), "+ %d Münzen", report.gold);
+  snprintf(line, sizeof(line), "+ %d %s", report.gold, coins(report.gold));
   text(UI_12_FONT_ID, 44, 424, line, kAlignLeft, true);
   snprintf(line, sizeof(line), "+ %d Erfahrung", report.xp);
   text(UI_12_FONT_ID, 44, 464, line, kAlignLeft, true);
@@ -508,7 +513,7 @@ void RandweltActivity::drawReport(const rw::Sketch& sketch) {
 
 void RandweltActivity::drawHero(const rw::Sketch& sketch) {
   char line[96];
-  snprintf(line, sizeof(line), "%u Münzen", static_cast<unsigned>(state.gold));
+  snprintf(line, sizeof(line), "%u %s", static_cast<unsigned>(state.gold), coins(state.gold));
   head(sketch, state.name, line);
   snprintf(line, sizeof(line), "%s · %s · Stufe %d", rw::raceInfo(state.race).name, rw::classInfo(state.cls).name,
            state.level);
@@ -560,7 +565,7 @@ void RandweltActivity::drawHero(const rw::Sketch& sketch) {
 
 void RandweltActivity::drawBag(const rw::Sketch& sketch) {
   char line[128];
-  snprintf(line, sizeof(line), "%u Münzen", static_cast<unsigned>(state.gold));
+  snprintf(line, sizeof(line), "%u %s", static_cast<unsigned>(state.gold), coins(state.gold));
   head(sketch, "Tasche", line);
   snprintf(line, sizeof(line), "%d von %d Plätzen", state.bagCount, rw::kBagSize);
   text(SMALL_FONT_ID, 24, 112, line);
@@ -668,11 +673,11 @@ void RandweltActivity::drawCellar(const rw::Sketch& sketch) {
     text(UI_10_FONT_ID, 240, 622, rw::traitText(foe.trait), kAlignCenter, true);
   }
   if (state.rest > 0) {
-    snprintf(line, sizeof(line), "Erholung: noch %d Seiten", state.rest);
+    snprintf(line, sizeof(line), "Erholung: noch %d %s", state.rest, pages(state.rest));
   } else {
     snprintf(line, sizeof(line), "Kämpfen");
   }
-  button(sketch, line, 90, 646, 300, 60, Action::Fight, 0, true, rw::canFight(state));
+  button(sketch, line, 60, 646, 360, 60, Action::Fight, 0, true, rw::canFight(state));
   tabs(sketch);
 }
 
@@ -698,7 +703,8 @@ void RandweltActivity::drawFight(const rw::Sketch& sketch) {
   char line[64];
   snprintf(line, sizeof(line), "Runde %d", f.round + 1);
   head(sketch, "Kampf", line);
-  text(UI_10_FONT_ID, 24, 116, state.name, kAlignLeft, true);
+  const auto hero = renderer.truncatedText(UI_10_FONT_ID, state.name, 190, EpdFontFamily::BOLD);
+  text(UI_10_FONT_ID, 24, 116, hero.c_str(), kAlignLeft, true);
   sketch.bar(24, 134, 190, heroHp, fightResult.heroMax);
   snprintf(line, sizeof(line), "%d/%d", heroHp, fightResult.heroMax);
   text(SMALL_FONT_ID, 214, 170, line, kAlignRight);
