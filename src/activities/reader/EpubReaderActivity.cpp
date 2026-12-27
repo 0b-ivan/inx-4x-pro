@@ -3,6 +3,7 @@
 #include <Epub/Page.h>
 #include <Epub/blocks/TextBlock.h>
 #include <FontCacheManager.h>
+#include <FontDecompressor.h>
 #include <FsHelpers.h>
 #include <GfxRenderer.h>
 #include <HalStorage.h>
@@ -46,6 +47,11 @@
 #include "util/TermList.h"
 
 namespace {
+// Messzeilen für das langsame Blättern: Zeiten des zuletzt fertigen Seitenaufbaus.
+// Nur für den Teststand, nicht mergen.
+char diagTimes[120] = "Zeiten: erst ab der zweiten Seite";
+char diagFont[96] = "";
+
 // Ob die Statuszeile eine Textzeile hat und nicht nur den Fortschrittsbalken.
 bool statusBarHasText() {
   const UITheme& theme = UITheme::getInstance();
@@ -1333,6 +1339,7 @@ void EpubReaderActivity::renderBook() {
 
     const auto start = millis();
     renderContents(std::move(p), orientedMarginTop, orientedMarginRight, orientedMarginBottom, orientedMarginLeft);
+    noteFontStats(renderer);
     LOG_DBG("ERS", "Rendered page in %dms", millis() - start);
     lastRenderCompleteMs = millis();
   }
@@ -1565,6 +1572,17 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
   randwelt::readerPage(renderer, *page, fontId, orientedMarginLeft, orientedMarginTop, orientedMarginRight,
                        orientedMarginBottom, currentSpineIndex, epub->getTocIndexForSpineIndex(currentSpineIndex));
   renderStatusBar();
+  {
+    const int lineHeight = renderer.getLineHeight(SMALL_FONT_ID);
+    char head[120];
+    snprintf(head, sizeof(head), "AA=%d Schrift=%d%s Heap=%uk/%uk", SETTINGS.textAntiAliasing, SETTINGS.fontPointSize,
+             SETTINGS.sdFontFamilyName[0] ? " SD" : "", static_cast<unsigned>(ESP.getFreeHeap() / 1024),
+             static_cast<unsigned>(ESP.getMaxAllocHeap() / 1024));
+    renderer.fillRect(0, 0, renderer.getScreenWidth(), 3 * lineHeight + 2, false);
+    renderer.drawText(SMALL_FONT_ID, 6, 1, head, true);
+    renderer.drawText(SMALL_FONT_ID, 6, 1 + lineHeight, diagTimes, true);
+    renderer.drawText(SMALL_FONT_ID, 6, 1 + 2 * lineHeight, diagFont, true);
+  }
   markPageTerms(*page, fontId, orientedMarginLeft, orientedMarginTop);
   const auto tBwRender = millis();
 
@@ -1631,6 +1649,9 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
 
       renderer.cleanupGrayscaleWithFrameBuffer();
       const auto tEnd = millis();
+      snprintf(diagTimes, sizeof(diagTimes), "%lu=S%lu T%lu A%lu G%lu W%lu s%lu a%lu r%lu P%d", tEnd - t0,
+               tPrewarm - t0, tBwRender - tPrewarm, tDisplay - tBwRender, tGrayRender - tDisplay, tWait - tGrayRender,
+               tGrayWrite - tWait, tGrayDisplay - tGrayWrite, tEnd - tGrayDisplay, msbPlaneBuf ? 2 : 1);
 
       LOG_DBG("ERS",
               "Page render (tiled async): prewarm=%lums bw_render=%lums display=%lums gray_render=%lums "
@@ -1682,6 +1703,9 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
         const auto tCleanup = millis();
 
         const auto tEnd = millis();
+        snprintf(diagTimes, sizeof(diagTimes), "%lu=S%lu T%lu A%lu L%lu M%lu a%lu r%lu P0", tEnd - t0, tPrewarm - t0,
+                 tBwRender - tPrewarm, tDisplay - tBwRender, tGrayLsb - tDisplay, tGrayMsb - tGrayLsb,
+                 tGrayDisplay - tGrayMsb, tCleanup - tGrayDisplay);
         LOG_DBG("ERS",
                 "Page render (tiled): prewarm=%lums bw_render=%lums display=%lums gray_lsb=%lums "
                 "gray_msb=%lums gray_display=%lums cleanup=%lums total=%lums",
@@ -1723,10 +1747,23 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
               tGrayMsb - tGrayLsb, tGrayDisplay - tGrayMsb, tBwRestore - tGrayDisplay, tEnd - t0);
     } else {
       const auto tEnd = millis();
+      snprintf(diagTimes, sizeof(diagTimes), "%lu=S%lu T%lu A%lu ohne Grau", tEnd - t0, tPrewarm - t0,
+               tBwRender - tPrewarm, tDisplay - tBwRender);
       LOG_INF("ERS", "Page render: prewarm=%lums bw_render=%lums display=%lums total=%lums", tPrewarm - t0,
               tBwRender - tPrewarm, tDisplay - tBwRender, tEnd - t0);
     }
   }
+}
+
+// Nach dem ganzen Seitenaufbau: was das Entpacken der Schrift gekostet hat.
+static void noteFontStats(GfxRenderer& renderer) {
+  const auto* fcm = renderer.getFontCacheManager();
+  const auto* decompressor = fcm ? fcm->getDecompressor() : nullptr;
+  if (!decompressor) return;
+  const auto& stats = decompressor->getStats();
+  snprintf(diagFont, sizeof(diagFont), "Glyphen %u in %ums, Fehlgriffe %u, Entpacken %ums",
+           static_cast<unsigned>(stats.getBitmapCalls), static_cast<unsigned>(stats.getBitmapTimeUs / 1000),
+           static_cast<unsigned>(stats.cacheMisses), static_cast<unsigned>(stats.decompressTimeMs));
 }
 
 void EpubReaderActivity::renderStatusBar() const {
