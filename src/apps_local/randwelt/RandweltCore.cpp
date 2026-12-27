@@ -19,16 +19,32 @@ constexpr ClassInfo kClasses[kClassCount] = {
 };
 
 constexpr Enemy kEnemies[kEnemyCount] = {
-    {"Staubmilbe", 75, 14, 0},
-    {"Silbenfresser", 91, 17, 1},
-    {"Druckfehlerteufel", 104, 20, 2},
-    {"Lesezeichendieb", 117, 22, 3},
-    {"Schimmelgraf", 127, 24, 4},
-    {"Fußnotenschwarm", 130, 25, 5},
-    {"Zensor", 156, 29, 7},
-    {"Spoilergeist", 182, 34, 8},
-    {"Der Rotstift", 214, 39, 10},
-    {"Bücherwurm, der Alte", 286, 46, 12},
+    {"Staubmilbe", 75, 14, 0, kPlain},
+    {"Silbenfresser", 91, 17, 1, kPlain},
+    {"Druckfehlerteufel", 104, 20, 2, kPlain},
+    {"Lesezeichendieb", 117, 22, 3, kPlain},
+    {"Schimmelgraf", 127, 24, 4, kPlain},
+    {"Fußnotenschwarm", 130, 25, 5, kPlain},
+    {"Zensor", 156, 29, 7, kPlain},
+    {"Spoilergeist", 182, 34, 8, kPlain},
+    {"Der Rotstift", 214, 39, 10, kPlain},
+    {"Bücherwurm, der Alte", 286, 46, 12, kPlain},
+    // Dachboden
+    {"Silberfischchen", 275, 45, 9, kSlippery},
+    {"Stapelgolem", 295, 47, 26, kPlain},
+    {"Die Kleidermotte", 315, 48, 11, kPiercing},
+    {"Zwillingsnachdruck", 370, 56, 12, kDouble},
+    {"Stockfleck", 365, 52, 12, kHealing},
+    {"Die Leseflaute", 415, 58, 13, kDrowsy},
+    {"Der Raubdruck", 455, 65, 14, kDouble},
+    {"Der Klappentexter", 430, 60, 15, kSlippery},
+    {"Antiquariatsgespenst", 445, 60, 16, kPiercing},
+    {"Die letzte Seite", 485, 58, 18, kHealing},
+};
+
+constexpr DungeonInfo kDungeons[kDungeonCount] = {
+    {"Der Keller", "der verlorenen Seiten", "Der Alte ist besiegt. Über dir knarrt eine Luke."},
+    {"Der Dachboden", "der ungelesenen Bücher", "Die letzte Seite ist umgeblättert. Hier oben ist jetzt Ruhe."},
 };
 
 constexpr QuestText kQuests[kQuestCount] = {
@@ -50,18 +66,53 @@ constexpr QuestText kQuests[kQuestCount] = {
      "Du wischst ihn auf. Einer der Absätze war nicht gut, aber nun ja."},
 };
 
+// Die ersten sieben Stufen je Platz liegen am Stück, die drei vom Dachboden
+// dahinter, damit gespeicherte Namen ihre Nummer behalten.
 constexpr int kTiers = 7;
+constexpr int kAtticTiers = 3;
 constexpr uint8_t kNameNothing = 0;
 constexpr uint8_t kNameClassWeapon = 1;  // +Klasse
 constexpr uint8_t kNameNewspaperHat = 4;
 constexpr uint8_t kNameLoot = 5;  // +Slot*kTiers+Stufe
 
-constexpr const char* kItemNames[kNameLoot + kSlotCount * kTiers] = {
-    "Nichts",        "Bleiletter",           "Zirkel",       "Rotstiftstummel", "Zeitungshut",      "Federkiel",
-    "Brieföffner",   "Lineal aus Eiche",     "Stahlfeder",   "Falzbein",        "Siegelstempel",    "Buchbinderahle",
-    "Papphemd",      "Leinenrücken",         "Lederband",    "Schutzumschlag",  "Halbledereinband", "Eisenschließe",
-    "Prachteinband", "Glückspfennig",        "Trockenblume", "Lesebändchen",    "Alte Fahrkarte",   "Kastanie",
-    "Messinglupe",   "Erstausgabe-Splitter",
+constexpr uint8_t kNameAttic = kNameLoot + kSlotCount * kTiers;  // +Slot*kAtticTiers+Stufe
+
+constexpr const char* kItemNames[kNameAttic + kSlotCount * kAtticTiers] = {
+    "Nichts",
+    "Bleiletter",
+    "Zirkel",
+    "Rotstiftstummel",
+    "Zeitungshut",
+    "Federkiel",
+    "Brieföffner",
+    "Lineal aus Eiche",
+    "Stahlfeder",
+    "Falzbein",
+    "Siegelstempel",
+    "Buchbinderahle",
+    "Papphemd",
+    "Leinenrücken",
+    "Lederband",
+    "Schutzumschlag",
+    "Halbledereinband",
+    "Eisenschließe",
+    "Prachteinband",
+    "Glückspfennig",
+    "Trockenblume",
+    "Lesebändchen",
+    "Alte Fahrkarte",
+    "Kastanie",
+    "Messinglupe",
+    "Erstausgabe-Splitter",
+    "Goldprägestempel",
+    "Kupferstichel",
+    "Vergessene Feder",
+    "Pergamentpanzer",
+    "Metallschnitt",
+    "Unzerreißbarer Einband",
+    "Signierte Widmung",
+    "Verbotenes Exlibris",
+    "Stern aus dem Dachfenster",
 };
 
 constexpr int kNeed[kOfferCount] = {10, 20, 40};
@@ -101,10 +152,12 @@ Item rollItem(State& state, const bool longQuest) {
   item.slot = static_cast<uint8_t>(below(state, kSlotCount));
   // Stufe = (Level-1)/2 + Zufall 0..1,5, bei langen Aufträgen +0,5; in Zehnteln.
   int tier = ((state.level - 1) * 5 + static_cast<int>(below(state, 15)) + (longQuest ? 5 : 0)) / 10;
-  if (tier > kTiers - 1) tier = kTiers - 1;
+  const int top = state.floor >= kEnemiesPerDungeon ? kTiers + kAtticTiers - 1 : kTiers - 1;
+  if (tier > top) tier = top;
   const bool charm = item.slot == kTalisman;
   item.value = static_cast<uint8_t>((charm ? 1 : 3) + tier * (charm ? 1 : 2) + static_cast<int>(below(state, 3)));
-  item.name = static_cast<uint8_t>(kNameLoot + item.slot * kTiers + tier);
+  item.name = static_cast<uint8_t>(tier < kTiers ? kNameLoot + item.slot * kTiers + tier
+                                                 : kNameAttic + item.slot * kAtticTiers + tier - kTiers);
   if (below(state, 2) == 0) {
     const int up = static_cast<int>(below(state, kAttrCount));
     const int down = (up + 1 + static_cast<int>(below(state, kAttrCount - 1))) % kAttrCount;
@@ -153,6 +206,15 @@ void advance(State& state, const uint32_t pages) {
 const RaceInfo& raceInfo(const int race) { return kRaces[race >= 0 && race < kRaceCount ? race : 0]; }
 const ClassInfo& classInfo(const int cls) { return kClasses[cls >= 0 && cls < kClassCount ? cls : 0]; }
 const Enemy& enemy(const int index) { return kEnemies[index >= 0 && index < kEnemyCount ? index : 0]; }
+const DungeonInfo& dungeonInfo(const int dungeon) {
+  return kDungeons[dungeon >= 0 && dungeon < kDungeonCount ? dungeon : 0];
+}
+const char* traitText(const int trait) {
+  constexpr const char* texts[kTraitCount] = {"sehr dicke Rüstung",        "weicht jedem vierten Schlag aus",
+                                              "frisst sich durch Rüstung", "schlägt zweimal zu",
+                                              "heilt sich jede Runde",     "jede 4. Runde nickst du ein"};
+  return texts[trait >= 0 && trait < kTraitCount ? trait : 0];
+}
 const QuestText& questText(const int id) { return kQuests[id >= 0 && id < kQuestCount ? id : 0]; }
 
 const char* itemName(const int index) {
@@ -340,6 +402,13 @@ Fight fight(State& state) {
     dealt *= round.heavy ? 19 : 10;
     int damage = static_cast<int>(rounded(dealt, 100000)) - (state.cls == kGlossator ? 0 : foe.armor);
     if (damage < 1) damage = 1;
+    round.asleep = foe.trait == kDrowsy && number % 4 == 0;
+    round.slipped = !round.asleep && foe.trait == kSlippery && chance(state, 250);
+    if (round.asleep || round.slipped) {
+      damage = 0;
+      round.crit = false;
+      round.heavy = false;
+    }
     round.dealt = static_cast<uint16_t>(damage);
     other -= damage;
 
@@ -349,11 +418,23 @@ Fight fight(State& state) {
       } else if (chance(state, dodgePermille)) {
         round.dodged = true;
       } else {
-        int back = static_cast<int>(rounded(static_cast<uint64_t>(foe.damage) * (800 + below(state, 401)), 1000)) -
-                   armor(state);
-        if (back < 1) back = 1;
-        round.taken = static_cast<uint16_t>(back);
-        hero -= back;
+        const int guard = foe.trait == kPiercing ? 0 : armor(state);
+        const int blows = foe.trait == kDouble ? 2 : 1;
+        const int percent = foe.trait == kDouble ? 65 : 100;
+        int taken = 0;
+        for (int blow = 0; blow < blows; ++blow) {
+          const uint64_t raw = static_cast<uint64_t>(foe.damage) * (800 + below(state, 401)) * percent;
+          const int back = static_cast<int>(rounded(raw, 100000)) - guard;
+          taken += back < 1 ? 1 : back;
+        }
+        round.taken = static_cast<uint16_t>(taken);
+        hero -= taken;
+      }
+      if (foe.trait == kHealing) {
+        const int heal = static_cast<int>(rounded(foe.hp * 4u, 100));
+        const int missing = foe.hp - other;
+        round.healed = static_cast<uint16_t>(heal < missing ? heal : missing);
+        other += round.healed;
       }
     }
     round.heroHp = static_cast<uint16_t>(hero > 0 ? hero : 0);

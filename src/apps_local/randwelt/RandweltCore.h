@@ -16,7 +16,9 @@ enum Class : uint8_t { kSetzer, kKartograf, kGlossator, kClassCount };
 
 constexpr int kBagSize = 10;
 constexpr int kInkMax = 60;
-constexpr int kEnemyCount = 10;
+constexpr int kEnemiesPerDungeon = 10;
+constexpr int kDungeonCount = 2;
+constexpr int kEnemyCount = kEnemiesPerDungeon * kDungeonCount;
 constexpr int kQuestCount = 8;
 constexpr int kOfferCount = 3;
 constexpr int kMaxRounds = 20;
@@ -70,11 +72,21 @@ struct State {
   uint8_t offer[kOfferCount];
 };
 
+// Eigenart eines Gegners auf dem Dachboden.
+enum Trait : uint8_t { kPlain, kSlippery, kPiercing, kDouble, kHealing, kDrowsy, kTraitCount };
+
 struct Enemy {
   const char* name;
   uint16_t hp;
   uint16_t damage;
   uint16_t armor;
+  Trait trait;
+};
+
+struct DungeonInfo {
+  const char* name;
+  const char* about;
+  const char* cleared;
 };
 
 struct Round {
@@ -86,6 +98,9 @@ struct Round {
   bool heavy;
   bool dodged;
   bool unseen;
+  bool asleep;      // Leseflaute: Held setzt aus
+  bool slipped;     // Gegner ist weggehuscht
+  uint16_t healed;  // am Rundenende, in enemyHp enthalten
 };
 
 struct Fight {
@@ -121,6 +136,9 @@ struct ClassInfo {
 const RaceInfo& raceInfo(int race);
 const ClassInfo& classInfo(int cls);
 const Enemy& enemy(int index);
+const DungeonInfo& dungeonInfo(int dungeon);
+// Kurzbeschreibung der Eigenart; kPlain nennt die dicke Rüstung.
+const char* traitText(int trait);
 const QuestText& questText(int id);
 const char* itemName(int index);
 const char* attrName(int attr);

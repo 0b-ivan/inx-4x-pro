@@ -2,6 +2,8 @@
 
 #include <cstdlib>
 
+#include "../../fontIds.h"
+
 namespace randwelt {
 namespace {
 
@@ -38,6 +40,12 @@ struct Figure {
     int ax, ay;
     map(x, y, ax, ay);
     s.circle(ax, ay, r * size / 4, width);
+  }
+  void label(const int x, const int y, const char* value) const {
+    if (turn != 0) return;  // Schrift lässt sich nicht kippen
+    int ax, ay;
+    map(x, y, ax, ay);
+    s.label(ax, ay, value);
   }
   void dot(const int x, const int y, const int r = 3) const {
     int ax, ay;
@@ -154,6 +162,12 @@ void Sketch::book(const int cx, const int cy) const {
   line(cx, cy - 6, cx + 11, cy - 9);
   line(cx + 11, cy - 9, cx + 11, cy + 6);
   line(cx + 11, cy + 6, cx, cy + 9);
+}
+
+void Sketch::label(const int cx, const int cy, const char* value) const {
+  const int width = renderer.getTextWidth(UI_10_FONT_ID, value, EpdFontFamily::BOLD);
+  renderer.drawText(UI_10_FONT_ID, cx - width / 2, cy - renderer.getLineHeight(UI_10_FONT_ID) / 2, value, true,
+                    EpdFontFamily::BOLD);
 }
 
 void Sketch::hero(const int cx, const int footY, const int race, const int cls, const bool fallen,
@@ -314,7 +328,7 @@ void Sketch::monster(const int cx, const int footY, const int index, const bool 
       f.dot(16, -18, 4);
       f.line(-2, -2, 14, 4);
       break;
-    default:  // Bücherwurm, der Alte
+    case 9:  // Bücherwurm, der Alte
       f.circle(34, 40, 20, 4);
       f.circle(16, 24, 22, 4);
       f.circle(-6, -26, 30, 4);
@@ -326,6 +340,142 @@ void Sketch::monster(const int cx, const int footY, const int index, const bool 
       f.line(-22, -14, 0, -10, 2);
       f.line(-14, -55, -22, -70, 2);
       f.line(4, -55, 10, -70, 2);
+      break;
+    case 10:  // Silberfischchen
+      f.circle(0, 20, 20);
+      f.circle(-6, -12, 16);
+      f.line(-12, -24, -30, -58, 2);
+      f.line(-2, -26, 6, -62, 2);
+      f.dot(-12, -14);
+      f.dot(0, -14);
+      f.line(8, 36, 30, 54);
+      f.line(30, 54, 16, 66, 2);
+      f.line(30, 54, 48, 62, 2);
+      for (const int d : {-1, 1}) {
+        for (const int b : {-6, 12, 28}) f.line(d * 16, b, d * 38, b + 10, 2);
+      }
+      break;
+    case 11:  // Stapelgolem
+      f.rect(-32, -66, 58, 26);
+      f.dot(-14, -54, 4);
+      f.dot(8, -54, 4);
+      f.rect(-44, -36, 88, 24);
+      f.rect(-36, -8, 80, 24);
+      f.rect(-46, 20, 86, 24);
+      f.line(-28, 44, -30, 66, 7);
+      f.line(22, 44, 26, 66, 7);
+      f.line(-44, -24, -60, 10, 6);
+      break;
+    case 12:  // Die Kleidermotte
+      f.circle(0, -6, 12);
+      f.line(0, 6, 0, 44, 6);
+      for (const int d : {-1, 1}) {
+        f.line(d * 8, -10, d * 52, -48);
+        f.line(d * 52, -48, d * 44, 8);
+        f.line(d * 44, 8, d * 8, 4);
+        f.line(d * 4, -18, d * 16, -44, 2);
+        f.circle(d * 30, -18, 7, 2);
+      }
+      break;
+    case 13:  // Zwillingsnachdruck
+      for (const int d : {-24, 24}) {
+        f.circle(d, -28, 19);
+        f.dot(d - 7, -30);
+        f.dot(d + 5, -30);
+        f.line(d, -9, d, 32);
+        f.line(d, 32, d - 10, 66);
+        f.line(d, 32, d + 10, 66);
+        f.line(d, 6, d - 18, 26, 2);
+      }
+      f.line(-6, 10, 6, 10, 2);
+      break;
+    case 14:  // Stockfleck
+      f.circle(0, 0, 34);
+      f.circle(-28, 22, 20);
+      f.circle(26, 26, 22);
+      f.circle(14, -26, 20);
+      f.circle(-22, -24, 16);
+      for (int k = -18; k <= 18; k += 8) f.line(k - 6, 22, k + 6, 0, 2);
+      f.dot(-12, -8, 5);
+      f.dot(12, -8, 5);
+      f.line(-24, 46, -28, 66);
+      f.line(22, 48, 28, 66);
+      break;
+    case 15:  // Die Leseflaute
+      f.circle(0, 0, 30);
+      f.line(-20, -8, -8, -6);
+      f.line(8, -6, 20, -8);
+      f.line(-10, 14, 10, 14, 2);
+      f.line(-30, -20, 0, -52);
+      f.line(0, -52, 36, -34);
+      f.circle(40, -30, 6, 2);
+      f.label(46, -52, "z");
+      f.label(58, -66, "Z");
+      f.line(-34, 30, 34, 30);
+      f.line(-34, 30, -44, 66);
+      f.line(34, 30, 44, 66);
+      break;
+    case 16:  // Der Raubdruck
+      f.rect(-30, -46, 60, 84);
+      f.rect(-20, -56, 60, 84, 1);
+      f.line(-18, -20, -6, -20);
+      f.line(6, -20, 18, -20);
+      f.line(-14, 6, 14, 2, 2);
+      f.label(0, 24, "RAUB");
+      f.line(-20, 38, -26, 66);
+      f.line(20, 38, 26, 66);
+      f.line(30, 0, 58, 20);
+      f.line(58, 20, 62, 4, 7);
+      break;
+    case 17:  // Der Klappentexter
+      f.circle(0, -24, 22);
+      f.line(-14, -44, 0, -66);
+      f.line(0, -66, 14, -44);
+      f.dot(-8, -28);
+      f.dot(8, -28);
+      f.line(-12, -14, 0, -8, 2);
+      f.line(0, -8, 12, -14, 2);
+      f.line(0, -2, -26, 56);
+      f.line(0, -2, 26, 56);
+      f.line(-26, 56, 26, 56);
+      f.line(8, 10, 44, -10);
+      f.rect(38, -34, 24, 30, 2);
+      f.label(50, -19, "!");
+      f.line(-20, 56, -22, 66);
+      f.line(20, 56, 22, 66);
+      break;
+    case 18:  // Antiquariatsgespenst
+      f.line(-40, 56, -30, -30);
+      f.line(-30, -30, 0, -60);
+      f.line(0, -60, 30, -30);
+      f.line(30, -30, 40, 56);
+      for (int a = -40; a < 40; a += 16) {
+        f.line(a, 56, a + 8, 44, 2);
+        f.line(a + 8, 44, a + 16, 56, 2);
+      }
+      f.circle(-12, -24, 10, 2);
+      f.circle(14, -24, 10, 2);
+      f.line(-2, -24, 4, -24, 2);
+      f.dot(-12, -24);
+      f.dot(14, -24);
+      f.line(-16, 4, 16, 4, 2);
+      f.rect(-20, 14, 40, 22, 2);
+      break;
+    default:  // Die letzte Seite
+      f.line(-36, -62, 22, -62);
+      f.line(22, -62, 42, -42);
+      f.line(42, -42, 42, 56);
+      f.line(42, 56, -36, 56);
+      f.line(-36, 56, -36, -62);
+      f.line(22, -62, 22, -42, 2);
+      f.line(22, -42, 42, -42, 2);
+      f.dot(-14, -20, 6);
+      f.dot(16, -20, 6);
+      f.line(-28, -36, -6, -28);
+      f.line(30, -36, 8, -28);
+      f.label(3, 22, "ENDE");
+      f.line(-16, 56, -22, 66);
+      f.line(20, 56, 26, 66);
       break;
   }
   if (!fallen) f.line(-44, 68, 44, 68, 2);
