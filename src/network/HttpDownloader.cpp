@@ -113,8 +113,11 @@ HttpDownloader::DownloadError runGetWolf(const std::string& startUrl, const std:
 
     LOG_DBG("HTTP", "wolfSSL GET: %s", url.c_str());
     unsigned long lastPumpMs = 0;
+    // Der Client schickt Content-Length nur mit Rumpf, und manche Proxys
+    // weisen ein POST ohne sie mit 411 ab.
+    static constexpr uint8_t kPostBody[] = {'{', '}'};
     const int status = http.sendRequest(
-        sink.post ? "POST" : "GET", nullptr, 0,
+        sink.post ? "POST" : "GET", sink.post ? kPostBody : nullptr, sink.post ? sizeof(kPostBody) : 0,
         [&http, &sink](const uint8_t* data, size_t len) {
           if (http.getStatus() != 200) return true;
           if (sink.total == 0 && http.hasContentLength()) sink.total = http.getContentLength();

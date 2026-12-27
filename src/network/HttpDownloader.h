@@ -50,7 +50,7 @@ class HttpDownloader {
 
   /**
    * Wie fetchUrl mit onData, aber mit Geräteschlüssel als Bearer-Kopfzeile und
-   * wahlweise als POST ohne Rumpf. Den HTTP-Status liefert lastStatus().
+   * wahlweise als POST ohne Nutzdaten. Den HTTP-Status liefert lastStatus().
    */
   static bool fetchWithKey(const std::string& url, const DataCallback& onData, const std::string& key,
                            bool post = false);
