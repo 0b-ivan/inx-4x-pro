@@ -1,10 +1,13 @@
 #pragma once
 
-// Zählt gelesene Seiten für das Rollenspiel. Der Reader meldet jedes
-// Vorblättern, das Spiel holt die Summe beim Öffnen ab. Ohne angelegten Helden
-// wird nichts geschrieben.
+// Verbindung zwischen Reader und Rollenspiel. Der Reader meldet Blättern,
+// Seiten, Wörter und Buchende; das Spiel holt alles beim Öffnen ab. Ohne
+// angelegten Helden wird nichts geschrieben oder gezeichnet.
 
 #include <cstdint>
+
+class GfxRenderer;
+class Page;
 
 namespace randwelt {
 
@@ -20,9 +23,12 @@ class PageCounter {
     since = nowMs;
     pending = 0;
   }
-  void turn(bool forward, uint32_t nowMs) {
-    if (forward && nowMs - since >= kMinPageMs) ++pending;
+  // true, wenn die Seite zählt.
+  bool turn(bool forward, uint32_t nowMs) {
+    const bool counts = forward && nowMs - since >= kMinPageMs;
+    if (counts) ++pending;
     since = nowMs;
+    return counts;
   }
   uint32_t take() {
     const uint32_t value = pending;
@@ -37,9 +43,18 @@ class PageCounter {
 };
 
 // Vom Reader aufgerufen.
-void readerOpened(uint32_t nowMs);
+void readerOpened(uint32_t nowMs, const char* path);
 void readerTurned(bool forward, uint32_t nowMs);
 void readerClosed();
+// Nach dem Zeichnen einer EPUB-Seite; zeichnet eine Münze, wenn dort eine liegt.
+void readerPage(const GfxRenderer& renderer, const Page& page, int fontId, int marginLeft, int marginTop,
+                int marginRight, int marginBottom, uint16_t spine, int chapter);
+// true, wenn der Tipp eine Münze eingesammelt hat.
+bool readerTapCoin(int x, int y);
+// Hinweis für die Fußzeile oder nullptr.
+const char* readerNote();
+void readerFinished(const char* title);
+void wordLookedUp(const char* word);
 
 // Vom Spiel aufgerufen: liefert die gespeicherten Seiten und leert den Zähler.
 uint32_t takeStoredPages();

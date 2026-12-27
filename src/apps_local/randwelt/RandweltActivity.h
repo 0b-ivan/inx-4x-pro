@@ -7,6 +7,7 @@
 #include <memory>
 
 #include "../../activities/Activity.h"
+#include "RandweltBook.h"
 #include "RandweltCore.h"
 
 namespace randwelt {
@@ -50,7 +51,9 @@ class RandweltActivity final : public Activity {
     Skip,
     ShowLog,
     CloseFight,
-    Restart
+    Restart,
+    Warden,
+    ToggleBook
   };
   struct Hit {
     int16_t x, y, w, h;
@@ -71,7 +74,13 @@ class RandweltActivity final : public Activity {
   void show(Screen next);
   void persist();
   void back();
-  void startFight();
+  void startFight(bool warden);
+  void takeBookGains();
+  void persistBook();
+  bool wordQuest() const;
+  // Titel, Aufgabe und Ergebnis eines Auftrags; word ersetzt sie durch die Wortjagd.
+  randwelt::QuestText questTexts(int id, const char* word);
+  const char* foeName();
   void askName();
 
   void addHit(int x, int y, int w, int h, Action action, int arg = 0);
@@ -96,6 +105,11 @@ class RandweltActivity final : public Activity {
   randwelt::State state{};
   randwelt::Report report{};
   randwelt::Fight fightResult{};
+  randwelt::BookState book{};
+  char sealMessage[randwelt::kTitleBytes + 32] = {};
+  char questLines[3][randwelt::kWordBytes + 64] = {};
+  char foeLine[32] = {};
+  char reportWord[randwelt::kWordBytes] = {};
 
   // Entwurf während der Heldenerstellung.
   int step = 0;

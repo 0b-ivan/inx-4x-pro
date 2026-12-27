@@ -9,6 +9,9 @@ namespace randwelt {
 
 class Sketch {
  public:
+  // Bild des Kapitelhüters in monster().
+  static constexpr int kWarden = 100;
+
   explicit Sketch(const GfxRenderer& renderer) : renderer(renderer) {}
 
   void line(int x1, int y1, int x2, int y2, int width = 2, int over = 0) const;
@@ -21,6 +24,7 @@ class Sketch {
   void dot(int cx, int cy, int radius) const;
   void triangle(int cx, int cy, bool up) const;
   void burst(int cx, int cy, int radius) const;
+  void label(int cx, int cy, const char* value) const;
   void book(int cx, int cy) const;
 
   // Figuren stehen mit den Füßen bei footY und sind etwa 200 px hoch.

@@ -13,6 +13,7 @@
 #include <cstring>
 
 #include "CrossPointSettings.h"
+#include "apps_local/randwelt/RandweltPages.h"
 #include "components/UITheme.h"
 #include "util/DictForms.h"
 #include "util/DictTabs.h"
@@ -364,6 +365,7 @@ void DictionaryWordSelectActivity::performLookup() {
   }
 
   if (found || glossary) {
+    randwelt::wordLookedUp(headword.empty() ? words[selected].text : headword.c_str());
     popup = Popup::None;
     DictionaryDefinitionActivity::Tabs tabs;
     tabs.labels.reserve(DictTabs::MAX_TABS);
