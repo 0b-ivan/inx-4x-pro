@@ -35,6 +35,10 @@ device.
 are drawn from it. Full text at `src/apps_local/solitaire/art/OFL.txt`, with the
 derivation documented in `src/apps_local/solitaire/art/README.md`.
 
+**libwebp 1.5.0** (nur der Dekoder), BSD-3-Clause, Copyright (c) Google Inc.,
+vendored unter `lib/WebP/`. Volltext in `lib/WebP/COPYING`, die Patentfreigabe
+in `lib/WebP/PATENTS`.
+
 **Libraries linked into the build**, each under its own licence as published:
 
 | Library               | Author          |

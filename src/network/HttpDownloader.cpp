@@ -45,11 +45,13 @@ struct Sink {
   std::string bearer;          // Geräteschlüssel, leer ohne
   const char* body = nullptr;  // POST mit diesem Rumpf statt GET
   bool errorBody = false;      // auch die Antwort eines Fehlerstatus abliefern
+  const char* contentType = "application/x-www-form-urlencoded";
 };
 
 // Written by both transports (wolfSSL and esp_http_client) before they
 // return, and read by the UI right after a failure.
 int g_lastStatus = 0;
+std::string g_pagination;
 bool g_leftHost = false;
 
 std::string hostPart(const std::string& url) {
@@ -116,7 +118,7 @@ HttpDownloader::DownloadError runGetWolf(const std::string& startUrl, const std:
     unsigned long lastPumpMs = 0;
     // Der Client schickt Content-Length nur mit Rumpf, und manche Proxys
     // weisen ein POST ohne sie mit 411 ab: jedes POST hat deshalb einen.
-    if (sink.body != nullptr) http.addHeader("Content-Type", "application/x-www-form-urlencoded");
+    if (sink.body != nullptr) http.addHeader("Content-Type", sink.contentType);
     const int status = http.sendRequest(
         sink.body != nullptr ? "POST" : "GET", reinterpret_cast<const uint8_t*>(sink.body),
         sink.body != nullptr ? strlen(sink.body) : 0,
@@ -131,6 +133,7 @@ HttpDownloader::DownloadError runGetWolf(const std::string& startUrl, const std:
         [&sink, &lastPumpMs]() { return abortPoll(sink, lastPumpMs); });
 
     g_lastStatus = status < 0 ? 0 : status;
+    if (status == 200) g_pagination = http.getHeader("pagination");
     if (http.aborted()) return HttpDownloader::ABORTED;
     if (status < 0) {
       LOG_ERR("HTTP", "wolfSSL request failed: %s", url.c_str());
@@ -209,7 +212,7 @@ HttpDownloader::DownloadError runGet(const std::string& url, const std::string& 
   }
   // Nur der Simulator nimmt diesen Weg mit Rumpf, die Geräte haben wolfSSL.
   if (sink.body != nullptr) {
-    esp_http_client_set_header(client, "Content-Type", "application/x-www-form-urlencoded");
+    esp_http_client_set_header(client, "Content-Type", sink.contentType);
     esp_http_client_set_post_field(client, sink.body, static_cast<int>(strlen(sink.body)));
   }
 
@@ -300,6 +303,7 @@ HttpDownloader::DownloadError runGetSecure(const std::string& url, const std::st
   // it, and a stale 200 from the previous fetch would read as success.
   g_lastStatus = 0;
   g_leftHost = false;
+  g_pagination.clear();
   // No radio, no request. Entering the TLS stack with WiFi never started does
   // not fail, it PANICS: the socket layer takes a mutex that has not been
   // created and FreeRTOS asserts on the null handle (xQueueSemaphoreTake,
@@ -366,6 +370,18 @@ bool HttpDownloader::fetchWithKey(const std::string& url, const DataCallback& on
   sink.errorBody = true;
   return runGetSecure(url, "", "", sink) == OK;
 }
+
+bool HttpDownloader::postJson(const std::string& url, const char* json, const std::string& token,
+                              const DataCallback& onData) {
+  Sink sink;
+  sink.write = onData;
+  sink.bearer = token;
+  sink.body = json;
+  sink.contentType = "application/json";
+  return runGetSecure(url, "", "", sink) == OK;
+}
+
+const std::string& HttpDownloader::lastPagination() { return g_pagination; }
 
 HttpDownloader::DownloadError HttpDownloader::downloadToFile(const std::string& url, const std::string& destPath,
                                                              ProgressCallback progress, bool* cancelFlag,

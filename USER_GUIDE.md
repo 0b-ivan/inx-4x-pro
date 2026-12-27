@@ -381,6 +381,14 @@ You can also manage OPDS servers from the web interface while in File Transfer m
 
 For web-based Wi-Fi network management, see [Web Settings (Wi-Fi + OPDS)](#366-web-settings-wi-fi--opds).
 
+**Kavita: Bücher laden als Laden.** Zeigt die Katalogadresse auf Kavita
+(`…/api/opds/<Schlüssel>`), öffnet sich auf Geräten mit Touch statt der
+Ordnerliste ein Buchladen: oben die neuesten Bücher, darunter Vorschläge zu den
+zuletzt gelesenen, beim Stöbern ein Cover-Raster mit Sortieren nach Neuzugang,
+Titel oder Jahr und Filtern nach Genre, Jahr und Autor. Die Buchseite zeigt
+Cover und Klappentext, soweit Kavita sie kennt. Cover bleiben auf der SD-Karte
+(`/.crosspoint/covers`).
+
 #### 3.6.6 Web Settings (Wi-Fi + OPDS)
 
 While in **File Transfer** mode, the web settings page includes management cards for both **Wi-Fi Networks** and **OPDS Servers**.
