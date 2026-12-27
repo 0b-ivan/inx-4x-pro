@@ -16,7 +16,9 @@ enum Class : uint8_t { kSetzer, kKartograf, kGlossator, kClassCount };
 
 constexpr int kBagSize = 10;
 constexpr int kInkMax = 60;
-constexpr int kEnemyCount = 10;
+constexpr int kEnemiesPerDungeon = 10;
+constexpr int kDungeonCount = 2;
+constexpr int kEnemyCount = kEnemiesPerDungeon * kDungeonCount;
 constexpr int kQuestCount = 8;
 constexpr int kOfferCount = 3;
 constexpr int kMaxRounds = 20;
@@ -70,11 +72,21 @@ struct State {
   uint8_t offer[kOfferCount];
 };
 
+// Eigenart eines Gegners auf dem Dachboden.
+enum Trait : uint8_t { kPlain, kSlippery, kPiercing, kDouble, kHealing, kDrowsy, kTraitCount };
+
 struct Enemy {
   const char* name;
   uint16_t hp;
   uint16_t damage;
   uint16_t armor;
+  Trait trait;
+};
+
+struct DungeonInfo {
+  const char* name;
+  const char* about;
+  const char* cleared;
 };
 
 struct Round {
@@ -86,6 +98,9 @@ struct Round {
   bool heavy;
   bool dodged;
   bool unseen;
+  bool asleep;      // Leseflaute: Held setzt aus
+  bool slipped;     // Gegner ist weggehuscht
+  uint16_t healed;  // am Rundenende, in enemyHp enthalten
 };
 
 struct Fight {
@@ -95,6 +110,8 @@ struct Fight {
   uint16_t heroMax;
   uint16_t enemyMax;
   uint16_t gold;
+  uint16_t chapter;  // >0: Kapitelhüter
+  uint8_t loot;      // Name der Beute, 0 = keine
   Round round[kMaxRounds];
 };
 
@@ -121,6 +138,9 @@ struct ClassInfo {
 const RaceInfo& raceInfo(int race);
 const ClassInfo& classInfo(int cls);
 const Enemy& enemy(int index);
+const DungeonInfo& dungeonInfo(int dungeon);
+// Kurzbeschreibung der Eigenart; kPlain nennt die dicke Rüstung.
+const char* traitText(int trait);
 const QuestText& questText(int id);
 const char* itemName(int index);
 const char* attrName(int attr);
@@ -148,6 +168,12 @@ void equip(State& state, int bagIndex);
 void sell(State& state, int bagIndex);
 bool canFight(const State& state);
 Fight fight(State& state);
+// Der Hüter eines gelesenen Kapitels: schwächer als der nächste Gegner, mit
+// sicherer Beute. Erholung gilt wie im Keller.
+Fight fightWarden(State& state, int chapter);
+Enemy wardenEnemy(const State& state);
+// Legt das Siegel eines ausgelesenen Buchs in die Tasche. false, wenn voll.
+bool giveSeal(State& state);
 
 // Prüft, ob ein geladener Stand in sich stimmig ist.
 bool valid(const State& state);
