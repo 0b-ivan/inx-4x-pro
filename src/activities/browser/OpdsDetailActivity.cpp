@@ -18,6 +18,7 @@
 #include "components/UiAppHelpers.h"
 #include "components/icons/listIcons.h"
 #include "network/HttpDownloader.h"
+#include "util/CoverFormat.h"
 #include "util/UrlUtils.h"
 
 namespace fui = freeink::ui;
@@ -83,23 +84,28 @@ void OpdsDetailActivity::downloadTrampoline(const fui::ActionEvent&, void* user)
 void OpdsDetailActivity::fetchCover() {
   if (entry.coverHref.empty()) return;
   const std::string url = UrlUtils::buildUrl(feedUrl, entry.coverHref);
-  // Keep the source extension: the decoder picks its implementation from it,
-  // and a ".tmp" cover is simply never drawn.
-  std::string extension = ".bmp";
-  const size_t dot = entry.coverHref.find_last_of('.');
-  if (dot != std::string::npos && entry.coverHref.size() - dot <= 5) {
-    extension = entry.coverHref.substr(dot);
-    const size_t query = extension.find('?');
-    if (query != std::string::npos) extension.resize(query);
-  }
-  const std::string dest = "/.crosspoint/opds-cover" + extension;
-  Storage.remove(dest.c_str());  // a stale file would silently show the last book's art
-  if (HttpDownloader::downloadToFile(url, dest, nullptr, nullptr, server.username, server.password) ==
+  const std::string download = "/.crosspoint/opds-cover.tmp";
+  Storage.remove(download.c_str());
+  if (HttpDownloader::downloadToFile(url, download, nullptr, nullptr, server.username, server.password) !=
       HttpDownloader::OK) {
-    coverPath = dest;
-  } else {
     LOG_DBG("OPDS", "cover fetch failed: %s", url.c_str());
+    return;
   }
+  // Der Decoder wird nach der Endung gewählt, also muss sie zum Inhalt passen.
+  uint8_t head[8] = {};
+  int len = 0;
+  {
+    HalFile file;
+    if (Storage.openFileForRead("OPDS", download.c_str(), file)) len = file.read(head, sizeof(head));
+  }
+  const char* extension = coverExtensionFor(head, len > 0 ? static_cast<size_t>(len) : 0);
+  if (!extension) {
+    LOG_DBG("OPDS", "cover format not supported: %s", url.c_str());
+    return;
+  }
+  const std::string dest = std::string("/.crosspoint/opds-cover") + extension;
+  Storage.remove(dest.c_str());  // sonst zeigt ein alter Rest das Cover des letzten Buchs
+  if (Storage.rename(download.c_str(), dest.c_str())) coverPath = dest;
 }
 
 void OpdsDetailActivity::onEnter() {

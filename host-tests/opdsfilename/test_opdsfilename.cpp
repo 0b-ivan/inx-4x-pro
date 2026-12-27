@@ -4,17 +4,21 @@
 // rather than from what the builder does. The case that motivated it shipped a
 // filename containing five author names and no title at all.
 
-#include "../../src/util/OpdsFilename.h"
-
 #include <cstdio>
 #include <string>
+
+#include "../../src/util/CoverFormat.h"
+#include "../../src/util/OpdsFilename.h"
 
 namespace {
 int checks = 0, failed = 0;
 
 void expect(const bool ok, const std::string& what) {
   ++checks;
-  if (!ok) { ++failed; std::printf("  FAIL: %s\n", what.c_str()); }
+  if (!ok) {
+    ++failed;
+    std::printf("  FAIL: %s\n", what.c_str());
+  }
 }
 
 void contains(const std::string& hay, const std::string& needle, const std::string& what) {
@@ -91,9 +95,22 @@ void anEmptyTitleStillProducesAUsableName() {
   expect(!name.empty() && name != ".epub", "never produces a bare extension");
   expect(name.rfind(".epub") == name.size() - 5, "still ends in .epub");
 }
+
+void coverFormatComesFromTheBytes() {
+  const uint8_t png[] = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'};
+  const uint8_t jpg[] = {0xFF, 0xD8, 0xFF, 0xE0};
+  const uint8_t bmp[] = {'B', 'M', 0, 0};
+  const uint8_t webp[] = {'R', 'I', 'F', 'F', 0, 0, 0, 0};
+  expect(std::string(coverExtensionFor(png, sizeof(png))) == ".png", "PNG is recognised");
+  expect(std::string(coverExtensionFor(jpg, sizeof(jpg))) == ".jpg", "JPEG is recognised");
+  expect(std::string(coverExtensionFor(bmp, sizeof(bmp))) == ".bmp", "BMP is recognised");
+  expect(coverExtensionFor(webp, sizeof(webp)) == nullptr, "WebP is refused");
+  expect(coverExtensionFor(png, 3) == nullptr, "a truncated header is refused");
+}
 }  // namespace
 
 int main() {
+  coverFormatComesFromTheBytes();
   theTitleSurvivesALongAuthorList();
   onlyTheFirstAuthorIsKept();
   theOrdinaryCaseIsUnchanged();
