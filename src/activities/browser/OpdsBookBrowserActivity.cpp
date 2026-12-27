@@ -12,6 +12,7 @@
 
 #include <algorithm>
 
+#include "BookStoreActivity.h"
 #include "CrossPointSettings.h"
 #include "DevMode.h"
 #include "MappedInputManager.h"
@@ -66,6 +67,12 @@ std::unique_ptr<Activity> OpdsBookBrowserActivity::create(GfxRenderer& renderer,
   // Straight into the catalog last used -- never a picker. Clamped because
   // catalogs get deleted.
   const size_t index = SETTINGS.opdsLastServer < servers.size() ? SETTINGS.opdsLastServer : 0;
+  // Kavita bekommt den Buchladen; er bedient sich per Touch.
+  std::string base;
+  std::string key;
+  if (mappedInput.hasTouch() && kavita::splitOpdsUrl(servers[index].url, base, key)) {
+    return std::make_unique<BookStoreActivity>(renderer, mappedInput, servers[index]);
+  }
   return std::make_unique<OpdsBookBrowserActivity>(renderer, mappedInput, servers[index]);
 }
 

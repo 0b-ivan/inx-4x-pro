@@ -57,6 +57,14 @@ class HttpDownloader {
                            const char* body = nullptr);
 
   /**
+   * POST mit JSON-Rumpf und Bearer-Token. onData bekommt die Antwort.
+   */
+  static bool postJson(const std::string& url, const char* json, const std::string& token, const DataCallback& onData);
+
+  // "Pagination"-Kopfzeile der letzten Antwort, leer ohne (im Simulator immer).
+  static const std::string& lastPagination();
+
+  /**
    * Download a file to the SD card with optional credentials.
    */
   static DownloadError downloadToFile(const std::string& url, const std::string& destPath,

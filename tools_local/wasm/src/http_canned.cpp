@@ -117,6 +117,15 @@ bool HttpDownloader::fetchWithKey(const std::string& url, const DataCallback& on
   return readCanned(url, onData);
 }
 
+bool HttpDownloader::postJson(const std::string& url, const char*, const std::string&, const DataCallback& onData) {
+  return readCanned(url, onData);
+}
+
+const std::string& HttpDownloader::lastPagination() {
+  static const std::string none;
+  return none;
+}
+
 HttpDownloader::DownloadError HttpDownloader::downloadToFile(const std::string& url, const std::string& destPath,
                                                              ProgressCallback progress, bool* cancelFlag,
                                                              const std::string&, const std::string&) {
