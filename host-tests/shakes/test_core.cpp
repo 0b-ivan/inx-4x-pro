@@ -1,0 +1,195 @@
+#include <cstdio>
+#include <cstring>
+#include <string>
+
+#include "../../src/apps_local/shakes/ShakesCore.h"
+#include "../../src/apps_local/shakes/ShakesPages.h"
+
+namespace {
+
+int checks = 0;
+int failed = 0;
+
+void expect(const bool ok, const char* what) {
+  ++checks;
+  if (!ok) {
+    ++failed;
+    std::printf("FAIL shakes  %s\n", what);
+  }
+}
+
+bool sha1Is(const std::string& input, const char* want) {
+  char got[41];
+  shakes::sha1Hex(input.data(), input.size(), got);
+  return std::strcmp(got, want) == 0;
+}
+
+// Ein Spielstand, in dem jeder Wert seine eigene Nummer ist, bis auf die hier
+// gesetzten.
+std::string save() {
+  std::string out;
+  for (int i = 0; i < 758; ++i) {
+    long long value = i;
+    if (i == 2) value = 1800000000;
+    if (i == 7) value = 12 + 3 * 65536;
+    if (i == 13) value = 123456789012LL;
+    if (i == 27) value = 2 + 50 * 65536;
+    if (i == 29) value = 9 + 100 * 65536;
+    if (i == 45) value = 2;
+    if (i == 47) value = 1800000600;
+    if (i == 235) value = -7;
+    out += std::to_string(value);
+    out += '/';
+  }
+  return out;
+}
+
+shakes::Outcome parse(shakes::ResponseParser& parser, const std::string& text, const size_t step) {
+  for (size_t i = 0; i < text.size(); i += step) {
+    parser.feed(text.data() + i, std::min(step, text.size() - i));
+  }
+  return parser.finish();
+}
+
+}  // namespace
+
+int main() {
+  expect(sha1Is("", "da39a3ee5e6b4b0d3255bfef95601890afd80709"), "sha1 leer");
+  expect(sha1Is("abc", "a9993e364706816aba3e25717850c26c9cd0d89d"), "sha1 abc");
+  // 56 Zeichen: die Länge passt nicht mehr in denselben Block.
+  expect(sha1Is("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq", "84983e441c3bd26ebaae4aa1f95129e5e54670f1"),
+         "sha1 zwei Blöcke");
+
+  // FIPS 197, Anhang B.
+  const uint8_t key[16] = {0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0xd2, 0xa6,
+                           0xab, 0xf7, 0x15, 0x88, 0x09, 0xcf, 0x4f, 0x3c};
+  const uint8_t in[16] = {0x32, 0x43, 0xf6, 0xa8, 0x88, 0x5a, 0x30, 0x8d,
+                          0x31, 0x31, 0x98, 0xa2, 0xe0, 0x37, 0x07, 0x34};
+  const uint8_t want[16] = {0x39, 0x25, 0x84, 0x1d, 0x02, 0xdc, 0x09, 0xfb,
+                            0xdc, 0x11, 0x85, 0x97, 0x19, 0x6a, 0x0b, 0x32};
+  uint8_t out[16];
+  shakes::aes128EncryptBlock(key, in, out);
+  expect(std::memcmp(out, want, 16) == 0, "AES-128");
+
+  // Vergleichswerte aus Pythons hashlib und cryptography.
+  char url[shakes::kUrlCap];
+  expect(shakes::buildLoginUrl("https://h/api", "Held", "0123456789", "abc123", url, sizeof(url)), "Anmelde-URL");
+  expect(
+      std::strcmp(url,
+                  "https://h/api/req.php?req=0-00000000000000"
+                  "iY0Ap3B2omAw8Cx-hkM-uVt5DjJgRqZHqWLBMPNmGmXQpqhmDvWqgLXGopjg5a4rPD62zSPBk2Rzxn_keMwdHyosoJGHw9k7RI"
+                  "BhLdCYtO10m842JlPw3yUE4NidpKrbZqd-5DFTfzpLv-b2JccTgg") == 0,
+      "Anmelde-URL stimmt mit der Referenz überein");
+  expect(shakes::buildPollUrl("https://h/api", "0123456789abcdef0123456789abcdef", url, sizeof(url)), "Abruf-URL");
+  expect(std::strcmp(url,
+                     "https://h/api/req.php?req=0-00000000000000"
+                     "JzFkZgipeKwpazwmWuSK5hSgRRTao8qLK32fHmQUzySWuYLgLB54oT47oulsFIUq") == 0,
+         "Abruf-URL stimmt mit der Referenz überein");
+
+  expect(!shakes::buildLoginUrl("https://h", "a/b", "x", "n", url, sizeof(url)), "Trenner im Namen abgelehnt");
+  expect(!shakes::buildLoginUrl("https://h", "a", "", "n", url, sizeof(url)), "leeres Passwort abgelehnt");
+  expect(!shakes::buildPollUrl("https://h", "kurz", url, sizeof(url)), "falsche Sitzung abgelehnt");
+  const std::string longName(shakes::kNameCap - 1, 'n');
+  const std::string longServer = "https://" + std::string(shakes::kServerCap - 9, 's');
+  const std::string longPassword(shakes::kPasswordCap - 1, 'p');
+  expect(shakes::buildLoginUrl(longServer.c_str(), longName.c_str(), longPassword.c_str(), "0123456789abcdef", url,
+                               sizeof(url)),
+         "größte Angaben passen");
+
+  char server[shakes::kServerCap];
+  expect(shakes::normalizeServer(" spiel.example/api/ ", server, sizeof(server)) &&
+             std::strcmp(server, "https://spiel.example/api") == 0,
+         "https ergänzt");
+  expect(shakes::normalizeServer("http://10.0.0.2:8088/req.php", server, sizeof(server)) &&
+             std::strcmp(server, "http://10.0.0.2:8088") == 0,
+         "req.php entfernt");
+  expect(!shakes::normalizeServer("", server, sizeof(server)), "leere Adresse");
+  expect(!shakes::normalizeServer("ftp://x", server, sizeof(server)), "fremdes Schema");
+  expect(!shakes::normalizeServer("a b", server, sizeof(server)), "Leerzeichen");
+  expect(!shakes::normalizeServer("https://", server, sizeof(server)), "nur Schema");
+
+  const std::string session = "0123456789abcdef0123456789abcdef";
+  const std::string login = "sfgame:1&act:accountlogin&login count:5&sessionid:" + session +
+                            "&ownplayersave.playerSave:" + save() + "&owndescription.s:a:b&ownplayername.r:Held\n";
+  for (const size_t step : {size_t{1}, size_t{7}, login.size()}) {
+    shakes::Save s;
+    shakes::ResponseParser parser(s);
+    expect(parse(parser, login, step) == shakes::Outcome::Ok, "Anmeldung gelesen");
+    expect(std::strcmp(parser.session(), session.c_str()) == 0, "Sitzung");
+    expect(std::strcmp(parser.name(), "Held") == 0, "Name ohne Zeilenende");
+    expect(s.count == 758, "alle Werte");
+    expect(s.low(7) == 12 && s.low(27) == 2 && s.low(29) == 9 && s.high(27) == 50, "16-Bit-Hälften");
+    expect(s.at(13) == 123456789012LL, "Geld über 32 Bit");
+    expect(s.at(235) == -7, "negative Werte");
+    expect(s.at(-1) == 0 && s.at(758) == 0, "außerhalb");
+  }
+
+  {
+    // Ein Teilupdate darf den Spielstand nicht ersetzen.
+    shakes::Save s;
+    shakes::ResponseParser parser(s);
+    expect(parse(parser,
+                 "sfgame:1&ownplayersave.playerSave:" + save() +
+                     "&#ownplayersave.playerSave:434/9&owngroupname.r:Nachtwache&Success:",
+                 3) == shakes::Outcome::Ok,
+           "Abruf gelesen");
+    expect(s.low(7) == 12, "Teilupdate übergangen");
+    expect(std::strcmp(parser.guild(), "Nachtwache") == 0, "Gilde");
+  }
+
+  {
+    shakes::Snapshot snapshot;
+    shakes::Save& s = snapshot.save;
+    shakes::ResponseParser parser(s);
+    parse(parser, login, 64);
+    snapshot.size = sizeof(snapshot);
+    expect(shakes::usableSnapshot(snapshot, sizeof(snapshot)), "gespeicherter Stand");
+    expect(!shakes::usableSnapshot(snapshot, sizeof(snapshot) - 1), "abgeschnittene Datei");
+    snapshot.magic = 0;
+    expect(!shakes::usableSnapshot(snapshot, sizeof(snapshot)), "fremde Datei");
+
+    // Jede Seite hat Zeilen und bleibt in ihrer Grenze, auch wenn alles belegt ist.
+    for (int i = 0; i < shakesui::kPages; ++i) {
+      shakesui::PageData page;
+      shakesui::buildPage(snapshot, static_cast<shakesui::Page>(i), s.at(2), page);
+      expect(page.count > 0 && page.count <= shakesui::kMaxLines, shakesui::pageTitle(static_cast<shakesui::Page>(i)));
+    }
+    shakesui::PageData page;
+    shakesui::buildPage(snapshot, shakesui::Page::Now, s.at(2), page);
+    expect(std::strcmp(page.lines[0].label, "On a quest") == 0 && std::strcmp(page.lines[0].value, "10 min") == 0,
+           "Status mit Restzeit");
+  }
+
+  const struct {
+    const char* text;
+    shakes::Outcome outcome;
+  } failures[] = {
+      {"&Error:sessionid invalid", shakes::Outcome::SessionExpired},
+      {"Error:sessionid invalid", shakes::Outcome::SessionExpired},
+      {"sfgame:1&Error:wrong pass", shakes::Outcome::WrongPassword},
+      {"&Error:player not found", shakes::Outcome::UnknownPlayer},
+      {"&Error:Der Server wird gewartet.", shakes::Outcome::ServerError},
+      {"<!doctype html><title>Anmelden</title>", shakes::Outcome::BadResponse},
+      {"sfgame:1&ownplayersave.playerSave:1/2/3", shakes::Outcome::BadResponse},
+      {"", shakes::Outcome::BadResponse},
+  };
+  for (const auto& failure : failures) {
+    shakes::Save s;
+    shakes::ResponseParser parser(s);
+    expect(parse(parser, failure.text, 5) == failure.outcome, failure.text);
+  }
+
+  char text[32];
+  shakes::formatDuration(1, text, sizeof(text));
+  expect(std::strcmp(text, "1 min") == 0, "aufgerundet");
+  shakes::formatDuration(2 * 3600 + 300, text, sizeof(text));
+  expect(std::strcmp(text, "2 h 05 min") == 0, "Stunden");
+  shakes::formatNumber(1234567, text, sizeof(text));
+  expect(std::strcmp(text, "1.234.567") == 0, "Tausenderpunkte");
+  shakes::formatNumber(-5, text, sizeof(text));
+  expect(std::strcmp(text, "-5") == 0, "negativ");
+  expect(shakes::secondsLeft(5, 10) == 0, "nie negativ");
+
+  std::printf("shakes: %d checks, %d failed\n", checks, failed);
+  return failed == 0 ? 0 : 1;
+}
