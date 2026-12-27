@@ -83,6 +83,8 @@ JAHR_ERSTAUSGABE = re.compile(
     re.I,
 )
 JAHR_COPYRIGHT = re.compile(r"(?:©|\(c\)|Copyright)[^\n\d]{0,60}?\b" + JAHR + r"\b", re.I)
+# Die Lizenz einer eingebetteten Schrift hat ein eigenes Copyright-Jahr.
+SCHRIFTZEILE = re.compile(r"(?i)bitstream|dejavu|\bfonts?\b|\bschrift(?:art|lizenz)?\b|typeface")
 # Größerer Abstand zwischen Copyright-Jahren deutet auf Sammelband oder Fremdangabe.
 MAX_STREUUNG = 10
 
@@ -92,6 +94,8 @@ def jahr_bestimmen(text, dateijahr, heute):
 
     def gueltig(j):
         return 1450 <= j <= heute and (dateijahr is None or j <= dateijahr)
+
+    text = "\n".join(z for z in text.split("\n") if not SCHRIFTZEILE.search(z))
 
     erst = [int(j) for j in JAHR_ERSTAUSGABE.findall(text) if gueltig(int(j))]
     if erst:
@@ -132,16 +136,32 @@ def genres(werte):
     return gefunden[:5]
 
 
-def reihe_aus_ordner(ordner, autorenordner=""):
+def woerter(text):
+    """Die Wörter eines Namens in Vergleichsform (ü = ue)."""
+    text = unicodedata.normalize("NFC", text).lower()
+    for a, b in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss")):
+        text = text.replace(a, b)
+    return re.findall(r"[^\W_]+", text)
+
+
+def reihe_aus_ordner(ordner, autorenordner="", autoren=()):
     """(Reihe, Band) aus "Reihe NN - Titel", sonst None."""
     treffer = REIHE.match(ordner)
     if not treffer:
         return None
     reihe = treffer.group(1).strip(" -_")
-    # "Autor - Reihe": der Autor gehört nicht in den Reihennamen.
-    vorn, trenner, rest = reihe.partition(" - ")
-    if trenner and set(re.findall(r"\w+", vorn.lower())) == set(re.findall(r"\w+", autorenordner.lower())):
-        reihe = rest.strip(" -_")
+    # Steht als Autor "Ordner - Reihe" im Buch, gehört der Ordnername zur Reihe.
+    ganz = woerter(autorenordner) + woerter(reihe)
+    voll = next((a for a in autoren if autorenordner and woerter(a) == ganz), "")
+    if voll:
+        reihe = voll
+    else:
+        # "Autor - Reihe": der Autor gehört nicht in den Reihennamen.
+        vorn, trenner, rest = reihe.partition(" - ")
+        namen = set(woerter(autorenordner)).union(*(woerter(a) for a in autoren))
+        reihe_im_autor = any(woerter(a)[: len(woerter(reihe))] == woerter(reihe) for a in autoren)
+        if trenner and woerter(vorn) and set(woerter(vorn)) <= namen and not reihe_im_autor:
+            reihe = rest.strip(" -_")
     if not reihe or re.search(r"(?i)\b(sammelband|short stories)\b", reihe):
         return None
     return reihe, str(int(treffer.group(2)))
@@ -289,8 +309,11 @@ def dnb_genres(gattung, schlagworte):
         rubrik = next((r for r in SAMMELRUBRIKEN if re.search(r[0], wert, re.I)), None)
         if rubrik:
             sammel.append(rubrik)
-        elif ist_gattung or wert.lower() in GATTUNGEN:
+        elif ist_gattung:
             einzeln.append(wert)
+        else:
+            # Manche Sätze packen alle Schlagwörter in ein Feld.
+            einzeln += [t.strip() for t in re.split(r"[,;]", wert) if t.strip().lower() in GATTUNGEN]
     gefunden = genres(einzeln)
     for _, enthalten, ersatz in sammel:
         if not set(enthalten) & set(gefunden):
@@ -504,7 +527,7 @@ def aendern(buch, ordner, autorenordner="", heute=None, google=None, dnb=None, m
                 autor.removeChild(autor.lastChild)
             liste.append(("Autor", alt, neu, ""))
 
-    treffer = reihe_aus_ordner(ordner, autorenordner)
+    treffer = reihe_aus_ordner(ordner, autorenordner, [texte(a) for a in buch.dc("creator")])
     if treffer and buch.calibre("calibre:series") is None:
         reihe, band = treffer
         buch.neues_meta("calibre:series", reihe)

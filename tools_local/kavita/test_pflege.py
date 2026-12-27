@@ -47,6 +47,7 @@ class Regeln(unittest.TestCase):
         self.assertIsNone(j("© 1817\n© 2013"), "Sammelband mit weit auseinanderliegenden Jahren")
         self.assertIsNone(j("© 2018"), "jünger als die Datei")
         self.assertIsNone(j("Im Jahr 1944 begann alles."))
+        self.assertEqual(j("Copyright © 2012 by Rowohlt\nSchrift DejaVu Copyright © 2003 by Bitstream"), 2012)
 
     def test_autor(self):
         self.assertEqual(pflege.autor_drehen("Berg, Ellen"), "Ellen Berg")
@@ -60,6 +61,14 @@ class Regeln(unittest.TestCase):
         self.assertEqual(r("Dr. Ruth Galloway - 4 - X"), ("Dr. Ruth Galloway", "4"))
         self.assertIsNone(r("Short Stories - Sammelband 5 - X"))
         self.assertIsNone(r("101 Reisen mit der Bahn"))
+        self.assertEqual(r("Piers Anthony - Die Doppelwelt 2 - X", "M3679", ["Piers Anthony"]), ("Die Doppelwelt", "2"))
+        self.assertEqual(
+            r("Maasen, Frank - Finstere Kaiserin 03 - X", "Schuermanns", ["Schürmanns-Maasen, Frank"]),
+            ("Finstere Kaiserin", "3"),
+        )
+        self.assertEqual(
+            r("das Original - 010 - X", "STAR GATE", ["STAR GATE - das Original"]), ("STAR GATE - das Original", "10")
+        )
 
     def test_genres(self):
         self.assertEqual(pflege.genres(["Belletristik/Thriller", "moewig 3537"]), ["Thriller"])
@@ -188,6 +197,7 @@ class Nationalbibliothek(unittest.TestCase):
 
     def test_sammelrubriken(self):
         g = pflege.dnb_genres
+        self.assertEqual(g(["Erzählende Literatur"], ["historischer Kriminalroman, Krimi, Monk, Justizthriller"]), ["Krimi"])
         self.assertEqual(g(["Krimis, Thriller, Spionage"], []), ["Krimi"])
         self.assertEqual(g(["Krimis, Thriller, Spionage"], ["Thriller"]), ["Thriller"])
         self.assertEqual(g(["Science Fiction, Fantasy"], []), [])
