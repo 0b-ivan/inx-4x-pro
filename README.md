@@ -61,7 +61,7 @@ englisch.
 
 | Bereich | Enthalten |
 | --- | --- |
-| Spiele allein | Connections, Solitaire, D&Diagrams, Murdle, Minesweeper, Sudoku, Tarot, Trivia, Randwelt (Rollenspiel, gelesene Seiten treiben die Aufträge an) |
+| Spiele allein | Connections, Solitaire, D&Diagrams, Murdle, Minesweeper, Sudoku, Tarot, Trivia, Randwelt (Rollenspiel, gelesene Seiten treiben die Aufträge an), S&F |
 | Spiele zu zweit | Schach, Schiffe versenken, Jaipur, Sea Salt, Dame, Vier gewinnt, Kniffel, Knucklebones, Toy Battle |
 | Spiele in der Runde | Cards Whatever (in Entwicklung), Insider, Forehead, Wavelength |
 | Lesen und Lernen | EPUB-Reader, Study (Anki mit FSRS), Hacker News, XKCD, RSS-Leser, ntfy-Benachrichtigungen, Bücher laden (OPDS), Instapaper |
@@ -71,6 +71,14 @@ englisch.
 | Bluetooth | BLE-Suche, BLE-Nähe, BLE-Kontakte, BLE-Tastatur, Tracker-Finder |
 | Netzwerk und Chat | Status der eigenen Dienste, Ping, DNS-Abfrage, Host-Scanner, HTTP-Client, mDNS Browser, Mesh-Chat, Schwarzes Brett, Toter Briefkasten |
 | Funk-Tests | Beacon Flood, AP-Klon, Anmeldeportal, WLAN-Deauth, BLE Beacon, BLE Spam, Airtag Spoof, Fire |
+
+**S&F** ist ein kleiner Begleiter für einen eigenen Shakes-&-Fidget-Server. Er
+zeigt auf sechs Seiten, was im Spiel los ist (Restzeiten, Held, Taverne,
+Ausrüstung, Festung, Sonstiges), und ändert im Spiel nichts. Der Stand kommt
+über WLAN und bleibt auf der SD-Karte, lässt sich also auch ohne Netz ansehen.
+Du trägst Serveradresse, Figurname und Passwort ein. Eine Figur hat nur eine
+Sitzung, die Anmeldung am Reader meldet dich deshalb im Browser ab. Der Reader
+meldet sich nie von selbst neu an. Einen Server bringt das Projekt nicht mit.
 
 Die aktiven Funkfunktionen sind nur für eigene Netze und Geräte gedacht.
 

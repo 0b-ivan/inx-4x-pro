@@ -407,7 +407,9 @@ void EpubReaderActivity::loop() {
   // A tap on an underlined term looks it up instead of turning the page.
   int tapX = 0;
   int tapY = 0;
-  if (!automaticPageTurnActive && !atEndOfBook && mappedInput.wasScreenTapped(tapX, tapY)) {
+  // Während die Seite gezeichnet wird, gibt es nichts anzutippen, und auf den
+  // RenderLock zu warten hielte die Eingabe an: Tipps gingen verloren.
+  if (!automaticPageTurnActive && !atEndOfBook && !RenderLock::peek() && mappedInput.wasScreenTapped(tapX, tapY)) {
     std::string term = tappedTerm(tapX, tapY);
     if (!term.empty()) {
       openDictionaryWordSelect(&tapX, &tapY, std::move(term));
@@ -1587,15 +1589,14 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
     const int gwBytes = renderer.getDisplayWidthBytes();
     const size_t planeBytes = static_cast<size_t>(gwBytes) * gh;
 
+    // Fasst der Puffer die ganze Ebene, reicht ein Durchlauf über die Seite
+    // statt einem je Streifen.
     auto renderPlaneToBuffer = [&](const bool lsbPlane, uint8_t* buf) {
       renderer.setRenderMode(lsbPlane ? GfxRenderer::GRAYSCALE_LSB : GfxRenderer::GRAYSCALE_MSB);
-      for (int y = 0; y < gh; y += STRIP_ROWS) {
-        const int rows = (gh - y < STRIP_ROWS) ? (gh - y) : STRIP_ROWS;
-        renderer.beginStripTarget(buf + static_cast<size_t>(y) * gwBytes, y, rows);
-        renderer.clearScreen(0x00);
-        renderGrayscalePass();
-        renderer.endStripTarget();
-      }
+      renderer.beginStripTarget(buf, 0, gh);
+      renderer.clearScreen(0x00);
+      renderGrayscalePass();
+      renderer.endStripTarget();
     };
 
     constexpr size_t PLANE_BUF_HEADROOM = 60000;
