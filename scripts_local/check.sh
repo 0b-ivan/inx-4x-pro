@@ -408,6 +408,15 @@ else
   FAILED=1
 fi
 
+# Das Pflege-Skript schreibt in die eigene Bibliothek. Nur Standardbibliothek.
+if (cd "$REPO" && python3 tools_local/kavita/test_pflege.py) > "$LOGS/kavita-pflege.log" 2>&1; then
+  printf "  %-12s ok\n" "pflege"
+else
+  printf "  %-12s FAILED\n" "pflege"
+  tail -8 "$LOGS/kavita-pflege.log" | sed 's/^/      /'
+  FAILED=1
+fi
+
 # The sync bridge server suite. Its venv is not committed; uv rebuilds it in a
 # --committed trial worktree (warm uv cache makes that cheap). A missing
 # toolchain FAILS rather than skips: a bridge change riding a green gate whose
