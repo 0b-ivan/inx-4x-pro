@@ -78,6 +78,12 @@ void rows(toybox::Screen& screen, const PageData& data, const int height) {
     const fui::Rect where = screen.takeTop(static_cast<int16_t>(step));
     screen.target().text(where, row.label, onPaper(style, fui::TextAlign::Left));
     screen.target().text(where, row.value, onPaper(style, fui::TextAlign::Right));
+    if (row.tap > 0) {
+      // Der Strich unter der Zeile zeigt, dass man sie antippen kann.
+      screen.target().fill(fui::makeRect(where.x, static_cast<int16_t>(where.bottom() - 1), where.width, 1),
+                           fui::Paint::solid(fui::Color::Black));
+      screen.frame().hit(where, ActionItem, row.tap);
+    }
   }
 }
 
@@ -141,7 +147,7 @@ void offers(toybox::Screen& screen, const PageModel::Offer* list) {
 void buildConfirmScreen(toybox::Screen& screen, const ConfirmModel& model) {
   chrome(screen, model.title);
   rows(screen, *model.data, model.data->count * 44);
-  button(screen, model.label, model.action, bottomRow(screen, 1, 0, 1));
+  if (model.label[0] != '\0') button(screen, model.label, model.action, bottomRow(screen, 1, 0, 1));
   button(screen, toybox::localize("BACK"), ActionBack, bottomRow(screen, 0, 0, 1));
 }
 
@@ -162,8 +168,10 @@ void buildPageScreen(toybox::Screen& screen, const PageModel& model) {
     }
     if (model.offers != nullptr) offers(screen, model.offers);
   } else {
-    rows(screen, *model.data, remaining(screen, actions || model.login ? 2 : 1));
+    if (model.hint != nullptr) line(screen, model.hint, screen.theme().smallText, kSubtitleHeight);
+    rows(screen, *model.data, remaining(screen, actions || model.login || model.load ? 2 : 1));
   }
+  if (model.load) button(screen, toybox::localize("REFRESH"), ActionRefresh, bottomRow(screen, 1, 0, 1));
   if (model.login) button(screen, toybox::localize("SIGN IN FOR ACTIONS"), ActionLogin, bottomRow(screen, 1, 0, 1));
   if (actions) {
     button(screen, toybox::localize("REFRESH"), ActionRefresh, bottomRow(screen, 1, 0, 2));

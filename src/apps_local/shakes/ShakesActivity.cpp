@@ -22,6 +22,7 @@
 #include "../ui/Toybox.h"
 #include "../ui/ToyboxTheme.h"
 #include "DevMode.h"
+#include "ShakesWriter.h"
 
 namespace fui = freeink::ui;
 
@@ -34,6 +35,7 @@ constexpr size_t kConfigCap = 768;
 constexpr const char* kSnapshotPath = "/.crosspoint/shakes.dat";
 // Die letzte Antwort des Lesezugangs: eine Zeile Uhrzeit, dann JSON.
 constexpr const char* kStandPath = "/.crosspoint/shakes.json";
+constexpr const char* kGearPath = "/.crosspoint/shakes.items.json";
 // Davor liegende Uhrzeiten heißen: die Geräteuhr wurde nie gestellt.
 constexpr int64_t kClockFloor = 1700000000;
 
@@ -73,7 +75,8 @@ void ShakesActivity::onEnter() {
   snapshot_ = makeUniqueNoThrow<shakes::Snapshot>();
   page_ = makeUniqueNoThrow<shakesui::PageData>();
   stand_ = makeUniqueNoThrow<shakes::Stand>();
-  if (!snapshot_ || !page_ || !stand_) {
+  gear_ = makeUniqueNoThrow<shakes::Stand>();
+  if (!snapshot_ || !page_ || !stand_ || !gear_) {
     LOG_ERR("SHAKES", "OOM: snapshot");
     showNotice(toybox::localize("NO ANSWER"), toybox::localize("Out of memory."));
     requestUpdate();
@@ -82,6 +85,7 @@ void ShakesActivity::onEnter() {
   loadConfig();
   loadSnapshot();
   loadStand();
+  loadGear();
   view_ = code_[0] != '\0' ? View::Pair : canShow() ? View::Pages : View::Account;
   requestUpdate();
   // Mit gespeichertem Stand bleibt das Funkmodul aus, bis jemand aktualisiert.
@@ -168,28 +172,31 @@ void ShakesActivity::forgetSnapshot() {
   if (Storage.exists(kSnapshotPath)) Storage.remove(kSnapshotPath);
 }
 
-void ShakesActivity::loadStand() {
-  hasStand_ = false;
-  if (!paired() || !Storage.exists(kStandPath)) return;
+bool ShakesActivity::readStored(const char* path, shakes::Stand& out) {
+  if (!Storage.exists(path)) return false;
   HalFile file;
-  if (!Storage.openFileForRead("SHAKES", kStandPath, file)) return;
+  if (!Storage.openFileForRead("SHAKES", path, file)) return false;
   int64_t when = 0;
-  if (file.read(&when, sizeof(when)) != sizeof(when)) return;
-  const int got = file.read(stand_->json, shakes::kStandCap - 1);
-  stand_->fetchedAt = when;
-  stand_->length = got > 0 ? static_cast<size_t>(got) : 0;
-  stand_->json[stand_->length] = '\0';
-  hasStand_ = stand_->usable();
+  if (file.read(&when, sizeof(when)) != sizeof(when)) return false;
+  const int got = file.read(out.json, shakes::kStandCap - 1);
+  out.fetchedAt = when;
+  out.length = got > 0 ? static_cast<size_t>(got) : 0;
+  out.json[out.length] = '\0';
+  return true;
 }
 
-void ShakesActivity::saveStand() const {
+void ShakesActivity::writeStored(const char* path, const shakes::Stand& stand) {
   HalFile file;
-  if (!Storage.openFileForWrite("SHAKES", kStandPath, file) ||
-      file.write(&stand_->fetchedAt, sizeof(stand_->fetchedAt)) != sizeof(stand_->fetchedAt) ||
-      file.write(stand_->json, stand_->length) != stand_->length) {
-    LOG_ERR("SHAKES", "could not write %s", kStandPath);
+  if (!Storage.openFileForWrite("SHAKES", path, file) ||
+      file.write(&stand.fetchedAt, sizeof(stand.fetchedAt)) != sizeof(stand.fetchedAt) ||
+      file.write(stand.json, stand.length) != stand.length) {
+    LOG_ERR("SHAKES", "could not write %s", path);
   }
 }
+
+void ShakesActivity::loadStand() { hasStand_ = paired() && readStored(kStandPath, *stand_) && stand_->usable(); }
+
+void ShakesActivity::loadGear() { hasGear_ = paired() && readStored(kGearPath, *gear_) && shakes::usableGear(*gear_); }
 
 void ShakesActivity::unpair() {
   key_[0] = '\0';
@@ -197,6 +204,9 @@ void ShakesActivity::unpair() {
   hasStand_ = false;
   standThisBoot_ = false;
   if (Storage.exists(kStandPath)) Storage.remove(kStandPath);
+  hasGear_ = false;
+  gearThisBoot_ = false;
+  if (Storage.exists(kGearPath)) Storage.remove(kGearPath);
   saveConfig();
 }
 
@@ -211,7 +221,7 @@ void ShakesActivity::startPairing() {
         body.append(reinterpret_cast<const char*>(data), length);
         return true;
       },
-      "", true);
+      "", "{}");
   shakes::Pairing pairing;
   if (!ok || !shakes::readPairing(body.data(), body.size(), pairing)) {
     char why[96];
@@ -247,10 +257,12 @@ void ShakesActivity::fetchStand(const bool quiet) {
     stand_ = std::move(incoming);
     code_[0] = '\0';
     saveConfig();
-    saveStand();
+    writeStored(kStandPath, *stand_);
     hasStand_ = true;
     standThisBoot_ = true;
     standMillis_ = millis();
+    // Die Items haben eine eigene Liste; fehlt sie, bleibt der alte Stand.
+    fetchGear(true);
     if (!quiet) {
       view_ = View::Pages;
       shownMinutes_ = minuteSignature();
@@ -278,6 +290,97 @@ void ShakesActivity::fetchStand(const bool quiet) {
   }
   showNotice(toybox::localize("NO ANSWER"), why, canShow() ? "OK" : toybox::localize("ACCOUNT"),
              canShow() ? shakesui::ActionBack : shakesui::ActionAccount);
+}
+
+bool ShakesActivity::keyedRequest(const char* url, const char* body, shakes::Stand& out) {
+  shakes::Stand* sink = &out;
+  return HttpDownloader::fetchWithKey(
+      url,
+      [sink](const uint8_t* data, size_t length) {
+        if (sink->length + length >= shakes::kStandCap) return false;
+        memcpy(sink->json + sink->length, data, length);
+        sink->length += length;
+        return true;
+      },
+      key_, body);
+}
+
+void ShakesActivity::adoptGear(std::unique_ptr<shakes::Stand> incoming) {
+  incoming->fetchedAt = deviceClock();
+  gear_ = std::move(incoming);
+  writeStored(kGearPath, *gear_);
+  hasGear_ = true;
+  gearThisBoot_ = true;
+  gearMillis_ = millis();
+}
+
+void ShakesActivity::showKeyedError(const shakes::Stand& reply, const int status) {
+  if (status == 401) {
+    unpair();
+    showNotice(toybox::localize("PAIR AGAIN"), toybox::localize("The server no longer knows this reader."),
+               toybox::localize("ACCOUNT"), shakesui::ActionAccount);
+    return;
+  }
+  char error[24];
+  reply.root()["fehler"].text(error, sizeof(error));
+  const char* known = shakesui::moveError(status, error);
+  char why[96];
+  if (known != nullptr) {
+    snprintf(why, sizeof(why), "%s", toybox::localize(known));
+  } else {
+    snprintf(why, sizeof(why), toybox::localize("The server did not answer (HTTP %d)."), status);
+  }
+  showResult(toybox::localize("NOTHING MOVED"), why);
+}
+
+void ShakesActivity::fetchGear(const bool quiet) {
+  auto url = makeUniqueNoThrow<char[]>(shakes::kUrlCap);
+  auto incoming = makeUniqueNoThrow<shakes::Stand>();
+  if (!url || !incoming || !shakes::buildGearUrl(server_, false, url.get(), shakes::kUrlCap)) return;
+  const bool ok = keyedRequest(url.get(), nullptr, *incoming);
+  if (ok && shakes::usableGear(*incoming)) {
+    adoptGear(std::move(incoming));
+    if (!quiet) view_ = View::Pages;
+    return;
+  }
+  if (!quiet) showKeyedError(*incoming, HttpDownloader::lastStatus());
+}
+
+void ShakesActivity::moveItem() {
+  shakes::Move move;
+  // Die Liste kann seit dem Antippen neu geladen sein.
+  if (!hasGear_ || !shakes::planMove(*gear_, item_, move) || move.item != itemId_) {
+    showResult(toybox::localize("NOTHING MOVED"), toybox::localize("Something changed in the game. Look again."));
+    return;
+  }
+  auto url = makeUniqueNoThrow<char[]>(shakes::kUrlCap);
+  auto incoming = makeUniqueNoThrow<shakes::Stand>();
+  char body[96];
+  if (!url || !incoming || !shakes::buildGearUrl(server_, true, url.get(), shakes::kUrlCap) ||
+      !shakes::buildMoveBody(move, body, sizeof(body))) {
+    showResult(toybox::localize("NOTHING MOVED"), toybox::localize("Out of memory."));
+    return;
+  }
+  const bool ok = keyedRequest(url.get(), body, *incoming);
+  const int status = HttpDownloader::lastStatus();
+  if (ok && shakes::usableGear(*incoming)) {
+    adoptGear(std::move(incoming));
+    if (!shakes::moveArrived(*gear_, move)) {
+      showResult(toybox::localize("NOTHING MOVED"), toybox::localize("The server changed nothing."));
+      return;
+    }
+    showResult(toybox::localize(move.wear ? "PUT ON" : "TAKEN OFF"),
+               toybox::localize(move.wear ? "You are wearing it now." : "It is in your backpack now."));
+    return;
+  }
+  // Ohne verständliche Antwort weiß niemand, ob der Zug ankam.
+  if (ok || status == 0 || status == 500 || status == 502 || status == 504) {
+    showUnclear();
+    return;
+  }
+  showKeyedError(*incoming, status);
+  // Nach "veraltet" gleich die neue Liste holen, die Meldung bleibt stehen.
+  if (status == 409) fetchGear(true);
 }
 
 void ShakesActivity::showPage(const shakesui::Page page) {
@@ -430,6 +533,14 @@ void ShakesActivity::runRequest() {
     startPairing();
     return;
   }
+  if (request == Request::Gear) {
+    fetchGear(false);
+    return;
+  }
+  if (request == Request::Move) {
+    moveItem();
+    return;
+  }
   if (request == Request::PairCheck || request == Request::Stand) {
     fetchStand(false);
     return;
@@ -573,6 +684,13 @@ int64_t ShakesActivity::standAge() const {
   return now - stand_->fetchedAt;
 }
 
+int64_t ShakesActivity::gearAge() const {
+  if (gearThisBoot_) return (millis() - gearMillis_) / 1000;
+  const int64_t now = deviceClock();
+  if (now == 0 || gear_->fetchedAt == 0 || now < gear_->fetchedAt) return -1;
+  return now - gear_->fetchedAt;
+}
+
 int64_t ShakesActivity::standNow() const {
   const int64_t seconds = standAge();
   return stand_->root()["zeit"].number() + (seconds > 0 ? seconds : 0);
@@ -643,7 +761,7 @@ void ShakesActivity::handleAction(const fui::ActionId action, const int value) {
       if (value >= 0 && value < shakesui::kPages) showPage(static_cast<shakesui::Page>(value));
       break;
     case shakesui::ActionRefresh:
-      startRequest(paired() ? Request::Stand : Request::Poll);
+      startRequest(!paired() ? Request::Poll : current_ == shakesui::Page::Gear ? Request::Gear : Request::Stand);
       break;
     case shakesui::ActionAccount:
       view_ = View::Account;
@@ -665,6 +783,17 @@ void ShakesActivity::handleAction(const fui::ActionId action, const int value) {
     case shakesui::ActionBeer:
       view_ = View::Beer;
       requestUpdate();
+      break;
+    case shakesui::ActionItem:
+      if (hasGear_ && shakes::gearItem(*gear_, value).exists()) {
+        item_ = value;
+        itemId_ = shakes::gearItem(*gear_, value)["id"].number();
+        view_ = View::Item;
+        requestUpdate();
+      }
+      break;
+    case shakesui::ActionMove:
+      startRequest(Request::Move);
       break;
     case shakesui::ActionBuyBeer:
       startRequest(Request::Beer);
@@ -820,6 +949,19 @@ void ShakesActivity::render(RenderLock&&) {
       shakesui::buildConfirmScreen(screen, model);
       break;
     }
+    case View::Item: {
+      shakesui::buildGearItem(*gear_, item_, *page_);
+      shakesui::ConfirmModel model;
+      model.title = shakesui::gearTitle(*gear_, item_);
+      model.data = page_.get();
+      model.action = shakesui::ActionMove;
+      shakes::Move move;
+      if (shakes::planMove(*gear_, item_, move)) {
+        model.label = move.wear ? toybox::localize("PUT ON ITEM") : toybox::localize("TAKE OFF");
+      }
+      shakesui::buildConfirmScreen(screen, model);
+      break;
+    }
     case View::Pages:
       showPageData(screen);
       break;
@@ -833,15 +975,25 @@ void ShakesActivity::render(RenderLock&&) {
 void ShakesActivity::showPageData(toybox::Screen& screen) {
   // Gekoppelt zeigen die Seiten den Lesezugang. Taverne und Gegenstände
   // kommen aus der letzten Anmeldung, sobald es eine gab.
-  const bool fromStand =
-      hasStand_ && (!hasData_ || (current_ != shakesui::Page::Tavern && current_ != shakesui::Page::Gear));
-  if (fromStand) {
+  // Die Items kommen gekoppelt immer aus dem Gerätezugang.
+  const bool gearPage = current_ == shakesui::Page::Gear && paired();
+  const bool fromStand = hasStand_ && (!hasData_ || current_ != shakesui::Page::Tavern);
+  if (gearPage) {
+    page_->count = 0;
+    if (hasGear_) {
+      shakesui::buildGearPage(*gear_, *page_);
+    } else {
+      shakesui::Writer w{*page_};
+      w.text(toybox::localize("No items loaded yet."), "");
+    }
+  } else if (fromStand) {
     shakesui::buildDevicePage(*stand_, current_, standNow(), *page_);
   } else {
     shakesui::buildPage(*snapshot_, current_, serverNow(), *page_);
   }
   char ageText[64];
-  const int64_t seconds = fromStand ? standAge() : age();
+  int64_t seconds = fromStand ? standAge() : age();
+  if (gearPage && hasGear_) seconds = gearAge();
   if (seconds < 0) {
     snprintf(ageText, sizeof(ageText), "%s", toybox::localize("age unknown"));
   } else if (seconds < 60) {
@@ -863,8 +1015,13 @@ void ShakesActivity::showPageData(toybox::Screen& screen) {
   shakesui::PageModel::Offer offers[3];
   char titles[3][48], rewards[3][64];
   const shakes::Save& save = snapshot_->save;
-  model.login =
-      fromStand && password_[0] != '\0' && (current_ == shakesui::Page::Tavern || current_ == shakesui::Page::Gear);
+  model.login = fromStand && password_[0] != '\0' && current_ == shakesui::Page::Tavern;
+  if (gearPage) {
+    model.load = !hasGear_;
+    if (hasGear_) model.hint = toybox::localize("Tap an item to change it.");
+  } else if (current_ == shakesui::Page::Gear) {
+    model.hint = toybox::localize("Pair the reader to change items.");
+  }
   if (!fromStand && current_ == shakesui::Page::Tavern) {
     model.beer = true;
     model.beerEnabled = shakes::beerPossible(save);

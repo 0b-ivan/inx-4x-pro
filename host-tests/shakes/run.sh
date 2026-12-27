@@ -9,6 +9,6 @@ mkdir -p "$BUILD_DIR"
 SRC=../../src/apps_local/shakes
 
 "${CXX:-c++}" -std=c++17 -O2 -Wall -Wextra -Werror \
-  "$SRC/ShakesCore.cpp" "$SRC/ShakesPages.cpp" "$SRC/ShakesJson.cpp" "$SRC/ShakesDevice.cpp" test_core.cpp -o "$BUILD_DIR/test_core"
+  "$SRC/ShakesCore.cpp" "$SRC/ShakesPages.cpp" "$SRC/ShakesJson.cpp" "$SRC/ShakesDevice.cpp" "$SRC/ShakesGear.cpp" test_core.cpp -o "$BUILD_DIR/test_core"
 
 "$BUILD_DIR/test_core"

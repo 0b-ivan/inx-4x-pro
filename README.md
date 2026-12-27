@@ -87,8 +87,11 @@ neu an. Einen Server bringt das Projekt nicht mit.
 Nachsehen geht auch ohne Anmeldung: Unter **Konto** koppelst du den Reader mit
 einem Code, den du im Spiel unter Einstellungen, Lesegerät eingibst. Danach
 holt er den Stand über einen Zugang, der nur lesen kann, und der Browser bleibt
-angemeldet. Anmelden musst du dich nur noch für Aufträge, Bier und die Items.
-Der Server braucht dafür `geraet/api.php`.
+angemeldet. Gekoppelt legst du unter **Items** auch Ausrüstung an und ab, ohne
+Anmeldung: Teil antippen, mit dem getragenen vergleichen, bestätigen. Verkaufen
+oder verbrauchen kann der Reader nichts, und im Spiel lässt sich das Ausrüsten
+je Gerät sperren. Anmelden musst du dich nur noch für Aufträge und Bier. Der
+Server braucht dafür `geraet/api.php`.
 
 Die aktiven Funkfunktionen sind nur für eigene Netze und Geräte gedacht.
 

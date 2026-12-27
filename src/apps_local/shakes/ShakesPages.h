@@ -15,6 +15,7 @@ struct Line {
   char label[40];
   char value[40];
   bool heading;
+  int8_t tap;  // antippbarer Gegenstand, 0 keiner
 };
 
 struct PageData {

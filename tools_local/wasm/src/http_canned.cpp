@@ -113,7 +113,7 @@ bool HttpDownloader::fetchUrl(const std::string& url, const DataCallback& onData
   return readCanned(url, onData);
 }
 
-bool HttpDownloader::fetchWithKey(const std::string& url, const DataCallback& onData, const std::string&, bool) {
+bool HttpDownloader::fetchWithKey(const std::string& url, const DataCallback& onData, const std::string&, const char*) {
   return readCanned(url, onData);
 }
 

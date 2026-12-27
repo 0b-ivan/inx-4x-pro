@@ -1,9 +1,11 @@
 #include <cstdio>
 #include <cstring>
+#include <memory>
 #include <string>
 
 #include "../../src/apps_local/shakes/ShakesCore.h"
 #include "../../src/apps_local/shakes/ShakesDevice.h"
+#include "../../src/apps_local/shakes/ShakesGear.h"
 #include "../../src/apps_local/shakes/ShakesPages.h"
 
 namespace {
@@ -300,6 +302,42 @@ int main() {
   shakes::formatNumber(-5, text, sizeof(text));
   expect(std::strcmp(text, "-5") == 0, "negativ");
   expect(shakes::secondsLeft(5, 10) == 0, "nie negativ");
+
+  {  // Items über den Gerätezugang
+    auto gear = std::make_unique<shakes::Stand>();
+    const char* json =
+        R"({"v":1,"bereich":"ausruestung","darf_ausruesten":true,)"
+        R"("ausruestung":{"plaetze":10,"items":[{"id":5,"platz":1,"art":"helm","name":"Alter Helm","tragbar":true,"ruestung":9}]},)"
+        R"("rucksack":{"plaetze":5,"items":[{"id":7,"platz":2,"art":"helm","name":"Neuer Helm","tragbar":true},)"
+        R"({"id":8,"platz":3,"art":"trank","name":"Trank","tragbar":false},)"
+        R"({"id":9,"platz":4,"art":"waffe","name":"Stab","tragbar":false}]}})";
+    gear->length = std::strlen(json);
+    std::memcpy(gear->json, json, gear->length + 1);
+    expect(shakes::usableGear(*gear), "Liste lesbar");
+    expect(shakes::gearItem(*gear, 1)["id"].number() == 5 && shakes::gearItem(*gear, 12)["id"].number() == 7, "Plätze");
+    expect(!shakes::gearItem(*gear, 11).exists() && !shakes::gearItem(*gear, 0).exists(), "leeres Fach");
+    expect(shakes::wornSlot(shakes::gearItem(*gear, 12)) == 1 && shakes::wornSlot(shakes::gearItem(*gear, 13)) == 0,
+           "Art zu Platz");
+    shakes::Move move;
+    char body[96];
+    expect(shakes::planMove(*gear, 12, move) && move.wear && move.expected == 5, "Anlegen geplant");
+    expect(shakes::buildMoveBody(move, body, sizeof(body)) && std::strcmp(body, "item=7&ziel=ausruestung&dort=5") == 0,
+           "Anlegen-Felder");
+    expect(!shakes::moveArrived(*gear, move), "noch nicht angelegt");
+    expect(shakes::planMove(*gear, 1, move) && !move.wear, "Ablegen geplant");
+    expect(shakes::buildMoveBody(move, body, sizeof(body)) && std::strcmp(body, "item=5&ziel=rucksack&dort=0") == 0,
+           "Ablegen-Felder");
+    expect(!shakes::planMove(*gear, 13, move), "Trank nicht");
+    expect(!shakes::planMove(*gear, 14, move), "falsche Klasse nicht");
+    char url[shakes::kUrlCap];
+    expect(shakes::buildGearUrl("https://h/api", true, url, sizeof(url)) &&
+               std::strcmp(url, "https://h/geraet/api.php?aktion=ausruesten") == 0,
+           "Zug-Adresse");
+    expect(shakesui::moveError(403, "nicht_erlaubt") != nullptr && shakesui::moveError(418, "") == nullptr, "Absagen");
+    char* flag = std::strstr(gear->json, "true");
+    std::memcpy(flag, "null", 4);
+    expect(!shakes::planMove(*gear, 12, move), "gesperrtes Gerät plant nichts");
+  }
 
   std::printf("shakes: %d checks, %d failed\n", checks, failed);
   return failed == 0 ? 0 : 1;
