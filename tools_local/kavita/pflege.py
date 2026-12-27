@@ -6,7 +6,9 @@
     python3 pflege.py zurueck   /books --sicherung /backup/books
 
 Der Probelauf schreibt nichts in die Bibliothek. "schreiben" legt vor jeder
-Änderung das Original in der Sicherung ab. Nur Standardbibliothek, kein Netz.
+Änderung das Original in der Sicherung ab. Nur Standardbibliothek. Ohne
+--google geht nichts ins Netz; mit --google erfährt Google ISBN oder Titel der
+Bücher, denen Klappentext oder Genre fehlt.
 """
 
 import argparse
@@ -14,6 +16,7 @@ import collections
 import csv
 import datetime
 import html
+import json
 import os
 import posixpath
 import random
@@ -21,9 +24,12 @@ import re
 import shutil
 import sys
 import tempfile
+import time
+import urllib.error
+import urllib.request
 import zipfile
 from pathlib import Path
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 from xml.dom import minidom
 
 DC = "http://purl.org/dc/elements/1.1/"
@@ -136,6 +142,107 @@ def autor_drehen(name):
     return f"{teile[1]} {teile[0]}"
 
 
+def isbn_gueltig(z):
+    z = z.upper()
+    if re.fullmatch(r"97[89]\d{10}", z):
+        return sum(int(c) * (1 if i % 2 == 0 else 3) for i, c in enumerate(z)) % 10 == 0
+    if re.fullmatch(r"\d{9}[\dX]", z):
+        return sum((10 if c == "X" else int(c)) * (10 - i) for i, c in enumerate(z)) % 11 == 0
+    return False
+
+
+def isbn_finden(buch):
+    """ISBN aus den Metadaten, sonst aus dem Impressum."""
+    kandidaten = [texte(e) for e in buch.dc("identifier")]
+    kandidaten += re.findall(r"ISBN[^\n\d]{0,10}([\d][\d \-–]{8,20}[\dXx])", "\n".join(buch.seiten))
+    for k in kandidaten:
+        ziffern = re.sub(r"(?i)^(urn:)?isbn:?|[ \-–]", "", k)
+        if isbn_gueltig(ziffern):
+            return ziffern
+    return ""
+
+
+def schluessel(text):
+    """Vergleichsform: ohne Untertitel, Klammern, Umlaute und Satzzeichen."""
+    text = re.split(r"[:(\[]| [-–] ", text)[0].lower()
+    for a, b in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss")):
+        text = text.replace(a, b)
+    return re.sub(r"[^a-z0-9]", "", text)
+
+
+class Google:
+    """Sucht bei Google Books nach ISBN oder Titel. Mehr wird nicht gesendet."""
+
+    URL = "https://www.googleapis.com/books/v1/volumes?maxResults=10&country=DE&q="
+
+    def __init__(self, holen=None, pause=1.0):
+        self.holen = holen or self._holen
+        self.pause = pause
+        self.anfragen = 0
+        self.gesperrt = ""
+
+    def _holen(self, url):
+        # Ein eigener Schlüssel (kostenlos) hebt das knappe Kontingent ohne Anmeldung an.
+        key = os.environ.get("GOOGLE_BOOKS_KEY")
+        if key:
+            url += "&key=" + quote(key)
+        with urllib.request.urlopen(url, timeout=20) as antwort:
+            return json.load(antwort)
+
+    def abfrage(self, q):
+        for versuch in range(3):
+            if self.gesperrt:
+                return []
+            time.sleep(self.pause * (1 + versuch * 4))
+            self.anfragen += 1
+            try:
+                return self.holen(self.URL + quote(q)).get("items", [])
+            except urllib.error.HTTPError as e:
+                if e.code not in (429, 500, 503):
+                    self.gesperrt = f"HTTP {e.code}"
+                elif versuch == 2:
+                    self.gesperrt = f"HTTP {e.code}, Kontingent erschöpft?"
+            except (OSError, ValueError):
+                if versuch == 2:
+                    return []
+        return []
+
+    def suchen(self, isbn, titel, autoren):
+        """Passende Einträge. Treffer über den Titel brauchen auch den Autor."""
+        if isbn:
+            treffer = [t.get("volumeInfo", {}) for t in self.abfrage("isbn:" + isbn)]
+            if treffer:
+                return treffer
+        soll = schluessel(titel)
+        nachnamen = {schluessel(a.split(",")[0] if "," in a else a.split()[-1]) for a in autoren if a.strip()}
+        if len(soll) < 4 or not nachnamen - {""}:
+            return []
+        passend = []
+        for t in self.abfrage('intitle:"%s"' % re.split(r"[:(]", titel)[0].strip()):
+            info = t.get("volumeInfo", {})
+            namen = schluessel(" ".join(info.get("authors", [])).replace("-", ""))
+            if schluessel(info.get("title", "")) == soll and any(n and n in namen for n in nachnamen):
+                passend.append(info)
+        return passend
+
+
+def aus_google(buch, google, braucht_text, braucht_genre):
+    titel = buch.dc("title")
+    autoren = [texte(a) for a in buch.dc("creator")]
+    sprachen = [texte(e)[:2].lower() for e in buch.dc("language")]
+    sprache = "en" if sprachen[:1] == ["en"] else "de"
+    treffer = google.suchen(isbn_finden(buch), texte(titel[0]) if titel else "", autoren)
+    text, kategorien = "", []
+    for info in treffer:
+        beschreibung = info.get("description", "").strip()
+        if braucht_text and not text and len(beschreibung) >= 100 and info.get("language") == sprache:
+            text = beschreibung
+        if braucht_genre and not kategorien:
+            # "Fiction" allein sagt nichts, das wäre fast jeder Roman.
+            kategorien = [g for g in genres(info.get("categories", [])) if g != "Roman"]
+    return text, kategorien
+
+
 def seitentext(roh):
     s = roh.decode("utf-8", "replace")
     s = re.sub(r"(?is)<(head|style|script)\b.*?</\1>", " ", s)
@@ -192,7 +299,7 @@ class Buch:
         self.meta.appendChild(e)
 
 
-def aendern(buch, ordner, autorenordner="", heute=None):
+def aendern(buch, ordner, autorenordner="", heute=None, google=None):
     """Ändert die Metadaten im Speicher und liefert [(Feld, alt, neu, Hinweis)]."""
     heute = heute or datetime.date.today().year
     liste = []
@@ -252,6 +359,25 @@ def aendern(buch, ordner, autorenordner="", heute=None):
         for g in neue:
             buch.neues_dc("subject", g)
         liste.append(("Genre", "; ".join(alte), "; ".join(neue), quelle))
+
+    if google:
+        beschreibung = buch.dc("description")
+        braucht_text = not beschreibung or len(re.sub(r"<[^>]+>", "", texte(beschreibung[0]))) <= 50
+        braucht_genre = not genres([texte(e) for e in buch.dc("subject")])
+        if braucht_text or braucht_genre:
+            text, kategorien = aus_google(buch, google, braucht_text, braucht_genre)
+            if text:
+                for e in list(beschreibung):
+                    e.parentNode.removeChild(e)
+                buch.neues_dc("description", text)
+                liste.append(("Klappentext", "", text, "Google Books"))
+            if kategorien:
+                alte = [texte(e) for e in buch.dc("subject")]
+                for e in list(buch.dc("subject")):
+                    e.parentNode.removeChild(e)
+                for g in kategorien:
+                    buch.neues_dc("subject", g)
+                liste.append(("Genre", "; ".join(alte), "; ".join(kategorien), "Google Books"))
 
     # Das Änderungsdatum der Datei bleibt, wo es ist.
     daten = [d for d in buch.dc("date") if d.getAttribute("opf:event") != "modification"]
@@ -321,6 +447,7 @@ def lauf(args):
     if args.stichprobe:
         alle = sorted(random.Random(args.saat).sample(alle, min(args.stichprobe, len(alle))))
     zahlen, fehler = collections.Counter(), 0
+    google = Google() if args.google else None
     with open(args.bericht, "w", newline="", encoding="utf-8-sig") as f:
         bericht = csv.writer(f, delimiter=";")
         bericht.writerow(["Datei", "Feld", "alt", "neu", "Hinweis"])
@@ -331,7 +458,7 @@ def lauf(args):
             try:
                 buch = Buch(pfad)
                 autorenordner = rel.parts[0] if len(rel.parts) > 1 else ""
-                liste = aendern(buch, pfad.parent.name, autorenordner)
+                liste = aendern(buch, pfad.parent.name, autorenordner, google=google)
                 if echt and any(neu for _, _, neu, _ in liste):
                     schreiben(buch, args.sicherung / rel)
             except Exception as e:  # ein kaputtes Buch darf den Lauf nicht abbrechen
@@ -347,6 +474,10 @@ def lauf(args):
         print(f"  {len(unlesbar)} Ordner nicht lesbar, deren Bücher fehlen (siehe Bericht)")
     for feld, n in zahlen.most_common():
         print(f"  {feld:12} {n}")
+    if google:
+        print(f"  Google Books: {google.anfragen} Anfragen")
+        if google.gesperrt:
+            print(f"  Google Books abgebrochen: {google.gesperrt}")
     print(f"Bericht: {args.bericht}")
     return 1 if fehler else 0
 
@@ -373,6 +504,7 @@ def main(argv=None):
     p.add_argument("bibliothek", type=Path)
     p.add_argument("--sicherung", type=Path, help="Ordner außerhalb der Bibliothek für die Originale")
     p.add_argument("--bericht", type=Path, default=Path("bericht.csv"))
+    p.add_argument("--google", action="store_true", help="Lücken über Google Books füllen (sendet ISBN oder Titel)")
     p.add_argument("--stichprobe", type=int, default=0, help="nur so viele zufällige Bücher")
     p.add_argument("--saat", type=int, default=1, help="gleiche Zahl, gleiche Stichprobe")
     args = p.parse_args(argv)

@@ -1,8 +1,8 @@
 # Pflege der Buchdaten
 
 `pflege.py` bereinigt die Metadaten direkt in den EPUB-Dateien einer Bibliothek
-mit dem Aufbau `Autor/Buchordner/Buch.epub`. Nur Python 3, kein Netz: Kein
-Buchtitel verlässt den Rechner.
+mit dem Aufbau `Autor/Buchordner/Buch.epub`. Nur Python 3. Ohne `--google` geht
+nichts ins Netz.
 
 ## Was geändert wird
 
@@ -20,6 +20,14 @@ Gibt es eine Zuordnung, ersetzt sie **alle** bisherigen Genre-Einträge.
 Ein Jahr wird nicht übernommen, wenn es jünger als das bisherige Datum ist, wenn
 die Copyright-Jahre mehr als zehn Jahre auseinanderliegen oder wenn nur ein
 Copyright vor 1900 dasteht. Das fängt nicht jeden Fehler: Bericht prüfen.
+
+## Google Books (`--google`)
+
+Füllt Klappentext und Genre bei Büchern, denen danach noch etwas fehlt. Google
+erfährt die ISBN oder den Titel dieser Bücher. Treffer über den Titel zählen
+nur, wenn auch der Autor passt (wird lokal verglichen, nicht gesendet).
+Ohne Anmeldung ist das Kontingent knapp; ein kostenloser Schlüssel in
+`GOOGLE_BOOKS_KEY` hebt es an.
 
 ## Ablauf
 

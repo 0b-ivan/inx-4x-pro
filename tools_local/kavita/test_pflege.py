@@ -70,6 +70,50 @@ class Regeln(unittest.TestCase):
         self.assertEqual(pflege.klappentext(["Buch\n" + "\n".join(f"Kapitel {i}" for i in range(60))]), "")
 
 
+class GoogleBooks(unittest.TestCase):
+    INFO = {
+        "title": "Am Meer: Roman",
+        "authors": ["Ellen Berg"],
+        "language": "de",
+        "description": BLURB,
+        "categories": ["Fiction / Thrillers"],
+    }
+
+    def google(self, gesehen, items):
+        def holen(url):
+            gesehen.append(url)
+            return {"items": items}
+
+        return pflege.Google(holen, pause=0)
+
+    def test_titel_braucht_passenden_autor(self):
+        gesehen = []
+        g = self.google(gesehen, [{"volumeInfo": self.INFO}])
+        self.assertEqual(len(g.suchen("", "Am Meer", ["Ellen Berg"])), 1)
+        self.assertEqual(g.suchen("", "Am Meer", ["Nora Roberts"]), [])
+        self.assertNotIn("Berg", "".join(gesehen), "der Autor wird nicht gesendet")
+
+    def test_fuellt_nur_luecken(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pfad = Path(tmp) / "a.epub"
+            epub(pfad, "<dc:title>Am Meer</dc:title><dc:creator>Ellen Berg</dc:creator>", ["<p>Text</p>"])
+            liste = pflege.aendern(pflege.Buch(pfad), "x", google=self.google([], [{"volumeInfo": self.INFO}]))
+        self.assertEqual({(f, h) for f, _, _, h in liste}, {("Klappentext", "Google Books"), ("Genre", "Google Books")})
+
+    def test_kontingent_beendet_abfragen(self):
+        def holen(url):
+            raise pflege.urllib.error.HTTPError(url, 429, "zu viele", {}, None)
+
+        g = pflege.Google(holen, pause=0)
+        self.assertEqual(g.abfrage("isbn:1"), [])
+        self.assertEqual(g.abfrage("isbn:2"), [])
+        self.assertEqual(g.anfragen, 3)
+
+    def test_isbn(self):
+        self.assertTrue(pflege.isbn_gueltig("9783161484100"))
+        self.assertFalse(pflege.isbn_gueltig("9783161484101"))
+
+
 class Lauf(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
