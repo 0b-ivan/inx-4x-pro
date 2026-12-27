@@ -1,7 +1,9 @@
 #pragma once
 
 // Begleiter für den eigenen Shakes-&-Fidget-Server: den Spielstand abrufen und
-// auf mehreren Seiten ansehen, auch ohne Netz. Ändert im Spiel nichts.
+// auf mehreren Seiten ansehen, auch ohne Netz. Im Spiel ändert er nur eines:
+// Er nimmt Tavernenaufträge an, holt sie ab und kauft Bier, jeweils erst nach
+// einer Nachfrage und nie von selbst wiederholt.
 //
 // Eine Figur hat nur eine Sitzung. Deshalb meldet die App sich nie von selbst
 // an: ohne gültige Sitzung zeigt sie das Konto und wartet auf den Tipp.
@@ -24,8 +26,8 @@ class ShakesActivity final : public Activity {
   void render(RenderLock&&) override;
 
  private:
-  enum class View : uint8_t { Account, Busy, Pages, Notice };
-  enum class Request : uint8_t { None, Login, Poll };
+  enum class View : uint8_t { Account, Busy, Pages, Quest, Beer, Notice };
+  enum class Request : uint8_t { None, Login, Poll, Accept, Collect, Beer };
 
   void loadConfig();
   void saveConfig() const;
@@ -36,6 +38,16 @@ class ShakesActivity final : public Activity {
   void startRequest(Request request);
   void queueRequest(Request request);
   void runRequest();
+  // Ein Abruf oder eine Aktion. Bei einem Fehler steht schon die Meldung da.
+  // action: die Anfrage ändert etwas, eine fehlende Antwort heißt "unklar".
+  std::unique_ptr<shakes::Snapshot> exchange(const char* url, int64_t* winner, bool login = false, bool action = false);
+  void adopt(std::unique_ptr<shakes::Snapshot> incoming);
+  void acceptQuest();
+  void collectQuest();
+  void buyBeer();
+  void showUnclear();
+  // Meldung mit OK zurück zum Stand.
+  void showResult(const char* headline, const char* detail);
   void showNotice(const char* headline, const char* detail, const char* actionLabel = nullptr,
                   freeink::ui::ActionId action = freeink::ui::NO_ACTION);
   void editField(freeink::ui::ActionId field);
@@ -57,6 +69,8 @@ class ShakesActivity final : public Activity {
   std::unique_ptr<shakes::Snapshot> snapshot_;
   std::unique_ptr<shakesui::PageData> page_;
   shakesui::Page current_ = shakesui::Page::Now;
+  int quest_ = 0;       // gewähltes Angebot, 1 bis 3
+  bool force_ = false;  // trotz vollem Rucksack
   bool hasData_ = false;
   bool fetchedThisBoot_ = false;
   unsigned long fetchedMillis_ = 0;

@@ -177,16 +177,123 @@ void ShakesActivity::queueRequest(const Request request) {
   requestUpdate();
 }
 
+std::unique_ptr<shakes::Snapshot> ShakesActivity::exchange(const char* url, int64_t* winner, const bool login,
+                                                           const bool action) {
+  // Erst in einen eigenen Puffer lesen: ein Fehlschlag lässt den alten Stand stehen.
+  auto incoming = makeUniqueNoThrow<shakes::Snapshot>();
+  auto parser = incoming ? makeUniqueNoThrow<shakes::ResponseParser>(incoming->save) : nullptr;
+  if (!parser) {
+    LOG_ERR("SHAKES", "OOM: request");
+    showNotice(toybox::localize("NO ANSWER"), toybox::localize("Out of memory."));
+    return nullptr;
+  }
+
+  shakes::ResponseParser* sink = parser.get();
+  const bool fetched = HttpDownloader::fetchUrl(std::string(url), [sink](const uint8_t* data, size_t length) {
+    sink->feed(reinterpret_cast<const char*>(data), length);
+    return true;
+  });
+  if (!fetched && action) {
+    showUnclear();
+    return nullptr;
+  }
+  if (!fetched) {
+    char why[96];
+    snprintf(why, sizeof(why), toybox::localize("The server did not answer (HTTP %d)."), HttpDownloader::lastStatus());
+    showNotice(toybox::localize("NO ANSWER"), why, hasData_ ? "OK" : toybox::localize("ACCOUNT"),
+               hasData_ ? shakesui::ActionBack : shakesui::ActionAccount);
+    return nullptr;
+  }
+
+  switch (parser->finish()) {
+    case shakes::Outcome::Ok:
+      break;
+    case shakes::Outcome::SessionExpired:
+      session_[0] = '\0';
+      saveConfig();
+      showNotice(toybox::localize("SIGNED OUT"), toybox::localize("The character was used on another device."),
+                 toybox::localize("ACCOUNT"), shakesui::ActionAccount);
+      return nullptr;
+    case shakes::Outcome::WrongPassword:
+      showNotice(toybox::localize("WRONG PASSWORD"), toybox::localize("The server rejected the password."),
+                 toybox::localize("ACCOUNT"), shakesui::ActionAccount);
+      return nullptr;
+    case shakes::Outcome::UnknownPlayer:
+      showNotice(toybox::localize("UNKNOWN CHARACTER"), toybox::localize("The server does not know this name."),
+                 toybox::localize("ACCOUNT"), shakesui::ActionAccount);
+      return nullptr;
+    case shakes::Outcome::BackpackFull:
+      showNotice(toybox::localize("BACKPACK FULL"), toybox::localize("You cannot take the item from this quest."),
+                 toybox::localize("ACCEPT ANYWAY"), shakesui::ActionForce);
+      return nullptr;
+    case shakes::Outcome::TooTired:
+      showResult(toybox::localize("TOO TIRED"), toybox::localize("Not enough thirst for adventure."));
+      return nullptr;
+    case shakes::Outcome::NoMushrooms:
+      showResult(toybox::localize("NO MUSHROOMS"), toybox::localize("You cannot pay for a beer."));
+      return nullptr;
+    case shakes::Outcome::NotThirsty:
+      showResult(toybox::localize("NOT THIRSTY"), toybox::localize("Your thirst for adventure is still high enough."));
+      return nullptr;
+    case shakes::Outcome::MaxBeers:
+      showResult(toybox::localize("NO MORE BEER"), toybox::localize("That was the last beer for today."));
+      return nullptr;
+    case shakes::Outcome::NoQuest:
+      showResult(toybox::localize("NOTHING TO COLLECT"), toybox::localize("No quest is open."));
+      return nullptr;
+    case shakes::Outcome::ServerError:
+      showNotice(toybox::localize("SERVER SAYS NO"), parser->error(), hasData_ ? "OK" : toybox::localize("ACCOUNT"),
+                 hasData_ ? shakesui::ActionBack : shakesui::ActionAccount);
+      return nullptr;
+    case shakes::Outcome::BadResponse:
+      if (action) {
+        showUnclear();
+        return nullptr;
+      }
+      showNotice(toybox::localize("NO ANSWER"), toybox::localize("That was not a game server. Check the address."),
+                 toybox::localize("ACCOUNT"), shakesui::ActionAccount);
+      return nullptr;
+  }
+
+  if (login) {
+    if (strlen(parser->session()) != shakes::kSessionLen) {
+      showNotice(toybox::localize("NO ANSWER"), toybox::localize("That was not a game server. Check the address."),
+                 toybox::localize("ACCOUNT"), shakesui::ActionAccount);
+      return nullptr;
+    }
+    snprintf(session_, sizeof(session_), "%s", parser->session());
+    saveConfig();
+  }
+  incoming->size = sizeof(shakes::Snapshot);
+  incoming->fetchedAt = deviceClock();
+  // Aktionen schicken weder Namen noch Gilde mit.
+  const char* name = parser->name()[0] != '\0' ? parser->name() : hasData_ ? snapshot_->name : user_;
+  snprintf(incoming->name, sizeof(incoming->name), "%s", name);
+  const char* guild = parser->guild()[0] != '\0'               ? parser->guild()
+                      : hasData_ && incoming->save.at(435) > 0 ? snapshot_->guild
+                                                               : "";
+  snprintf(incoming->guild, sizeof(incoming->guild), "%s", guild);
+  if (winner != nullptr) *winner = parser->winner();
+  return incoming;
+}
+
+void ShakesActivity::adopt(std::unique_ptr<shakes::Snapshot> incoming) {
+  snapshot_ = std::move(incoming);
+  saveSnapshot();
+  hasData_ = true;
+  fetchedThisBoot_ = true;
+  fetchedMillis_ = millis();
+  view_ = View::Pages;
+  shownMinutes_ = minuteSignature();
+}
+
 void ShakesActivity::runRequest() {
   const Request request = queued_;
   queued_ = Request::None;
   requestUpdateAndWait();
 
   auto url = makeUniqueNoThrow<char[]>(shakes::kUrlCap);
-  // Erst in einen eigenen Puffer lesen: ein Fehlschlag lässt den alten Stand stehen.
-  auto incoming = makeUniqueNoThrow<shakes::Snapshot>();
-  auto parser = incoming ? makeUniqueNoThrow<shakes::ResponseParser>(incoming->save) : nullptr;
-  if (!url || !parser) {
+  if (!url) {
     LOG_ERR("SHAKES", "OOM: request");
     showNotice(toybox::localize("NO ANSWER"), toybox::localize("Out of memory."));
     return;
@@ -207,69 +314,91 @@ void ShakesActivity::runRequest() {
     return;
   }
 
-  shakes::ResponseParser* sink = parser.get();
-  const bool fetched = HttpDownloader::fetchUrl(std::string(url.get()), [sink](const uint8_t* data, size_t length) {
-    sink->feed(reinterpret_cast<const char*>(data), length);
-    return true;
-  });
-  if (!fetched) {
-    char why[96];
-    snprintf(why, sizeof(why), toybox::localize("The server did not answer (HTTP %d)."), HttpDownloader::lastStatus());
-    showNotice(toybox::localize("NO ANSWER"), why, toybox::localize("ACCOUNT"), shakesui::ActionAccount);
-    return;
-  }
+  auto incoming = exchange(url.get(), nullptr, request == Request::Login);
+  if (!incoming) return;
 
-  switch (parser->finish()) {
-    case shakes::Outcome::Ok:
-      break;
-    case shakes::Outcome::SessionExpired:
-      session_[0] = '\0';
-      saveConfig();
-      showNotice(toybox::localize("SIGNED OUT"), toybox::localize("The character was used on another device."),
-                 toybox::localize("ACCOUNT"), shakesui::ActionAccount);
-      return;
-    case shakes::Outcome::WrongPassword:
-      showNotice(toybox::localize("WRONG PASSWORD"), toybox::localize("The server rejected the password."),
-                 toybox::localize("ACCOUNT"), shakesui::ActionAccount);
-      return;
-    case shakes::Outcome::UnknownPlayer:
-      showNotice(toybox::localize("UNKNOWN CHARACTER"), toybox::localize("The server does not know this name."),
-                 toybox::localize("ACCOUNT"), shakesui::ActionAccount);
-      return;
-    case shakes::Outcome::ServerError:
-      showNotice(toybox::localize("SERVER SAYS NO"), parser->error(), toybox::localize("ACCOUNT"),
-                 shakesui::ActionAccount);
-      return;
-    case shakes::Outcome::BadResponse:
-      showNotice(toybox::localize("NO ANSWER"), toybox::localize("That was not a game server. Check the address."),
-                 toybox::localize("ACCOUNT"), shakesui::ActionAccount);
-      return;
-  }
-
-  if (request == Request::Login) {
-    if (strlen(parser->session()) != shakes::kSessionLen) {
-      showNotice(toybox::localize("NO ANSWER"), toybox::localize("That was not a game server. Check the address."),
-                 toybox::localize("ACCOUNT"), shakesui::ActionAccount);
+  // Vor einer Aktion zählt der frische Stand: das Angebot kann sich am
+  // anderen Gerät geändert haben.
+  if (request == Request::Accept) {
+    const bool same = hasData_ && shakes::sameQuest(snapshot_->save, incoming->save, quest_);
+    adopt(std::move(incoming));
+    if (snapshot_->save.at(45) != 0) {
+      showResult(toybox::localize("ALREADY BUSY"), toybox::localize("Your hero is already doing something else."));
       return;
     }
-    snprintf(session_, sizeof(session_), "%s", parser->session());
-    saveConfig();
+    if (!same) {
+      showResult(toybox::localize("NOTHING ACCEPTED"),
+                 toybox::localize("The offer has changed. Look again and choose."));
+      return;
+    }
+    acceptQuest();
+    return;
   }
-  incoming->size = sizeof(shakes::Snapshot);
-  incoming->fetchedAt = deviceClock();
-  snprintf(incoming->name, sizeof(incoming->name), "%s", parser->name()[0] != '\0' ? parser->name() : user_);
-  // Die Gilde schickt der Server nicht bei jedem Abruf mit.
-  const char* guild = parser->guild()[0] != '\0'               ? parser->guild()
-                      : hasData_ && incoming->save.at(435) > 0 ? snapshot_->guild
-                                                               : "";
-  snprintf(incoming->guild, sizeof(incoming->guild), "%s", guild);
-  snapshot_ = std::move(incoming);
-  saveSnapshot();
-  hasData_ = true;
-  fetchedThisBoot_ = true;
-  fetchedMillis_ = millis();
-  view_ = View::Pages;
-  shownMinutes_ = minuteSignature();
+  adopt(std::move(incoming));
+  if (request == Request::Collect) collectQuest();
+  if (request == Request::Beer) buyBeer();
+}
+
+void ShakesActivity::showResult(const char* headline, const char* detail) {
+  showNotice(headline, detail, "OK", shakesui::ActionBack);
+}
+
+void ShakesActivity::showUnclear() {
+  showNotice(toybox::localize("UNCLEAR"), toybox::localize("No answer. Refresh to see whether it worked."),
+             toybox::localize("REFRESH"), shakesui::ActionRefresh);
+}
+
+void ShakesActivity::buyBeer() {
+  if (!shakes::beerPossible(snapshot_->save)) {
+    showResult(toybox::localize("NOT THIRSTY"), toybox::localize("No beer can be bought right now."));
+    return;
+  }
+  auto url = makeUniqueNoThrow<char[]>(shakes::kUrlCap);
+  if (!url || !shakes::buildBeerUrl(server_, session_, url.get(), shakes::kUrlCap)) return;
+  auto incoming = exchange(url.get(), nullptr, false, true);
+  if (!incoming) return;
+  adopt(std::move(incoming));
+  char text[96];
+  snprintf(text, sizeof(text), toybox::localize("Thirst: %lld min. Mushrooms: %lld."),
+           static_cast<long long>(snapshot_->save.at(456) / 60), static_cast<long long>(snapshot_->save.at(14)));
+  showResult(toybox::localize("CHEERS"), text);
+}
+
+void ShakesActivity::acceptQuest() {
+  auto url = makeUniqueNoThrow<char[]>(shakes::kUrlCap);
+  if (!url || !shakes::buildStartUrl(server_, session_, quest_, force_, url.get(), shakes::kUrlCap)) return;
+  auto incoming = exchange(url.get(), nullptr, false, true);
+  if (!incoming) return;
+  adopt(std::move(incoming));
+  // Ohne Reisezeit ist der Auftrag sofort fertig, wie in der Handy-Ansicht.
+  if (shakes::questDone(snapshot_->save)) collectQuest();
+}
+
+void ShakesActivity::collectQuest() {
+  // Nur fertige Aufträge: einen laufenden abzuschließen kostet Pilze.
+  if (!shakes::questDone(snapshot_->save)) return;
+  const int running = static_cast<int>(snapshot_->save.at(46));
+  if (running < 1 || running > 3) return;
+  const int64_t xp = snapshot_->save.at(280 + running - 1);
+  const int64_t gold = snapshot_->save.at(283 + running - 1) / 100;
+  const int64_t self = snapshot_->save.at(1);
+
+  auto url = makeUniqueNoThrow<char[]>(shakes::kUrlCap);
+  if (!url || !shakes::buildFinishUrl(server_, session_, url.get(), shakes::kUrlCap)) return;
+  int64_t winner = 0;
+  auto incoming = exchange(url.get(), &winner, false, true);
+  if (!incoming) return;
+  adopt(std::move(incoming));
+
+  if (winner != self) {
+    showResult(toybox::localize("DEFEATED"), toybox::localize("The quest is lost. No reward."));
+    return;
+  }
+  char have[24], coins[24], reward[96];
+  shakes::formatNumber(xp, have, sizeof(have));
+  shakes::formatNumber(gold, coins, sizeof(coins));
+  snprintf(reward, sizeof(reward), toybox::localize("%s XP and %s gold."), have, coins);
+  showResult(toybox::localize("VICTORY"), reward);
 }
 
 void ShakesActivity::showNotice(const char* headline, const char* detail, const char* actionLabel,
@@ -357,6 +486,32 @@ void ShakesActivity::handleAction(const fui::ActionId action, const int value) {
       view_ = View::Account;
       requestUpdate();
       break;
+    case shakesui::ActionQuest:
+      if (value >= 1 && value <= 3) {
+        quest_ = value;
+        force_ = false;
+        view_ = View::Quest;
+        requestUpdate();
+      }
+      break;
+    case shakesui::ActionAccept:
+    case shakesui::ActionForce:
+      force_ = action == shakesui::ActionForce;
+      startRequest(Request::Accept);
+      break;
+    case shakesui::ActionBeer:
+      view_ = View::Beer;
+      requestUpdate();
+      break;
+    case shakesui::ActionBuyBeer:
+      startRequest(Request::Beer);
+      break;
+    case shakesui::ActionCollect:
+      startRequest(Request::Collect);
+      break;
+    case shakesui::ActionBack:
+      showPage(current_);
+      break;
     case shakesui::ActionLogin:
       if (server_[0] != '\0' && user_[0] != '\0' && password_[0] != '\0') startRequest(Request::Login);
       break;
@@ -371,7 +526,8 @@ void ShakesActivity::handleAction(const fui::ActionId action, const int value) {
 }
 
 void ShakesActivity::goBack() {
-  // Von Konto und Meldungen zurück zum Stand, von einer Unterseite zur Übersicht.
+  // Von Konto, Angebot und Meldungen zurück zum Stand, von einer Unterseite zur
+  // Übersicht.
   if (hasData_ && view_ != View::Pages) {
     showPage(current_);
     return;
@@ -453,6 +609,28 @@ void ShakesActivity::render(RenderLock&&) {
       shakesui::buildNotice(screen, model);
       break;
     }
+    case View::Quest: {
+      shakesui::buildQuest(snapshot_->save, quest_, *page_);
+      char title[32];
+      snprintf(title, sizeof(title), "%s %d", toybox::localize("Quest"), quest_);
+      shakesui::ConfirmModel model;
+      model.title = title;
+      model.data = page_.get();
+      model.label = toybox::localize("ACCEPT QUEST");
+      model.action = shakesui::ActionAccept;
+      shakesui::buildConfirmScreen(screen, model);
+      break;
+    }
+    case View::Beer: {
+      shakesui::buildBeer(snapshot_->save, *page_);
+      shakesui::ConfirmModel model;
+      model.title = toybox::localize("Beer");
+      model.data = page_.get();
+      model.label = toybox::localize("PAY 1 MUSHROOM");
+      model.action = shakesui::ActionBuyBeer;
+      shakesui::buildConfirmScreen(screen, model);
+      break;
+    }
     case View::Pages: {
       shakesui::buildPage(*snapshot_, current_, serverNow(), *page_);
       char ageText[64];
@@ -472,6 +650,29 @@ void ShakesActivity::render(RenderLock&&) {
       model.subtitle = subtitle;
       model.page = current_;
       model.data = page_.get();
+
+      shakesui::PageModel::Offer offers[3];
+      char titles[3][48], rewards[3][64];
+      const shakes::Save& save = snapshot_->save;
+      if (current_ == shakesui::Page::Tavern) {
+        model.beer = true;
+        model.beerEnabled = shakes::beerPossible(save);
+        if (save.at(45) == 0) {
+          for (int i = 0; i < 3; ++i) {
+            char duration[24], xp[24], gold[24];
+            shakes::formatDuration(save.at(241 + i), duration, sizeof(duration));
+            shakes::formatNumber(save.at(280 + i), xp, sizeof(xp));
+            shakes::formatNumber(save.at(283 + i) / 100, gold, sizeof(gold));
+            const bool item = save.low(244 + 12 * i) > 0;
+            snprintf(titles[i], sizeof(titles[i]), "%s %d: %s%s%s", toybox::localize("Quest"), i + 1, duration,
+                     item ? " + " : "", item ? toybox::localize("item") : "");
+            snprintf(rewards[i], sizeof(rewards[i]), "XP %s, %s %s", xp, toybox::localize("Gold"), gold);
+            offers[i] = {titles[i], rewards[i], save.at(241 + i) <= save.at(456)};
+          }
+          model.offers = offers;
+        }
+        model.collect = save.at(45) == 2 && shakes::secondsLeft(save.at(47), serverNow()) == 0;
+      }
       shakesui::buildPageScreen(screen, model);
       break;
     }

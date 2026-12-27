@@ -1,7 +1,7 @@
 #pragma once
 
-// Protokoll eines Shakes-&-Fidget-Servers (req.php), nur lesend: Anmelden und
-// Spielstand abrufen. Ohne Hardware und ohne Heap, deshalb am Rechner testbar.
+// Protokoll eines Shakes-&-Fidget-Servers (req.php): Anmelden, Spielstand
+// abrufen, Tavernenauftrag annehmen und abholen, Bier kaufen. Ohne Hardware und ohne Heap, deshalb am Rechner testbar.
 //
 // Anfrage:  <Basis>/req.php?req=<KeyID><Base64url(AES-128-CBC("sid|aktion:a/b/"))>
 // Antwort:  name:wert&name:wert, Fehler als Error:<Text> bei HTTP 200.
@@ -40,6 +40,13 @@ bool buildUrl(const char* server, const char* plain, char* out, size_t cap);
 bool buildLoginUrl(const char* server, const char* name, const char* password, const char* nonce, char* out,
                    size_t cap);
 bool buildPollUrl(const char* server, const char* session, char* out, size_t cap);
+// quest 1 bis 3. force nimmt auch mit vollem Rucksack an.
+bool buildStartUrl(const char* server, const char* session, int quest, bool force, char* out, size_t cap);
+// Ein Bier: 1 Pilz (bei manchen Events gratis), 20 Minuten Abenteuerlust.
+bool buildBeerUrl(const char* server, const char* session, char* out, size_t cap);
+// Schließt den Auftrag ab. Läuft er noch, kostet das beim Server Pilze; der
+// Aufrufer prüft deshalb vorher questDone().
+bool buildFinishUrl(const char* server, const char* session, char* out, size_t cap);
 
 // Werte je Spielstand; die Nummern sind die aus getPlayerSave() des Servers.
 constexpr int kSaveValues = 758;
@@ -66,10 +73,34 @@ struct Snapshot {
   Save save;
 };
 
+// Unterwegs und die Reisezeit ist laut Serveruhr dieses Stands vorbei.
+bool questDone(const Save& save);
+// Gleiches Angebot für Auftrag 1 bis 3 in beiden Ständen.
+bool sameQuest(const Save& a, const Save& b, int quest);
+
+constexpr int64_t kBeerSeconds = 1200;
+constexpr int64_t kBeerThirstLimit = 4800;  // darüber lehnt der Server ab
+constexpr int kBeersPerDay = 11;
+// Nach Lust und Zähler möglich. Ob die Pilze reichen, entscheidet der Server.
+bool beerPossible(const Save& save);
+
 // false: fremde oder alte Datei.
 bool usableSnapshot(const Snapshot& snapshot, size_t bytesRead);
 
-enum class Outcome : uint8_t { Ok, SessionExpired, WrongPassword, UnknownPlayer, ServerError, BadResponse };
+enum class Outcome : uint8_t {
+  Ok,
+  SessionExpired,
+  WrongPassword,
+  UnknownPlayer,
+  BackpackFull,
+  TooTired,
+  NoMushrooms,
+  NotThirsty,
+  MaxBeers,
+  NoQuest,
+  ServerError,
+  BadResponse
+};
 
 // Liest die Antwort stückweise, so wie sie vom Netz kommt. Die Anmeldung liefert
 // deutlich mehr als gebraucht wird, deshalb wird nichts zwischengespeichert.
@@ -86,9 +117,11 @@ class ResponseParser {
   const char* name() const { return name_; }
   const char* guild() const { return guild_; }
   const char* error() const { return error_; }
+  // ID des Siegers im letzten Kampf, 0 ohne Kampf.
+  int64_t winner() const { return winner_; }
 
  private:
-  enum class Field : uint8_t { Skip, Save, Session, Name, Guild, Error };
+  enum class Field : uint8_t { Skip, Save, Session, Name, Guild, Error, Winner };
 
   void startValue();
   void endValue();
@@ -101,6 +134,7 @@ class ResponseParser {
   char name_[kNameCap] = {};
   char guild_[kNameCap] = {};
   char error_[kErrorCap] = {};
+  int64_t winner_ = 0;
 
   char key_[40] = {};
   size_t keyLen_ = 0;
