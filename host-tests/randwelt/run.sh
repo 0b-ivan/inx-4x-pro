@@ -9,5 +9,5 @@ BUILD_DIR="${TMPDIR:-/tmp}/$(basename "${CXX:-c++}")-randwelt-tests-$(cd ../.. &
 mkdir -p "$BUILD_DIR"
 SRC=../../src/apps_local/randwelt
 "${CXX:-c++}" -std=c++17 -Wall -Wextra -Werror -O2 -I$SRC \
-  test_randwelt.cpp $SRC/RandweltCore.cpp -o "$BUILD_DIR/test_randwelt"
+  test_randwelt.cpp $SRC/RandweltCore.cpp $SRC/RandweltBook.cpp -o "$BUILD_DIR/test_randwelt"
 "$BUILD_DIR/test_randwelt"
