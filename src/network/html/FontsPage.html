@@ -1,148 +1,46 @@
 <!DOCTYPE html>
-<html>
+<html lang="de">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>CrossPlay - Fonts</title>
+    <title>Schriften - CrossPlay</title>
     <style>
-      :root {
-        --font-color: #333;
-        --bg: #f5f5f5;
-        --title-color: #2c3e50;
-        --card-bg: #FFF;
-        --label-color: #7f8c8d;
-        --border-color: #eee;
-        --accent-color: rgb(110, 154, 130);
-        --accent-hover-color: #5a8c73;
-        --danger-color: #e74c3c;
-        --danger-hover: #c0392b;
-      }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --font-color: #f5f5f5;
-          --bg: #333;
-          --title-color: #ecf0f1;
-          --card-bg: #444;
-          --label-color: #bdc3c7;
-          --border-color: #555;
-          color-scheme: dark;
-        }
-      }
-      body {
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-          Oxygen, Ubuntu, sans-serif;
-        max-width: 800px;
-        margin: 0 auto;
-        padding: 20px;
-        background-color: var(--bg);
-        color: var(--font-color);
-      }
-      h1 {
-        color: var(--title-color);
-        border-bottom: 2px solid var(--accent-color);
-        padding-bottom: 10px;
-      }
-      h2 { color: var(--title-color); margin-top: 0; }
-      h3 { margin: 0 0 8px 0; }
-      .card {
-        background: var(--card-bg);
-        border-radius: 8px;
-        padding: 20px;
-        margin: 15px 0;
-        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-      }
-      .nav-links {
-        margin: 20px 0;
-        display: flex;
-        gap: 10px;
-      }
-      .nav-links a {
-        padding: 10px 20px;
-        color: var(--font-color);
-        text-decoration: none;
-        border-radius: 4px;
-      }
-      .nav-links a.active {
-        background-color: var(--accent-color);
-        color: white;
-      }
-      .nav-links a:not(.active):hover {
-        background-color: var(--accent-hover-color);
-        color: white;
-      }
-      .family {
-        border-bottom: 1px solid var(--border-color);
-        padding: 12px 0;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-      }
-      .family:last-child { border-bottom: none; }
-      .family-info { flex: 1; }
-      .family-meta { color: var(--label-color); font-size: 0.9em; }
-      .btn {
-        padding: 6px 16px;
-        border: none;
-        border-radius: 4px;
-        cursor: pointer;
-        font-size: 0.9em;
-      }
-      .btn-danger {
-        background: var(--danger-color);
-        color: white;
-      }
-      .btn-danger:hover { background: var(--danger-hover); }
-      .btn-primary {
-        background: var(--accent-color);
-        color: white;
-      }
-      .btn-primary:hover { background: var(--accent-hover-color); }
-      .upload-form {
-        display: flex;
-        gap: 10px;
-        align-items: center;
-        flex-wrap: wrap;
-      }
-      .upload-form input[type="text"] {
-        padding: 6px 10px;
-        border: 1px solid var(--border-color);
-        border-radius: 4px;
-        background: var(--bg);
-        color: var(--font-color);
-      }
-      .upload-form input[type="file"] { flex: 1; min-width: 200px; }
-      #status {
-        margin-top: 10px;
-        padding: 8px;
-        border-radius: 4px;
-        display: none;
-      }
-      .status-ok { background: #d4edda; color: #155724; display: block !important; }
-      .status-err { background: #f8d7da; color: #721c24; display: block !important; }
-      .empty { color: var(--label-color); text-align: center; padding: 20px; }
-    </style>
+    h3{margin: 0 0 8px 0}
+    .family{padding: 12px 0;display: flex;justify-content: space-between;align-items: center}
+    .family-info{flex: 1}
+    .family-meta{font-size: 0.9em}
+    .btn{padding: 6px 16px;cursor: pointer;font-size: 0.9em}
+    .upload-form{display: flex;gap: 10px;align-items: center;flex-wrap: wrap}
+    .upload-form input[type="text"]{padding: 6px 10px}
+    .upload-form input[type="file"]{flex: 1;min-width: 200px}
+    #status{margin-top: 10px;padding: 8px;display: none}
+    .status-ok{display: block !important}
+    .status-err{display: block !important}
+    .empty{text-align: center;padding: 20px}
+  </style>
+  <link rel="stylesheet" href="/app.css" />
   </head>
   <body>
-    <h1>CrossPlay</h1>
+    <h1>Schriften</h1>
 
     <div class="nav-links">
-      <a href="/">Home</a>
-      <a href="/files">File Manager</a>
-      <a href="/settings">Settings</a>
-      <a href="/fonts" class="active">Fonts</a>
-      <a href="/authenticator">Authenticator</a>
+      <a href="/files">Dateien</a>
+      <a href="/">Gerät</a>
+      <a href="/settings">Einstellungen</a>
+      <a href="/fonts" class="active">Schriften</a>
+      <a href="/authenticator">Codes</a>
     </div>
 
     <div class="card">
-      <h2>Installed Fonts</h2>
-      <div id="families"><p class="empty">Loading...</p></div>
+      <h2>Installierte Schriften</h2>
+      <div id="families"><p class="empty">Lädt …</p></div>
     </div>
 
     <div class="card">
-      <h2>Upload Font</h2>
+      <h2>Schrift hochladen</h2>
       <form class="upload-form" id="uploadForm">
         <input type="file" id="fontFiles" webkitdirectory directory multiple required />
-        <button type="submit" class="btn btn-primary">Upload</button>
+        <button type="submit" class="btn btn-primary">Hochladen</button>
       </form>
       <p id="pickedInfo" class="family-meta" style="margin: 8px 0 0;"></p>
       <div id="status"></div>
@@ -167,7 +65,7 @@
         if (!data.families || data.families.length === 0) {
           const p = document.createElement('p');
           p.className = 'empty';
-          p.textContent = 'No fonts installed';
+          p.textContent = 'Keine Schriften installiert';
           el.appendChild(p);
           return;
         }
@@ -189,7 +87,7 @@
 
           const btn = document.createElement('button');
           btn.className = 'btn btn-danger';
-          btn.textContent = 'Delete';
+          btn.textContent = 'Löschen';
           // Capture name in the closure rather than interpolating into onclick.
           const familyName = f.name;
           btn.addEventListener('click', () => deleteFamily(familyName));
@@ -202,17 +100,17 @@
         el.replaceChildren();
         const p = document.createElement('p');
         p.className = 'empty';
-        p.textContent = 'Failed to load font list';
+        p.textContent = 'Schriftliste konnte nicht geladen werden';
         el.appendChild(p);
       }
     }
 
     async function deleteFamily(name) {
-      if (!confirm('Delete font family "' + name + '"?')) return;
+      if (!confirm('Schriftfamilie „' + name + '“ löschen?')) return;
       const status = document.getElementById('status');
       status.className = '';
       status.style.display = 'block';
-      status.textContent = 'Deleting ' + name + '...';
+      status.textContent = 'Lösche ' + name + ' …';
       try {
         const res = await fetch('/api/fonts/delete', {
           method: 'POST',
@@ -221,14 +119,14 @@
         });
         if (res.ok) {
           status.className = 'status-ok';
-          status.textContent = 'Deleted "' + name + '".';
+          status.textContent = '„' + name + '“ gelöscht.';
         } else {
           status.className = 'status-err';
-          status.textContent = 'Failed to delete "' + name + '".';
+          status.textContent = '„' + name + '“ konnte nicht gelöscht werden.';
         }
       } catch (err) {
         status.className = 'status-err';
-        status.textContent = 'Delete error: ' + err.message;
+        status.textContent = 'Fehler beim Löschen: ' + err.message;
       }
       await loadFonts();
     }
@@ -254,12 +152,12 @@
       const info = document.getElementById('pickedInfo');
       const files = cpfontFilesOnly(this.files);
       if (files.length === 0) {
-        info.textContent = 'No .cpfont files found in the selected folder.';
+        info.textContent = 'Keine .cpfont-Dateien im gewählten Ordner.';
         return;
       }
       const family = sanitizeFamily(familyFromFilename(files[0].name));
-      info.textContent = files.length + ' file' + (files.length === 1 ? '' : 's') +
-        ' → family "' + family + '"';
+      info.textContent = files.length + (files.length === 1 ? ' Datei' : ' Dateien') +
+        ' → Familie „' + family + '“';
     });
 
     document.getElementById('uploadForm').addEventListener('submit', async function(e) {
@@ -269,7 +167,7 @@
       if (files.length === 0) {
         status.className = 'status-err';
         status.style.display = 'block';
-        status.textContent = 'No .cpfont files selected.';
+        status.textContent = 'Keine .cpfont-Dateien gewählt.';
         return;
       }
 
@@ -280,7 +178,7 @@
       if (families.length !== 1) {
         status.className = 'status-err';
         status.style.display = 'block';
-        status.textContent = 'Please select files from a single font family.';
+        status.textContent = 'Bitte nur Dateien einer Schriftfamilie wählen.';
         return;
       }
       const family = families[0];
@@ -290,7 +188,7 @@
 
       let uploaded = 0;
       for (const file of files) {
-        status.textContent = 'Uploading ' + (uploaded + 1) + '/' + files.length + ': ' + file.name;
+        status.textContent = 'Lade hoch ' + (uploaded + 1) + '/' + files.length + ': ' + file.name;
         const formData = new FormData();
         formData.append('family', family);
         formData.append('file', file, file.name);
@@ -299,13 +197,13 @@
           const data = await res.json();
           if (!data.ok) {
             status.className = 'status-err';
-            status.textContent = 'Failed on ' + file.name + ': ' + (data.error || 'unknown error');
+            status.textContent = 'Fehlgeschlagen bei ' + file.name + ': ' + (data.error || 'unbekannter Fehler');
             await loadFonts();
             return;
           }
         } catch (err) {
           status.className = 'status-err';
-          status.textContent = 'Upload error on ' + file.name + ': ' + err.message;
+          status.textContent = 'Fehler beim Hochladen von ' + file.name + ': ' + err.message;
           await loadFonts();
           return;
         }
@@ -313,8 +211,8 @@
       }
 
       status.className = 'status-ok';
-      status.textContent = 'Uploaded ' + uploaded + ' file' + (uploaded === 1 ? '' : 's') +
-        ' to family "' + family + '".';
+      status.textContent = uploaded + (uploaded === 1 ? ' Datei' : ' Dateien') +
+        ' zur Familie „' + family + '“ hochgeladen.';
       await loadFonts();
     });
 

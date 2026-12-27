@@ -1,292 +1,52 @@
 <!DOCTYPE html>
-<html>
+<html lang="de">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Settings - CrossPlay</title>
+  <title>Einstellungen - CrossPlay</title>
   <style>
-    :root {
-      --font-color: #333;
-      --bg: #f5f5f5;
-      --title-color: #2c3e50;
-      --card-bg: #FFF;
-      --label-color: #7f8c8d;
-      --border-color: #eee;
-      --accent-color: rgb(110, 154, 130);
-      --accent-hover-color: #5a8c73;
-      --toggle-bg: #ccc;
-    }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --font-color: #f5f5f5;
-        --bg: #333;
-        --title-color: #ecf0f1;
-        --card-bg: #444;
-        --label-color: #bdc3c7;
-        --border-color: #555;
-        --toggle-bg: #666;
-        color-scheme: dark;
-      }
-    }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
-        Oxygen, Ubuntu, sans-serif;
-      max-width: 800px;
-      margin: 0 auto;
-      padding: 20px;
-      background-color: var(--bg);
-      color: var(--font-color);
-    }
-    h1 {
-      color: var(--title-color);
-      border-bottom: 2px solid var(--accent-color);
-      padding-bottom: 10px;
-    }
-    h2 {
-      color: var(--title-color);
-      margin-top: 0;
-    }
-    .card {
-      background: var(--card-bg);
-      border-radius: 8px;
-      padding: 20px;
-      margin: 15px 0;
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    }
-    .nav-links {
-      margin: 20px 0;
-      display: flex;
-      gap: 10px;
-    }
-    .nav-links a {
-      padding: 10px 20px;
-      color: var(--font-color);
-      text-decoration: none;
-      border-radius: 4px;
-    }
-    .nav-links a.active {
-      background-color: var(--accent-color);
-      color: white;
-    }
-    .nav-links a:not(.active):hover {
-      background-color: var(--accent-hover-color);
-      color: white;
-    }
-    .setting-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 10px 0;
-      border-bottom: 1px solid var(--border-color);
-    }
-    .setting-row:last-child {
-      border-bottom: none;
-    }
-    .setting-name {
-      font-weight: 500;
-      color: var(--label-color);
-      flex: 1;
-      min-width: 0;
-      padding-right: 12px;
-    }
-    .setting-control {
-      flex-shrink: 0;
-    }
-    .setting-control select,
-    .setting-control input[type="number"],
-    .setting-control input[type="text"],
-    .setting-control input[type="password"] {
-      padding: 6px 10px;
-      border: 1px solid #ddd;
-      border-radius: 4px;
-      font-size: 0.95em;
-      background: var(--card-bg);
-    }
-    .setting-control select {
-      min-width: 160px;
-    }
-    .setting-control input[type="text"],
-    .setting-control input[type="password"] {
-      width: 220px;
-    }
-    .setting-control input[type="number"] {
-      width: 80px;
-    }
-    /* Toggle switch */
-    .toggle-switch {
-      display: inline-block;
-      position: relative;
-      width: 48px;
-      height: 26px;
-    }
-    .toggle-switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-    .toggle-slider {
-      position: absolute;
-      cursor: pointer;
-      top: 0; left: 0; right: 0; bottom: 0;
-      background-color: var(--toggle-bg);
-      border-radius: 26px;
-      transition: 0.3s;
-    }
-    .toggle-slider:before {
-      position: absolute;
-      content: "";
-      height: 20px;
-      width: 20px;
-      left: 3px;
-      bottom: 3px;
-      background-color: white;
-      border-radius: 50%;
-      transition: 0.3s;
-    }
-    .toggle-switch input:checked + .toggle-slider {
-      background-color: var(--accent-color);
-    }
-    .toggle-switch input:checked + .toggle-slider:before {
-      transform: translateX(22px);
-    }
-    .save-container {
-      text-align: center;
-      margin: 20px 0;
-    }
-    .save-btn {
-      background-color: #27ae60;
-      color: white;
-      padding: 12px 40px;
-      border: none;
-      border-radius: 4px;
-      cursor: pointer;
-      font-size: 1.1em;
-      font-weight: 600;
-    }
-    .save-btn:hover {
-      background-color: #219a52;
-    }
-    .save-btn:disabled {
-      background-color: #95a5a6;
-      cursor: not-allowed;
-    }
-    .message {
-      padding: 12px;
-      border-radius: 4px;
-      margin: 15px 0;
-      text-align: center;
-      display: none;
-    }
-    .message.success {
-      background-color: #d4edda;
-      color: #155724;
-      border: 1px solid #c3e6cb;
-    }
-    .message.error {
-      background-color: #f8d7da;
-      color: #721c24;
-      border: 1px solid #f5c6cb;
-    }
-    .loader-container {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      margin: 20px 0;
-    }
-    .loader {
-      width: 48px;
-      height: 48px;
-      border: 5px solid #AAA;
-      border-bottom-color: transparent;
-      border-radius: 50%;
-      display: inline-block;
-      box-sizing: border-box;
-      animation: rotation 1s linear infinite;
-    }
-    @keyframes rotation {
+    .setting-row{display: flex;justify-content: space-between;align-items: center;padding: 10px 0}
+    .setting-name{font-weight: 500;flex: 1;min-width: 0;padding-right: 12px}
+    .setting-control{flex-shrink: 0}
+    .setting-control select,.setting-control input[type="number"],.setting-control input[type="text"],.setting-control input[type="password"]{padding: 6px 10px;font-size: 0.95em}
+    .setting-control select{min-width: 160px}
+    .setting-control input[type="text"],.setting-control input[type="password"]{width: 220px}
+    .setting-control input[type="number"]{width: 80px}
+    .toggle-switch{display: inline-block;position: relative;width: 48px;height: 26px}
+    .toggle-switch input{opacity: 0;width: 0;height: 0}
+    .toggle-slider{position: absolute;cursor: pointer;top: 0;left: 0;right: 0;bottom: 0;background-color: var(--toggle-bg);border-radius: 26px;transition: 0.3s}
+    .toggle-slider:before{position: absolute;content: "";height: 20px;width: 20px;left: 3px;bottom: 3px;background-color: white;border-radius: 50%;transition: 0.3s}
+    .toggle-switch input:checked + .toggle-slider{background-color: var(--accent-color)}
+    .toggle-switch input:checked + .toggle-slider:before{transform: translateX(22px)}
+    .save-container{text-align: center;margin: 20px 0}
+    .save-btn{padding: 12px 40px;cursor: pointer;font-size: 1.1em;font-weight: 600}
+    .save-btn:disabled{cursor: not-allowed}
+    .message{padding: 12px;margin: 15px 0;text-align: center;display: none}
+    .loader-container{display: flex;justify-content: center;align-items: center;margin: 20px 0}
+    .loader{width: 48px;height: 48px;border: 5px solid #AAA;border-bottom-color: transparent;border-radius: 50%;display: inline-block;box-sizing: border-box;animation: rotation 1s linear infinite}
+    @keyframes rotation{
       from { transform: rotate(0deg); }
       to { transform: rotate(360deg); }
     }
-    .opds-server {
-      border: 1px solid var(--border-color);
-      border-radius: 6px;
-      padding: 12px;
-      margin: 10px 0;
-    }
-    .opds-server .setting-row:last-child {
-      border-bottom: none;
-    }
-    .opds-actions {
-      display: flex;
-      gap: 8px;
-      margin-top: 8px;
-    }
-    .btn-small {
-      padding: 6px 14px;
-      border: none;
-      border-radius: 4px;
-      cursor: pointer;
-      font-size: 0.9em;
-    }
-    .btn-add {
-      background-color: var(--accent-color);
-      color: white;
-    }
-    .btn-add:hover {
-      background-color: var(--accent-hover-color);
-    }
-    .btn-delete {
-      background-color: #e74c3c;
-      color: white;
-    }
-    .btn-delete:hover {
-      background-color: #c0392b;
-    }
-    .btn-save-server {
-      background-color: #27ae60;
-      color: white;
-    }
-    .btn-save-server:hover {
-      background-color: #219a52;
-    }
-    @media (max-width: 600px) {
-      body {
-        padding: 10px;
-        font-size: 14px;
-      }
-      .card {
-        padding: 12px;
-        margin: 10px 0;
-      }
-      h1 {
-        font-size: 1.3em;
-      }
-      .nav-links a {
-        padding: 8px 12px;
-        font-size: 0.9em;
-      }
-      .setting-row {
-        flex-wrap: wrap;
-        gap: 6px;
-      }
-      .setting-control select,
-      .setting-control input[type="text"],
-      .setting-control input[type="password"] {
-        min-width: 0;
-        width: unset;
-      }
-    }
+    .opds-server{padding: 12px;margin: 10px 0}
+    .opds-actions{display: flex;gap: 8px;margin-top: 8px}
+    .btn-small{padding: 6px 14px;cursor: pointer;font-size: 0.9em}
+    @media (max-width: 600px){
+    .setting-row{flex-wrap: wrap;gap: 6px}
+    .setting-control select,.setting-control input[type="text"],.setting-control input[type="password"]{min-width: 0;width: unset}
+  }
   </style>
+  <link rel="stylesheet" href="/app.css" />
 </head>
 <body>
-  <h1>CrossPlay</h1>
+  <h1>Einstellungen</h1>
 
   <div class="nav-links">
-    <a href="/">Home</a>
-    <a href="/files">File Manager</a>
-    <a href="/settings" class="active">Settings</a>
-    <a href="/fonts">Fonts</a>
-      <a href="/authenticator">Authenticator</a>
+    <a href="/files">Dateien</a>
+    <a href="/">Gerät</a>
+    <a href="/settings" class="active">Einstellungen</a>
+    <a href="/fonts">Schriften</a>
+      <a href="/authenticator">Codes</a>
   </div>
 
   <div id="message" class="message"></div>
@@ -298,28 +58,22 @@
   </div>
 
   <div class="save-container" id="save-container" style="display:none;">
-    <button class="save-btn" id="saveBtn" onclick="saveSettings()">Save Settings</button>
+    <button class="save-btn" id="saveBtn" onclick="saveSettings()">Einstellungen speichern</button>
   </div>
 
   <div id="wifi-container"></div>
   <div id="opds-container"></div>
   <div id="rss-container"></div>
-  <div class="card"><h2>Service status</h2><p>One health endpoint per line as <code>Name = https://host/health</code>. An Uptime Kuma status page (<code>https://host/status/slug</code>) lists all its monitors, so does a Gatus address (<code>/api/v1/endpoints/statuses?pageSize=1</code>). The page must be reachable without a login.</p>
+  <div class="card"><h2>Dienststatus</h2><p>Ein Health-Endpunkt je Zeile als <code>Name = https://host/health</code>. Eine Uptime-Kuma-Statusseite (<code>https://host/status/slug</code>) listet alle ihre Monitore, ebenso eine Gatus-Adresse (<code>/api/v1/endpoints/statuses?pageSize=1</code>). Die Seite muss ohne Anmeldung erreichbar sein.</p>
     <textarea id="status-targets" rows="8" style="width:100%" spellcheck="false" placeholder="Cloud = https://cloud.example.org/status.php"></textarea>
-    <div class="opds-actions"><button class="btn-small btn-save-server" onclick="saveStatusTargets()">Save</button></div>
+    <div class="opds-actions"><button class="btn-small btn-save-server" onclick="saveStatusTargets()">Speichern</button></div>
   </div>
-  <div class="card"><h2>ntfy</h2><p>Notifications from ntfy.sh or your own server. The reader fetches them when you open the ntfy app; it does not receive push messages.</p>
+  <div class="card"><h2>ntfy</h2><p>Benachrichtigungen von ntfy.sh oder vom eigenen Server. Der Reader ruft sie beim Öffnen der ntfy-App ab, Push-Nachrichten empfängt er nicht.</p>
     <div class="setting-row"><span class="setting-name">Server</span><span class="setting-control"><input type="text" id="ntfy-server" placeholder="https://ntfy.sh"></span></div>
-    <div class="setting-row"><span class="setting-name">Topics (comma separated)</span><span class="setting-control"><input type="text" id="ntfy-topics"></span></div>
-    <div class="setting-row"><span class="setting-name">Access token (optional)</span><span class="setting-control"><input type="password" id="ntfy-token"></span></div>
-    <div class="setting-row"><label><input type="checkbox" id="ntfy-clear"> Clear saved token</label></div>
-    <div class="opds-actions"><button class="btn-small" onclick="saveNtfy(true)">Test connection</button><button class="btn-small btn-save-server" onclick="saveNtfy(false)">Save</button></div>
-  </div>
-
-  <div class="card">
-    <p style="text-align: center; color: #95a5a6; margin: 0;">
-      CrossPlay • a fork of CrossPoint • Open Source
-    </p>
+    <div class="setting-row"><span class="setting-name">Topics (durch Komma getrennt)</span><span class="setting-control"><input type="text" id="ntfy-topics"></span></div>
+    <div class="setting-row"><span class="setting-name">Zugriffstoken (optional)</span><span class="setting-control"><input type="password" id="ntfy-token"></span></div>
+    <div class="setting-row"><label><input type="checkbox" id="ntfy-clear"> Gespeichertes Token löschen</label></div>
+    <div class="opds-actions"><button class="btn-small" onclick="saveNtfy(true)">Verbindung testen</button><button class="btn-small btn-save-server" onclick="saveNtfy(false)">Speichern</button></div>
   </div>
 
 <script>
@@ -516,7 +270,7 @@
     try {
       const response = await fetch('/api/settings');
       if (!response.ok) {
-        throw new Error('Failed to load settings: ' + response.status);
+        throw new Error('Einstellungen konnten nicht geladen werden: ' + response.status);
       }
       allSettings = await response.json();
 
@@ -559,7 +313,7 @@
     } catch (e) {
       console.error(e);
       document.getElementById('settings-container').innerHTML =
-        '<div class="card"><p style="text-align:center;color:#e74c3c;">Failed to load settings</p></div>';
+        '<div class="card"><p style="text-align:center;color:#e74c3c;">Einstellungen konnten nicht geladen werden</p></div>';
     }
   }
 
@@ -578,8 +332,8 @@
     });
 
     if (Object.keys(changes).length === 0) {
-      showMessage('No changes to save.', false);
-      btn.textContent = 'Save Settings';
+      showMessage('Keine Änderungen zu speichern.', false);
+      btn.textContent = 'Einstellungen speichern';
       return;
     }
 
@@ -592,7 +346,7 @@
 
       if (!response.ok) {
         const text = await response.text();
-        throw new Error(text || 'Save failed');
+        throw new Error(text || 'Speichern fehlgeschlagen');
       }
 
       // Update original values to new values
@@ -600,13 +354,13 @@
         originalValues[key] = changes[key];
       }
 
-      showMessage('Settings saved successfully!', false);
+      showMessage('Einstellungen gespeichert.', false);
     } catch (e) {
       console.error(e);
-      showMessage('Error: ' + e.message, true);
+      showMessage('Fehler: ' + e.message, true);
     }
 
-    btn.textContent = 'Save Settings';
+    btn.textContent = 'Einstellungen speichern';
   }
 
   // --- Wi-Fi Network Management ---
@@ -619,7 +373,7 @@
     const isNew = idx === -1;
     const id = isNew ? 'new' : idx;
     const lastConnected = net.isLastConnected
-      ? '<div style="margin-top:8px;color:var(--label-color);font-size:0.9em;">Last connected network</div>'
+      ? '<div style="margin-top:8px;color:var(--label-color);font-size:0.9em;">Zuletzt verbundenes Netz</div>'
       : '';
 
     return '<div class="opds-server" id="wifi-' + id + '">' +
@@ -628,23 +382,23 @@
         '<span class="setting-control"><input type="text" id="wifi-ssid-' + id + '" value="' + escapeHtml(net.ssid || '') + '"></span>' +
       '</div>' +
       '<div class="setting-row">' +
-        '<span class="setting-name">Password</span>' +
-        '<span class="setting-control"><input type="password" id="wifi-pass-' + id + '" placeholder="' + (net.hasPassword ? '(unchanged)' : '') + '"></span>' +
+        '<span class="setting-name">Passwort</span>' +
+        '<span class="setting-control"><input type="password" id="wifi-pass-' + id + '" placeholder="' + (net.hasPassword ? '(unverändert)' : '') + '"></span>' +
       '</div>' +
       lastConnected +
       '<div class="opds-actions">' +
-        '<button class="btn-small btn-save-server" onclick="saveWifiNetwork(' + idx + ')">Save</button>' +
-        (isNew ? '' : '<button class="btn-small btn-delete" onclick="deleteWifiNetwork(' + idx + ')">Delete</button>') +
+        '<button class="btn-small btn-save-server" onclick="saveWifiNetwork(' + idx + ')">Speichern</button>' +
+        (isNew ? '' : '<button class="btn-small btn-delete" onclick="deleteWifiNetwork(' + idx + ')">Löschen</button>') +
       '</div>' +
     '</div>';
   }
 
   function renderWifiSection() {
     const container = document.getElementById('wifi-container');
-    let html = '<div class="card"><h2>Wi-Fi Networks</h2>';
+    let html = '<div class="card"><h2>WLAN-Netze</h2>';
 
     if (wifiNetworks.length === 0) {
-      html += '<p style="color:var(--label-color);text-align:center;">No Wi-Fi networks saved</p>';
+      html += '<p style="color:var(--label-color);text-align:center;">Keine WLAN-Netze gespeichert</p>';
     } else {
       wifiNetworks.forEach(function(net, idx) {
         html += renderWifiNetwork(net, idx);
@@ -652,7 +406,7 @@
     }
 
     html += '<div style="margin-top:12px;text-align:center;">' +
-      '<button class="btn-small btn-add" onclick="addWifiNetwork()">+ Add Network</button>' +
+      '<button class="btn-small btn-add" onclick="addWifiNetwork()">+ Netz hinzufügen</button>' +
     '</div></div>';
     container.innerHTML = html;
   }
@@ -681,7 +435,7 @@
     const id = idx === -1 ? 'new' : idx;
     const ssid = document.getElementById('wifi-ssid-' + id).value.trim();
     if (!ssid) {
-      showMessage('SSID is required.', true);
+      showMessage('Die SSID fehlt.', true);
       return;
     }
 
@@ -699,15 +453,15 @@
         body: JSON.stringify(data)
       });
       if (!resp.ok) throw new Error(await resp.text());
-      showMessage('Wi-Fi network saved!', false);
+      showMessage('WLAN-Netz gespeichert.', false);
       await loadWifiNetworks();
     } catch (e) {
-      showMessage('Error: ' + e.message, true);
+      showMessage('Fehler: ' + e.message, true);
     }
   }
 
   async function deleteWifiNetwork(idx) {
-    if (!confirm('Delete this Wi-Fi network?')) return;
+    if (!confirm('Dieses WLAN-Netz löschen?')) return;
     try {
       const resp = await fetch('/api/wifi/delete', {
         method: 'POST',
@@ -715,10 +469,10 @@
         body: JSON.stringify({index: idx})
       });
       if (!resp.ok) throw new Error(await resp.text());
-      showMessage('Wi-Fi network deleted', false);
+      showMessage('WLAN-Netz gelöscht', false);
       await loadWifiNetworks();
     } catch (e) {
-      showMessage('Error: ' + e.message, true);
+      showMessage('Fehler: ' + e.message, true);
     }
   }
 
@@ -733,7 +487,7 @@
     const id = isNew ? 'new' : idx;
     return '<div class="opds-server" id="opds-' + id + '">' +
       '<div class="setting-row">' +
-        '<span class="setting-name">Server Name</span>' +
+        '<span class="setting-name">Servername</span>' +
         '<span class="setting-control"><input type="text" id="opds-name-' + id + '" value="' + escapeHtml(srv.name || '') + '"></span>' +
       '</div>' +
       '<div class="setting-row">' +
@@ -741,26 +495,26 @@
         '<span class="setting-control"><input type="text" id="opds-url-' + id + '" value="' + escapeHtml(srv.url || '') + '"></span>' +
       '</div>' +
       '<div class="setting-row">' +
-        '<span class="setting-name">Username</span>' +
+        '<span class="setting-name">Benutzername</span>' +
         '<span class="setting-control"><input type="text" id="opds-user-' + id + '" value="' + escapeHtml(srv.username || '') + '"></span>' +
       '</div>' +
       '<div class="setting-row">' +
-        '<span class="setting-name">Password</span>' +
-        '<span class="setting-control"><input type="password" id="opds-pass-' + id + '" placeholder="' + (srv.hasPassword ? '(unchanged)' : '') + '"></span>' +
+        '<span class="setting-name">Passwort</span>' +
+        '<span class="setting-control"><input type="password" id="opds-pass-' + id + '" placeholder="' + (srv.hasPassword ? '(unverändert)' : '') + '"></span>' +
       '</div>' +
       '<div class="opds-actions">' +
-        '<button class="btn-small btn-save-server" onclick="saveOpdsServer(' + idx + ')">Save</button>' +
-        (isNew ? '' : '<button class="btn-small btn-delete" onclick="deleteOpdsServer(' + idx + ')">Delete</button>') +
+        '<button class="btn-small btn-save-server" onclick="saveOpdsServer(' + idx + ')">Speichern</button>' +
+        (isNew ? '' : '<button class="btn-small btn-delete" onclick="deleteOpdsServer(' + idx + ')">Löschen</button>') +
       '</div>' +
     '</div>';
   }
 
   function renderOpdsSection() {
     const container = document.getElementById('opds-container');
-    let html = '<div class="card"><h2>OPDS Servers</h2>';
+    let html = '<div class="card"><h2>OPDS-Server</h2>';
 
     if (opdsServers.length === 0) {
-      html += '<p style="color:var(--label-color);text-align:center;">No OPDS servers configured</p>';
+      html += '<p style="color:var(--label-color);text-align:center;">Keine OPDS-Server eingerichtet</p>';
     } else {
       opdsServers.forEach(function(srv, idx) {
         html += renderOpdsServer(srv, idx);
@@ -768,7 +522,7 @@
     }
 
     html += '<div style="margin-top:12px;text-align:center;">' +
-      '<button class="btn-small btn-add" onclick="addOpdsServer()">+ Add Server</button>' +
+      '<button class="btn-small btn-add" onclick="addOpdsServer()">+ Server hinzufügen</button>' +
     '</div></div>';
     container.innerHTML = html;
   }
@@ -813,15 +567,15 @@
         body: JSON.stringify(data)
       });
       if (!resp.ok) throw new Error(await resp.text());
-      showMessage('OPDS server saved!', false);
+      showMessage('OPDS-Server gespeichert.', false);
       await loadOpdsServers();
     } catch (e) {
-      showMessage('Error: ' + e.message, true);
+      showMessage('Fehler: ' + e.message, true);
     }
   }
 
   async function deleteOpdsServer(idx) {
-    if (!confirm('Delete this OPDS server?')) return;
+    if (!confirm('Diesen OPDS-Server löschen?')) return;
     try {
       const resp = await fetch('/api/opds/delete', {
         method: 'POST',
@@ -829,10 +583,10 @@
         body: JSON.stringify({index: idx})
       });
       if (!resp.ok) throw new Error(await resp.text());
-      showMessage('OPDS server deleted', false);
+      showMessage('OPDS-Server gelöscht', false);
       await loadOpdsServers();
     } catch (e) {
-      showMessage('Error: ' + e.message, true);
+      showMessage('Fehler: ' + e.message, true);
     }
   }
 
@@ -842,7 +596,7 @@
       const resp = await fetch('/api/status-targets', {cache: 'no-store'});
       if (!resp.ok) throw new Error();
       document.getElementById('status-targets').value = (await resp.json()).targets;
-    } catch (e) { showMessage('Service status settings could not be loaded', true); }
+    } catch (e) { showMessage('Die Status-Einstellungen konnten nicht geladen werden', true); }
   }
 
   async function saveStatusTargets() {
@@ -852,7 +606,7 @@
       const text = await resp.text();
       if (!resp.ok) throw new Error(text);
       showMessage(text, false);
-    } catch (e) { showMessage('Error: ' + e.message, true); }
+    } catch (e) { showMessage('Fehler: ' + e.message, true); }
   }
 
   // --- ntfy ---
@@ -864,8 +618,8 @@
       const config = await resp.json();
       document.getElementById('ntfy-server').value = config.server;
       document.getElementById('ntfy-topics').value = config.topics;
-      document.getElementById('ntfy-token').placeholder = config.hasToken ? '(unchanged)' : '';
-    } catch (e) { showMessage('ntfy settings could not be loaded', true); }
+      document.getElementById('ntfy-token').placeholder = config.hasToken ? '(unverändert)' : '';
+    } catch (e) { showMessage('Die ntfy-Einstellungen konnten nicht geladen werden', true); }
   }
 
   async function saveNtfy(testOnly) {
@@ -885,7 +639,7 @@
         document.getElementById('ntfy-clear').checked = false;
         await loadNtfy();
       }
-    } catch (e) { showMessage('Error: ' + e.message, true); }
+    } catch (e) { showMessage('Fehler: ' + e.message, true); }
   }
 
   // --- RSS Feed Management ---
@@ -897,10 +651,10 @@
 
   function rssCacheStatus(srv) {
     const count = Number(srv.cachedItems || 0);
-    if (count <= 0) return 'No cached entries yet';
-    let status = count + ' cached entr' + (count === 1 ? 'y' : 'ies');
+    if (count <= 0) return 'Noch nichts zwischengespeichert';
+    let status = count + (count === 1 ? ' Eintrag gespeichert' : ' Einträge gespeichert');
     const lastSync = Number(srv.lastSync || 0);
-    if (lastSync > 0) status += ' · last sync ' + new Date(lastSync * 1000).toLocaleString();
+    if (lastSync > 0) status += ' · zuletzt geladen ' + new Date(lastSync * 1000).toLocaleString();
     return status;
   }
 
@@ -909,7 +663,7 @@
     const id = isNew ? 'new' : idx;
     return '<div class="opds-server" id="rss-' + id + '">' +
       '<div class="setting-row">' +
-        '<span class="setting-name">Feed name</span>' +
+        '<span class="setting-name">Name des Feeds</span>' +
         '<span class="setting-control"><input type="text" id="rss-name-' + id + '" value="' + escapeHtml(srv.name || '') + '"></span>' +
       '</div>' +
       '<div class="setting-row">' +
@@ -917,20 +671,20 @@
         '<span class="setting-control"><input type="text" id="rss-url-' + id + '" value="' + escapeHtml(srv.url || '') + '"></span>' +
       '</div>' +
       '<div class="setting-row">' +
-        '<span class="setting-name">Username</span>' +
+        '<span class="setting-name">Benutzername</span>' +
         '<span class="setting-control"><input type="text" id="rss-user-' + id + '" value="' + escapeHtml(srv.username || '') + '"></span>' +
       '</div>' +
       '<div class="setting-row">' +
-        '<span class="setting-name">Password / app password</span>' +
-        '<span class="setting-control"><input type="password" id="rss-pass-' + id + '" placeholder="' + (srv.hasPassword ? '(unchanged)' : '') + '"></span>' +
+        '<span class="setting-name">Passwort / App-Passwort</span>' +
+        '<span class="setting-control"><input type="password" id="rss-pass-' + id + '" placeholder="' + (srv.hasPassword ? '(unverändert)' : '') + '"></span>' +
       '</div>' +
-      '<div class="setting-row"><label><input type="checkbox" id="rss-clear-' + id + '"> Clear saved password</label></div>' +
+      '<div class="setting-row"><label><input type="checkbox" id="rss-clear-' + id + '"> Gespeichertes Passwort löschen</label></div>' +
       (isNew ? '' : '<div style="margin-top:8px;color:var(--label-color);font-size:0.9em;">Cache: ' + escapeHtml(rssCacheStatus(srv)) + '</div>') +
       '<div class="opds-actions">' +
-        '<button class="btn-small" onclick="saveRssFeed(' + idx + ', true, this)">Test connection</button>' +
-        '<button class="btn-small btn-save-server" onclick="saveRssFeed(' + idx + ')">Save</button>' +
-        (isNew ? '' : '<button class="btn-small" onclick="syncRssFeed(' + idx + ', this)">Sync cache</button>') +
-        (isNew ? '' : '<button class="btn-small btn-delete" onclick="deleteRssFeed(' + idx + ')">Delete</button>') +
+        '<button class="btn-small" onclick="saveRssFeed(' + idx + ', true, this)">Verbindung testen</button>' +
+        '<button class="btn-small btn-save-server" onclick="saveRssFeed(' + idx + ')">Speichern</button>' +
+        (isNew ? '' : '<button class="btn-small" onclick="syncRssFeed(' + idx + ', this)">Jetzt laden</button>') +
+        (isNew ? '' : '<button class="btn-small btn-delete" onclick="deleteRssFeed(' + idx + ')">Löschen</button>') +
       '</div>' +
       '<div id="rss-result-' + id + '" style="margin-top:8px;color:var(--label-color);font-size:0.9em;"></div>' +
     '</div>';
@@ -945,19 +699,19 @@
 
   function renderRssSection() {
     const container = document.getElementById('rss-container');
-    let html = '<div class="card"><h2>RSS feeds</h2><p>Enter a direct RSS/Atom feed URL. Feeds are cached on the SD card for offline reading; use Sync cache for an immediate refresh. The daily sync downloads new and today’s article texts using the device clock offset. Keep the device clock set correctly. For Nextcloud, use your login username and an app password (Personal settings → Security). The News web page and JSON API are not RSS feeds.</p>';
+    let html = '<div class="card"><h2>RSS-Feeds</h2><p>Direkte RSS-/Atom-Adresse eintragen. Feeds liegen zum Offline-Lesen auf der SD-Karte, „Jetzt laden“ aktualisiert sofort. Der tägliche Abruf holt neue und heutige Artikel nach der Geräteuhr, die dafür stimmen muss. Für Nextcloud den Benutzernamen und ein App-Passwort nehmen (Persönliche Einstellungen → Sicherheit). Die News-Webseite und die JSON-API sind keine RSS-Feeds.</p>';
 
-    html += '<p><label><input type="checkbox" id="rss-schedule-enabled"> Daily sync</label> ' +
-      '<input type="time" id="rss-schedule-time" value="06:30" aria-label="Daily RSS sync time"> ' +
-      '<button class="btn-small" onclick="saveRssSchedule(this)">Save schedule</button> ' +
-      '<button class="btn-small" onclick="syncRssFeed(null, this)">Sync all feeds</button> ' +
-      '<button class="btn-small" id="rss-sync-cancel" onclick="cancelRssSync()" hidden>Cancel sync</button></p>' +
+    html += '<p><label><input type="checkbox" id="rss-schedule-enabled"> Täglich abrufen</label> ' +
+      '<input type="time" id="rss-schedule-time" value="06:30" aria-label="Uhrzeit für den täglichen Abruf"> ' +
+      '<button class="btn-small" onclick="saveRssSchedule(this)">Zeitplan speichern</button> ' +
+      '<button class="btn-small" onclick="syncRssFeed(null, this)">Alle Feeds laden</button> ' +
+      '<button class="btn-small" id="rss-sync-cancel" onclick="cancelRssSync()" hidden>Abbrechen</button></p>' +
       '<p id="rss-sync-progress" role="status" aria-live="polite"></p>' +
-      '<p><label><input type="checkbox" id="rss-newest-first" checked> Newest first</label> ' +
-      '<label><input type="checkbox" id="rss-show-read"> Show read articles</label> ' +
-      '<button class="btn-small" onclick="saveRssReading(this)">Save reading preferences</button></p>';
+      '<p><label><input type="checkbox" id="rss-newest-first" checked> Neueste zuerst</label> ' +
+      '<label><input type="checkbox" id="rss-show-read"> Gelesene Artikel zeigen</label> ' +
+      '<button class="btn-small" onclick="saveRssReading(this)">Ansicht speichern</button></p>';
     if (rssFeeds.length === 0) {
-      html += '<p style="color:var(--label-color);text-align:center;">No RSS feeds configured</p>';
+      html += '<p style="color:var(--label-color);text-align:center;">Keine RSS-Feeds eingerichtet</p>';
     } else {
       rssFeeds.forEach(function(srv, idx) {
         html += renderRssFeed(srv, idx);
@@ -965,7 +719,7 @@
     }
 
     html += '<div style="margin-top:12px;text-align:center;">' +
-      '<button class="btn-small btn-add" onclick="addRssFeed()">+ Add feed</button>' +
+      '<button class="btn-small btn-add" onclick="addRssFeed()">+ Feed hinzufügen</button>' +
     '</div></div>';
     container.innerHTML = html;
   }
@@ -1017,7 +771,7 @@
 
     try {
       if (button) button.disabled = true;
-      if (testOnly) showRssInlineResult(id, 'Testing connection...', false);
+      if (testOnly) showRssInlineResult(id, 'Verbindung wird getestet …', false);
       const resp = await fetch(testOnly ? '/api/rss/test' : '/api/rss', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
@@ -1026,24 +780,24 @@
       const text = await resp.text();
       if (!resp.ok) {
         if (testOnly) {
-          const message = text || 'Connection test failed.';
+          const message = text || 'Verbindungstest fehlgeschlagen.';
           showRssInlineResult(id, message, true);
-          showMessage('Error: ' + message, true);
+          showMessage('Fehler: ' + message, true);
           return;
         }
         throw new Error(text);
       }
       if (testOnly) {
-        const message = text || 'Connection OK.';
+        const message = text || 'Verbindung in Ordnung.';
         showRssInlineResult(id, message, false);
         showMessage(message, false);
       } else {
-        showMessage('RSS feed saved!', false);
+        showMessage('RSS-Feed gespeichert.', false);
       }
       if (!testOnly) await loadRssFeeds();
     } catch (e) {
-      if (testOnly) showRssInlineResult(id, e.message || 'Connection test failed.', true);
-      showMessage('Error: ' + e.message, true);
+      if (testOnly) showRssInlineResult(id, e.message || 'Verbindungstest fehlgeschlagen.', true);
+      showMessage('Fehler: ' + e.message, true);
     } finally {
       if (button) button.disabled = false;
     }
@@ -1058,7 +812,7 @@
           time: document.getElementById('rss-schedule-time').value})
       });
       if (!resp.ok) throw new Error(await resp.text());
-      showMessage('RSS schedule saved', false);
+      showMessage('Zeitplan gespeichert', false);
     } catch (e) { showMessage(e.message, true); }
     finally { button.disabled = false; }
   }
@@ -1075,9 +829,9 @@
       const saved = await resp.json();
       document.getElementById('rss-newest-first').checked = saved.newestFirst;
       document.getElementById('rss-show-read').checked = saved.showRead;
-      showMessage('Reading preferences saved. Reopen the feed on the reader to apply.', false);
+      showMessage('Ansicht gespeichert. Den Feed am Reader neu öffnen.', false);
     } catch (e) {
-      showMessage('Reading preferences not saved: ' + e.message, true);
+      showMessage('Ansicht nicht gespeichert: ' + e.message, true);
     } finally {
       if (button) button.disabled = false;
     }
@@ -1089,17 +843,17 @@
     if (cancel) cancel.hidden = !status.active;
     if (!result) return;
     if (status.state === 'idle') { result.textContent = ''; return; }
-    const counts = status.articlesSaved + '/' + status.articlesTotal + ' planned articles saved; ' +
-      status.articlesFailed + ' article errors; ' + status.feedsDone + '/' + status.feedsTotal +
-      ' feeds processed; ' + status.feedsFailed + ' feed errors.';
-    let label = 'Syncing. ';
-    if (status.state === 'connecting') label = 'Connecting to Wi-Fi. ';
-    if (status.state === 'complete') label = 'Sync complete. ';
-    if (status.state === 'incomplete') label = 'Sync incomplete. Check Wi-Fi, feed access and SD card. ';
-    if (status.state === 'cancelled') label = 'Sync cancelled. ';
+    const counts = status.articlesSaved + '/' + status.articlesTotal + ' geplanten Artikeln gespeichert; ' +
+      status.articlesFailed + ' Artikelfehler; ' + status.feedsDone + '/' + status.feedsTotal +
+      ' Feeds gelesen; ' + status.feedsFailed + ' Feedfehler.';
+    let label = 'Wird abgerufen. ';
+    if (status.state === 'connecting') label = 'Verbinde mit dem WLAN. ';
+    if (status.state === 'complete') label = 'Abruf fertig. ';
+    if (status.state === 'incomplete') label = 'Abruf unvollständig. WLAN, Feed-Zugang und SD-Karte prüfen. ';
+    if (status.state === 'cancelled') label = 'Abruf abgebrochen. ';
     result.textContent = label + counts + (status.active ?
-      ' The article total grows as feeds are read. Cancel stops before the next article.' :
-      status.state === 'complete' ? '' : ' Unsaved articles remain pending for retry.');
+      ' Die Artikelzahl wächst, während Feeds gelesen werden. Abbrechen stoppt vor dem nächsten Artikel.' :
+      status.state === 'complete' ? '' : ' Nicht gespeicherte Artikel werden später nachgeholt.');
     result.style.color = ['incomplete', 'cancelled'].includes(status.state) ? 'var(--error-color, #c0392b)' : '';
   }
 
@@ -1113,7 +867,7 @@
       if (status.active) rssSyncTimer = setTimeout(pollRssSync, 500);
     } catch (e) {
       const result = document.getElementById('rss-sync-progress');
-      if (result) result.textContent = 'Sync status unavailable. Reconnecting; the device may still be working.';
+      if (result) result.textContent = 'Status nicht erreichbar. Neuer Versuch; das Gerät arbeitet eventuell noch.';
       rssSyncTimer = setTimeout(pollRssSync, 2000);
     }
   }
@@ -1125,7 +879,7 @@
       clearTimeout(rssSyncTimer);
       showRssSyncProgress(await resp.json());
     } catch (e) {
-      showMessage('Cancellation could not be confirmed. Check sync status.', true);
+      showMessage('Abbruch nicht bestätigt. Status prüfen.', true);
       await pollRssSync();
     }
   }
@@ -1138,18 +892,18 @@
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify({index: idx})
       });
-      if (!resp.ok) throw new Error(await resp.text() || 'Cache sync could not start');
+      if (!resp.ok) throw new Error(await resp.text() || 'Abruf konnte nicht gestartet werden');
       showRssSyncProgress(await resp.json());
       await pollRssSync();
     } catch (e) {
-      showMessage('Error: ' + e.message, true);
+      showMessage('Fehler: ' + e.message, true);
     } finally {
       if (button) button.disabled = false;
     }
   }
 
   async function deleteRssFeed(idx) {
-    if (!confirm('Delete this RSS feed?')) return;
+    if (!confirm('Diesen RSS-Feed löschen?')) return;
     try {
       const resp = await fetch('/api/rss/delete', {
         method: 'POST',
@@ -1157,11 +911,11 @@
         body: JSON.stringify({index: idx})
       });
       if (!resp.ok) throw new Error(await resp.text());
-      showMessage('RSS feed deleted', false);
+      showMessage('RSS-Feed gelöscht', false);
       await loadRssFeeds();
     await loadStatusTargets();
     } catch (e) {
-      showMessage('Error: ' + e.message, true);
+      showMessage('Fehler: ' + e.message, true);
     }
   }
 
