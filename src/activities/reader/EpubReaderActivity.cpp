@@ -235,8 +235,72 @@ bool EpubReaderActivity::loadBook() {
   return true;
 }
 
+bool EpubReaderActivity::getBookNavInfo(BookNavInfo& info) const {
+  if (!epub || !section || isAtEndOfBook()) return false;
+  const int tocIndex = epub->getTocIndexForSpineIndex(currentSpineIndex);
+  info.chapter = tocIndex >= 0 ? epub->getTocItem(tocIndex).title : epub->getTitle();
+  info.page = section->currentPage + 1;
+  info.pageCount = section->estimatedTotalPages();
+  if (epub->getBookSize() > 0 && info.pageCount > 0) {
+    const float chapterProgress = static_cast<float>(section->currentPage) / static_cast<float>(info.pageCount);
+    info.percent =
+        clampPercent(static_cast<int>(epub->calculateProgress(currentSpineIndex, chapterProgress) * 100.0f + 0.5f));
+  }
+  info.hasBookmarks = !cachedBookmarks.empty();
+  info.hasFootnotes = !currentPageFootnotes.empty();
+  return true;
+}
+
+void EpubReaderActivity::requestBookNav(const BookNav nav) { pendingBookNav = nav; }
+
+// Wartet auf die Sektion: nach geänderten Einstellungen wird sie erst neu aufgebaut.
+void EpubReaderActivity::runPendingBookNav() {
+  if (pendingBookNav == BookNav::None || !section) return;
+  const BookNav nav = pendingBookNav;
+  pendingBookNav = BookNav::None;
+  pendingManualTurn = 0;
+  automaticPageTurnActive = false;
+  cancelReturnsToPage = true;
+  using Menu = EpubReaderMenuActivity::MenuAction;
+  switch (nav) {
+    case BookNav::Contents:
+      onReaderMenuConfirm(Menu::SELECT_CHAPTER);
+      break;
+    case BookNav::Bookmarks:
+      onReaderMenuConfirm(Menu::BOOKMARKS);
+      break;
+    case BookNav::ToggleBookmark:
+      addBookmark();
+      showBookmarkMessage = true;
+      bookmarkMessageTime = millis();
+      requestUpdate();
+      break;
+    case BookNav::Footnotes:
+      onReaderMenuConfirm(Menu::FOOTNOTES);
+      break;
+    case BookNav::Percent:
+      onReaderMenuConfirm(Menu::GO_TO_PERCENT);
+      break;
+    case BookNav::PrevChapter:
+    case BookNav::NextChapter:
+      if (skipPages(nav == BookNav::NextChapter ? 1 : -1)) requestUpdate();
+      break;
+    case BookNav::None:
+      break;
+  }
+}
+
+void EpubReaderActivity::returnAfterCancel() {
+  if (cancelReturnsToPage) {
+    requestUpdate();
+  } else {
+    openReaderMenu();
+  }
+}
+
 void EpubReaderActivity::openReaderMenu() {
   pendingManualTurn = 0;
+  cancelReturnsToPage = false;
   const int currentPage = section ? section->currentPage + 1 : 0;
   const int totalPages = section ? section->estimatedTotalPages() : 0;
   float bookProgress = 0.0f;
@@ -357,6 +421,11 @@ void EpubReaderActivity::loop() {
         requestUpdate();
       }
     }
+  }
+
+  if (pendingBookNav != BookNav::None && section) {
+    runPendingBookNav();
+    return;
   }
 
   const bool atEndOfBook = currentSpineIndex > 0 && currentSpineIndex >= epub->getSpineItemsCount();
@@ -670,7 +739,7 @@ void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction 
   auto progressChangeResultHandler = [this](const ActivityResult& result) {
     loadCachedBookmarks();
     if (result.isCancelled) {
-      openReaderMenu();
+      returnAfterCancel();
     } else {
       const auto& sync = std::get<ProgressChangeResult>(result.data);
 
@@ -745,7 +814,7 @@ void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction 
           std::make_unique<EpubReaderChapterSelectionActivity>(renderer, mappedInput, epub, spineIdx),
           [this](const ActivityResult& result) {
             if (result.isCancelled) {
-              openReaderMenu();
+              returnAfterCancel();
               return;
             }
             const auto& chapterResult = std::get<ChapterResult>(result.data);
@@ -763,7 +832,7 @@ void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction 
       startActivityForResult(std::make_unique<EpubReaderFootnotesActivity>(renderer, mappedInput, currentPageFootnotes),
                              [this](const ActivityResult& result) {
                                if (result.isCancelled) {
-                                 openReaderMenu();
+                                 returnAfterCancel();
                                  return;
                                }
                                const auto& footnoteResult = std::get<FootnoteResult>(result.data);
@@ -808,7 +877,7 @@ void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction 
           std::make_unique<EpubReaderPercentSelectionActivity>(renderer, mappedInput, initialPercent),
           [this](const ActivityResult& result) {
             if (result.isCancelled) {
-              openReaderMenu();
+              returnAfterCancel();
             } else {
               jumpToPercent(std::get<PercentResult>(result.data).percent);
             }

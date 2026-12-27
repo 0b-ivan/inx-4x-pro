@@ -12,7 +12,7 @@
 // offenem Buch) und Gerät. Das Blatt ist in allen Reitern gleich hoch, weil der
 // Bildschirm darunter während der Anzeige nicht neu gezeichnet wird.
 class FrontlightPanelActivity final : public Activity, private UiAppHost {
-  enum class Tab : uint8_t { Light, Read, Device };
+  enum class Tab : uint8_t { Light, Book, Read, Device };
 
   // Einstellungen, bei deren Änderung ein offenes Buch neu umbrechen muss.
   struct ReaderLayout {
@@ -39,6 +39,8 @@ class FrontlightPanelActivity final : public Activity, private UiAppHost {
   bool settingsChanged = false;
   bool draggingSlider = false;
   bool bookOpen = false;
+  bool hasBookNav = false;
+  BookNavInfo nav{};
   int panelBottom = 0;
 
   static void panelScreen(UiScreen& screen, void* user);
@@ -47,6 +49,8 @@ class FrontlightPanelActivity final : public Activity, private UiAppHost {
   void buildPanelScreen(UiScreen& screen);
   void buildLightTab(UiScreen& screen, int x, int width, bool compact);
   void buildReadTab(UiScreen& screen, int x, int width, bool compact);
+  void buildBookTab(UiScreen& screen, int x, int width, bool compact);
+  void navigate(BookNav target);
   void buildDeviceTab(UiScreen& screen, int x, int width);
 
   void drawStatus(int x, int width) const;
@@ -56,7 +60,7 @@ class FrontlightPanelActivity final : public Activity, private UiAppHost {
                   freeink::ui::ActionId dragAction, freeink::ui::ActionId stepAction);
   void drawRowLabel(const freeink::ui::Rect& row, const char* label, int reserved) const;
   void drawValueRow(UiScreen& screen, const freeink::ui::Rect& row, const char* label, const char* value,
-                    freeink::ui::ActionId action, bool separator);
+                    freeink::ui::ActionId action, bool separator, int16_t actionValue = 0);
   void drawStepRow(UiScreen& screen, const freeink::ui::Rect& row, const char* label, const char* value,
                    freeink::ui::ActionId action, bool separator);
   void drawToggleRow(UiScreen& screen, const freeink::ui::Rect& row, const char* label, bool on,

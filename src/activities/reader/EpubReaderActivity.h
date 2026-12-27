@@ -30,6 +30,11 @@ class EpubReaderActivity final : public ReaderActivity {
   unsigned long lastPageTurnTime = 0UL;
   unsigned long pageTurnDuration = 0UL;
   int8_t pendingManualTurn = 0;
+  BookNav pendingBookNav = BookNav::None;
+  // Aus dem Schnellmenü geöffnete Listen führen beim Abbrechen zur Seite zurück.
+  bool cancelReturnsToPage = false;
+  void runPendingBookNav();
+  void returnAfterCancel();
   bool pendingPercentJump = false;
   float pendingSpineProgress = 0.0f;
   bool pendingScreenshot = false;
@@ -140,6 +145,8 @@ class EpubReaderActivity final : public ReaderActivity {
   bool isAtEndOfBook() const override;
   void onReturnFromEndOfBook() override;
   void onReaderSettingsChanged() override;
+  bool getBookNavInfo(BookNavInfo& info) const override;
+  void requestBookNav(BookNav nav) override;
 
   bool skipLoopDelay() override;
 
