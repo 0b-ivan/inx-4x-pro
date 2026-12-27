@@ -151,6 +151,20 @@ class Nationalbibliothek(unittest.TestCase):
         d = self.dnb([], marc("\x98Am\x9c Meer", "Roberts, Nora"))
         self.assertEqual(d.suchen("9783161484100", "Am Meer", ["Ellen Berg"]), [])
 
+    def test_zerlegte_umlaute_und_reihennummer(self):
+        d = self.dnb([], marc("Die Lo\u0308sung", "Sjo\u0308wall, Maj"))
+        self.assertEqual(len(d.suchen("", "Beck 10 - Die Lösung", ["Maj Sjöwall"])), 1)
+        self.assertEqual(pflege.ohne_nummer("002 - Helden"), "Helden")
+        self.assertEqual(pflege.ohne_nummer("101 Reisen: Europa"), "101 Reisen: Europa")
+
+    def test_autor_aus_dem_ordner(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pfad = Path(tmp) / "a.epub"
+            epub(pfad, "<dc:title>Am Meer</dc:title><dc:creator>Aufbau</dc:creator>", ["<p>Text</p>"])
+            satz = marc("Am Meer", "Berg, Ellen", feld("655", a="Thriller"))
+            liste = pflege.aendern(pflege.Buch(pfad), "x", "Berg, Ellen", dnb=self.dnb([], satz))
+        self.assertIn(("Genre", "", "Thriller", "DNB"), liste)
+
     def test_fuellt_luecken(self):
         satz = marc(
             "Am Meer",

@@ -26,6 +26,7 @@ import shutil
 import sys
 import tempfile
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -181,6 +182,8 @@ def isbn_finden(buch):
 
 def schluessel(text):
     """Vergleichsform: ohne Untertitel, Klammern, Umlaute und Satzzeichen."""
+    # Die DNB liefert Umlaute zerlegt (o + Trema), Bücher meist zusammengesetzt.
+    text = unicodedata.normalize("NFC", text)
     text = re.split(r"[:(\[]| [-–] ", text)[0].lower()
     for a, b in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss")):
         text = text.replace(a, b)
@@ -304,6 +307,12 @@ def autor_passt(autoren, gefunden):
     return any(n and n in namen for n in nachnamen)
 
 
+def ohne_nummer(titel):
+    """'Alex Cross 8 - Mauer' -> 'Mauer', '002 - Helden' -> 'Helden', sonst unverändert."""
+    treffer = re.match(r"(?:[^:()]*?\s)??\d{1,3}\s*(?:[-–:]\s+)(\S.+)$", titel)
+    return treffer.group(1) if treffer else titel
+
+
 class Dnb:
     """Sucht im Katalog der Deutschen Nationalbibliothek. Gesendet werden ISBN oder Titel."""
 
@@ -354,7 +363,7 @@ class Dnb:
     def werte(satz, tag, code="a"):
         # U+0098/U+009C klammern in MARC den Artikel ein, der beim Sortieren nicht zählt.
         return [
-            u.text.replace("\x98", "").replace("\x9c", "").strip()
+            unicodedata.normalize("NFC", u.text.replace("\x98", "").replace("\x9c", "").strip())
             for f in satz.findall(MARC + "datafield")
             if f.get("tag") == tag
             for u in f.findall(MARC + "subfield")
@@ -363,20 +372,22 @@ class Dnb:
 
     def suchen(self, isbn, titel, autoren):
         """Sätze, bei denen Titel und Autor zum Buch passen, auch bei ISBN-Treffern."""
-        soll = schluessel(titel)
-        if len(soll) < 2 or not autoren:
+        kern = ohne_nummer(titel)
+        soll = {schluessel(t) for t in (titel, kern)}
+        soll = {s for s in soll if len(s) >= 2}
+        if not soll or not autoren:
             return []
 
         def passt(satz):
             titel_dort = self.werte(satz, "245") + self.werte(satz, "240")
             autoren_dort = self.werte(satz, "100") + self.werte(satz, "700")
-            return any(schluessel(t) == soll for t in titel_dort) and autor_passt(autoren, autoren_dort)
+            return any(schluessel(t) in soll for t in titel_dort) and autor_passt(autoren, autoren_dort)
 
         if isbn:
             treffer = [s for s in self.saetze("num=" + isbn) if passt(s)]
             if treffer:
                 return treffer
-        kurz = re.split(r"[:(]", titel)[0].replace('"', " ").strip()
+        kurz = re.split(r"[:(]", kern)[0].replace('"', " ").strip()
         return [s for s in self.saetze('tit="%s"' % kurz) if passt(s)]
 
     def klappentext(self, saetze):
@@ -395,9 +406,11 @@ class Dnb:
         return ""
 
 
-def aus_dnb(buch, dnb, braucht_text, braucht_genre):
+def aus_dnb(buch, dnb, braucht_text, braucht_genre, autorenordner=""):
     titel = buch.dc("title")
     autoren = [texte(a) for a in buch.dc("creator")]
+    # Statt des Autors steht im Buch manchmal der Verlag oder nichts, der Ordner hilft dann.
+    autoren = [a for a in autoren + [autorenordner] if a.strip()]
     saetze = dnb.suchen(isbn_finden(buch), texte(titel[0]) if titel else "", autoren)
     sprachen = [texte(e)[:2].lower() for e in buch.dc("language")]
     soll = "eng" if sprachen[:1] == ["en"] else "ger"
@@ -512,7 +525,7 @@ def aendern(buch, ordner, autorenordner="", heute=None, google=None, dnb=None, m
     ungenau = neue in ([], ["Roman"])
     dnb_text, dnb_gefunden = "", []
     if dnb and (len(alt_text) <= 50 or ungenau):
-        dnb_text, dnb_gefunden = aus_dnb(buch, dnb, len(alt_text) <= 50, ungenau)
+        dnb_text, dnb_gefunden = aus_dnb(buch, dnb, len(alt_text) <= 50, ungenau, autorenordner)
 
     if len(alt_text) <= 50:
         # Der Verlagstext aus dem Katalog ist verlässlicher als der aus dem Buch geratene.
