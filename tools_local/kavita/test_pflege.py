@@ -50,7 +50,7 @@ class Regeln(unittest.TestCase):
 
     def test_autor(self):
         self.assertEqual(pflege.autor_drehen("Berg, Ellen"), "Ellen Berg")
-        for bleibt in ("Ellen Berg", "Sjöwall, Maj & Wahlöö, Per", "King, Jr.", "A, B, C"):
+        for bleibt in ("Ellen Berg", "Carroll, L", "Sjöwall, Maj & Wahlöö, Per", "King, Jr.", "A, B, C"):
             self.assertEqual(pflege.autor_drehen(bleibt), bleibt)
 
     def test_reihe(self):
@@ -65,6 +65,9 @@ class Regeln(unittest.TestCase):
         self.assertEqual(pflege.genres(["Belletristik/Thriller", "moewig 3537"]), ["Thriller"])
         self.assertEqual(pflege.genres(["General Fiction"]), ["Roman"])
         self.assertEqual(pflege.genres(["duisburg"]), [])
+        self.assertEqual(pflege.genres(["Märchen"]), ["Märchen"])
+        self.assertEqual(pflege.genres(["Krimi", "Steampunk", "Fantasy"]), ["Krimi", "Fantasy", "Steampunk"])
+        self.assertEqual(pflege.autor_drehen("Tolkien, J.R.R."), "J.R.R. Tolkien")
 
     def test_inhaltsverzeichnis_ist_kein_klappentext(self):
         self.assertEqual(pflege.klappentext(["Buch\n" + "\n".join(f"Kapitel {i}" for i in range(60))]), "")

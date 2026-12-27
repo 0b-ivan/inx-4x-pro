@@ -44,6 +44,18 @@ GENRES = [
     ("Historisch", r"histori"),
     ("Liebe", r"liebesroman|romance|romantik|\bliebe\b"),
     ("Horror", r"horror|grusel"),
+    ("Steampunk", r"steampunk"),
+    ("Dystopie", r"dystop"),
+    ("Mystery", r"mystery"),
+    ("Märchen", r"märchen|fairy.?tale"),
+    ("Sagen und Mythen", r"\bsagen\b|mytholog|\bmyth"),
+    ("Klassiker", r"klassiker|classics?\b"),
+    ("Abenteuer", r"abenteuer|adventure"),
+    ("Western", r"\bwestern\b"),
+    ("Humor", r"humor|satire|komödie|comedy"),
+    ("Lyrik", r"lyrik|gedichte|poetry"),
+    ("Drama", r"\bdramat?\b|theaterstück"),
+    ("Reise", r"reisebericht|reiseführer|\btravel\b"),
     ("Kinder und Jugend", r"kinderbuch|jugendbuch|young adult|juvenile"),
     ("Biografie", r"biogra[fp]|memoir|erinnerungen"),
     ("Erzählungen", r"erzählungen|kurzgeschichten|short stories"),
@@ -114,7 +126,7 @@ def genres(werte):
     # "Roman" ist nur dann eine Aussage, wenn nichts Genaueres passt.
     if len(gefunden) > 1 and "Roman" in gefunden:
         gefunden.remove("Roman")
-    return gefunden[:3]
+    return gefunden[:5]
 
 
 def reihe_aus_ordner(ordner, autorenordner=""):
@@ -138,6 +150,9 @@ def autor_drehen(name):
     if len(teile) != 2 or not all(teile) or re.search(r"[;&/_]| und | and ", name):
         return name
     if re.fullmatch(r"(?i)(jr|sr|ii|iii|iv|ph\.?d|md)\.?", teile[1]) or len(teile[0].split()) > 3:
+        return name
+    # Ein abgeschnittener Vorname ("Carroll, L") wird gedreht nicht besser.
+    if len(teile[1]) == 1:
         return name
     return f"{teile[1]} {teile[0]}"
 
