@@ -22,6 +22,7 @@
 #include "../ui/Toybox.h"
 #include "../ui/ToyboxTheme.h"
 #include "DevMode.h"
+#include "ShakesSprite.h"
 #include "ShakesWriter.h"
 
 namespace fui = freeink::ui;
@@ -292,17 +293,22 @@ void ShakesActivity::fetchStand(const bool quiet) {
              canShow() ? shakesui::ActionBack : shakesui::ActionAccount);
 }
 
-bool ShakesActivity::keyedRequest(const char* url, const char* body, shakes::Stand& out) {
-  shakes::Stand* sink = &out;
+bool ShakesActivity::keyedRequest(const char* url, const char* body, char* out, const size_t cap, size_t& length) {
+  length = 0;
+  size_t* used = &length;
   return HttpDownloader::fetchWithKey(
       url,
-      [sink](const uint8_t* data, size_t length) {
-        if (sink->length + length >= shakes::kStandCap) return false;
-        memcpy(sink->json + sink->length, data, length);
-        sink->length += length;
+      [out, cap, used](const uint8_t* data, size_t size) {
+        if (*used + size >= cap) return false;
+        memcpy(out + *used, data, size);
+        *used += size;
         return true;
       },
       key_, body);
+}
+
+bool ShakesActivity::keyedRequest(const char* url, const char* body, shakes::Stand& out) {
+  return keyedRequest(url, body, out.json, shakes::kStandCap, out.length);
 }
 
 void ShakesActivity::adoptGear(std::unique_ptr<shakes::Stand> incoming) {
@@ -314,7 +320,7 @@ void ShakesActivity::adoptGear(std::unique_ptr<shakes::Stand> incoming) {
   gearMillis_ = millis();
 }
 
-void ShakesActivity::showKeyedError(const shakes::Stand& reply, const int status) {
+void ShakesActivity::showKeyedError(const shakes::Json& reply, const int status, const char* headline) {
   if (status == 401) {
     unpair();
     showNotice(toybox::localize("PAIR AGAIN"), toybox::localize("The server no longer knows this reader."),
@@ -322,7 +328,7 @@ void ShakesActivity::showKeyedError(const shakes::Stand& reply, const int status
     return;
   }
   char error[24];
-  reply.root()["fehler"].text(error, sizeof(error));
+  reply["fehler"].text(error, sizeof(error));
   const char* known = shakesui::moveError(status, error);
   char why[96];
   if (known != nullptr) {
@@ -330,7 +336,7 @@ void ShakesActivity::showKeyedError(const shakes::Stand& reply, const int status
   } else {
     snprintf(why, sizeof(why), toybox::localize("The server did not answer (HTTP %d)."), status);
   }
-  showResult(toybox::localize("NOTHING MOVED"), why);
+  showResult(headline, why);
 }
 
 void ShakesActivity::fetchGear(const bool quiet) {
@@ -343,7 +349,7 @@ void ShakesActivity::fetchGear(const bool quiet) {
     if (!quiet) view_ = View::Pages;
     return;
   }
-  if (!quiet) showKeyedError(*incoming, HttpDownloader::lastStatus());
+  if (!quiet) showKeyedError(incoming->root(), HttpDownloader::lastStatus(), toybox::localize("NO ANSWER"));
 }
 
 void ShakesActivity::moveItem() {
@@ -378,9 +384,85 @@ void ShakesActivity::moveItem() {
     showUnclear();
     return;
   }
-  showKeyedError(*incoming, status);
+  showKeyedError(incoming->root(), status, toybox::localize("NOTHING MOVED"));
   // Nach "veraltet" gleich die neue Liste holen, die Meldung bleibt stehen.
   if (status == 409) fetchGear(true);
+}
+
+shakes::Json ShakesActivity::fight() const { return shakes::Json::parse(fightJson_.get(), fightLength_)["kampf"]; }
+
+void ShakesActivity::fetchFights() {
+  auto url = makeUniqueNoThrow<char[]>(shakes::kUrlCap);
+  auto incoming = makeUniqueNoThrow<shakes::Stand>();
+  if (!url || !incoming || !shakes::buildFightsUrl(server_, 0, url.get(), shakes::kUrlCap)) {
+    showResult(toybox::localize("NO ANSWER"), toybox::localize("Out of memory."));
+    return;
+  }
+  const bool ok = keyedRequest(url.get(), nullptr, *incoming);
+  if (ok && incoming->root()["kaempfe"].exists()) {
+    fights_ = std::move(incoming);
+    view_ = View::Fights;
+    return;
+  }
+  showKeyedError(incoming->root(), HttpDownloader::lastStatus(), toybox::localize("NO ANSWER"));
+}
+
+void ShakesActivity::fetchFight() {
+  // Zu groß für den Stack und nur während der Wiedergabe gebraucht.
+  if (!fightJson_) fightJson_ = makeUniqueNoThrow<char[]>(shakes::kFightCap);
+  if (!frame_) frame_ = makeUniqueNoThrow<shakes::Frame>();
+  auto url = makeUniqueNoThrow<char[]>(shakes::kUrlCap);
+  if (!url || !fightJson_ || !frame_ || !shakes::buildFightsUrl(server_, fightId_, url.get(), shakes::kUrlCap)) {
+    showResult(toybox::localize("NO ANSWER"), toybox::localize("Out of memory."));
+    return;
+  }
+  const bool ok = keyedRequest(url.get(), nullptr, fightJson_.get(), shakes::kFightCap, fightLength_);
+  const int status = HttpDownloader::lastStatus();
+  steps_ = ok ? shakes::fightSteps(fight()) : 0;
+  if (steps_ > 0) {
+    view_ = View::Fight;
+    loadPictureTable();
+    stepFight(0);
+    return;
+  }
+  if (status == 404) {
+    showResult(toybox::localize("NO ANSWER"), toybox::localize("This fight is no longer saved."));
+    return;
+  }
+  showKeyedError(shakes::Json::parse(fightJson_.get(), fightLength_), status, toybox::localize("NO ANSWER"));
+}
+
+void ShakesActivity::stepFight(const int step) {
+  step_ = step < steps_ ? step : steps_ - 1;
+  shakes::fightFrame(fight(), step_, *frame_);
+  requestUpdate();
+}
+
+void ShakesActivity::loadPictureTable() {
+  pictures_ = false;
+  if (!pictureTable_) pictureTable_ = makeUniqueNoThrow<shakes::Stand>();
+  char path[64];
+  snprintf(path, sizeof(path), "%s/zuordnung.json", shakes::kSpriteDir);
+  if (!pictureTable_ || !Storage.exists(path)) return;
+  pictureTable_->length = Storage.readFileToBuffer(path, pictureTable_->json, shakes::kStandCap);
+  pictures_ = pictureTable_->root()["monster_bereiche"].exists();
+}
+
+void ShakesActivity::drawFighters() const {
+  for (int i = 0; i < 2; ++i) {
+    const shakes::Fighter& who = frame_->fighters[i];
+    const char* figure = shakes::figureFor(who, pictureTable_->root());
+    const bool classFigure = !shakes::facesLeft(figure);
+    const bool winner = frame_->done && (i == 0) == frame_->won;
+    const char* face = who.life <= 0 && frame_->done ? "ko"
+                       : who.hurt                    ? "hurt"
+                       : winner && classFigure       ? "win"
+                                                     : "normal";
+    // Die beiden sollen sich ansehen: links nach rechts, rechts nach links.
+    const bool mirrored = shakes::facesLeft(figure) == (i == 0);
+    const auto& where = sprites_[i];
+    shakes::drawSprite(renderer, figure, face, where.x, where.y, where.width, where.height, mirrored);
+  }
 }
 
 void ShakesActivity::showPage(const shakesui::Page page) {
@@ -531,6 +613,14 @@ void ShakesActivity::runRequest() {
 
   if (request == Request::Pair) {
     startPairing();
+    return;
+  }
+  if (request == Request::Fights) {
+    fetchFights();
+    return;
+  }
+  if (request == Request::Fight) {
+    fetchFight();
     return;
   }
   if (request == Request::Gear) {
@@ -784,6 +874,26 @@ void ShakesActivity::handleAction(const fui::ActionId action, const int value) {
       view_ = View::Beer;
       requestUpdate();
       break;
+    case shakesui::ActionFights:
+      startRequest(Request::Fights);
+      break;
+    case shakesui::ActionFight: {
+      const int64_t id = fights_ ? shakes::fightId(*fights_, value) : 0;
+      if (id > 0) {
+        fightId_ = id;
+        startRequest(Request::Fight);
+      }
+      break;
+    }
+    case shakesui::ActionFightNext:
+      stepFight(step_ + 1);
+      break;
+    case shakesui::ActionFightAgain:
+      stepFight(0);
+      break;
+    case shakesui::ActionFightEnd:
+      stepFight(steps_ - 1);
+      break;
     case shakesui::ActionItem:
       if (hasGear_ && shakes::gearItem(*gear_, value).exists()) {
         item_ = value;
@@ -813,6 +923,11 @@ void ShakesActivity::handleAction(const fui::ActionId action, const int value) {
       requestUpdate();
       break;
     case shakesui::ActionBack:
+      if (view_ == View::Fight) {
+        view_ = View::Fights;
+        requestUpdate();
+        break;
+      }
       showPage(current_);
       break;
     case shakesui::ActionLogin:
@@ -829,6 +944,11 @@ void ShakesActivity::handleAction(const fui::ActionId action, const int value) {
 }
 
 void ShakesActivity::goBack() {
+  if (view_ == View::Fight) {
+    view_ = View::Fights;
+    requestUpdate();
+    return;
+  }
   // Von Konto, Angebot und Meldungen zurück zum Stand, von einer Unterseite zur
   // Übersicht.
   if (canShow() && view_ != View::Pages && view_ != View::Pair) {
@@ -962,6 +1082,29 @@ void ShakesActivity::render(RenderLock&&) {
       shakesui::buildConfirmScreen(screen, model);
       break;
     }
+    case View::Fights:
+      shakesui::buildFightList(*fights_, *page_);
+      shakesui::buildFightList(screen, *page_);
+      break;
+    case View::Fight: {
+      const shakes::Json data = fight();
+      shakesui::FightModel model;
+      model.title = shakesui::fightKind(data);
+      model.frame = frame_.get();
+      model.pictures = pictures_;
+      model.sprites = sprites_;
+      if (frame_->done) {
+        shakesui::buildLoot(data, *page_);
+        model.loot = page_.get();
+      }
+      if (pictures_) {
+        shakesui::buildFight(screen, model);
+        drawFighters();
+      } else {
+        shakesui::buildFightText(screen, model);
+      }
+      break;
+    }
     case View::Pages:
       showPageData(screen);
       break;
@@ -1016,6 +1159,7 @@ void ShakesActivity::showPageData(toybox::Screen& screen) {
   char titles[3][48], rewards[3][64];
   const shakes::Save& save = snapshot_->save;
   model.login = fromStand && password_[0] != '\0' && current_ == shakesui::Page::Tavern;
+  model.fights = paired() && current_ == shakesui::Page::Hero;
   if (gearPage) {
     model.load = !hasGear_;
     if (hasGear_) model.hint = toybox::localize("Tap an item to change it.");
