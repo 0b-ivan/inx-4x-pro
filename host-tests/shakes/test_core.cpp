@@ -290,6 +290,35 @@ int main() {
     expect(!stand.usable(), "halbe Antwort verworfen");
   }
 
+  {  // Gegenstände
+    expect(shakes::itemOffset(1) == 48 && shakes::itemOffset(11) == 168 && shakes::itemOffset(15) == 216, "Fächer");
+    expect(shakes::itemOffset(0) < 0 && shakes::itemOffset(16) < 0, "unbekanntes Fach");
+    expect(shakes::wornTap(6) == 1 && shakes::wornTap(1) == 9 && shakes::wornTap(12) == 0, "Art zu Fach");
+    shakes::Save worn;
+    worn.v[29] = 3;  // Kundschafter
+    worn.v[168] = 3;
+    worn.v[169] = 2007;
+    expect(shakes::classFits(worn, 168), "eigene Klasse");
+    worn.v[169] = 7;
+    expect(!shakes::classFits(worn, 168), "fremde Klasse");
+    worn.v[168] = 9;
+    expect(shakes::classFits(worn, 168), "Ring passt jedem");
+    expect(shakes::freeCarried(worn) == 1, "freies Fach");
+    for (int i = 0; i < 5; ++i) worn.v[168 + 12 * i] = 9;
+    expect(shakes::freeCarried(worn) == -1, "Rucksack voll");
+    shakes::Save other = worn;
+    expect(shakes::sameItem(worn, 168, other, 180) == false && shakes::sameItem(worn, 180, other, 180),
+           "gleiches Teil");
+    other.v[175] += 1;
+    expect(!shakes::sameItem(worn, 168, other, 168), "anderes Teil");
+    const char* session = "0123456789abcdef0123456789abcdef";
+    char url[shakes::kUrlCap];
+    expect(shakes::buildMoveUrl("https://h", session, 11, 0, url, sizeof(url)), "Anlegen-URL");
+    expect(shakes::buildMoveUrl("https://h", session, 3, 4, url, sizeof(url)), "Ablegen-URL");
+    expect(!shakes::buildMoveUrl("https://h", session, 3, 5, url, sizeof(url)), "kein sechstes Fach");
+    expect(!shakes::buildMoveUrl("https://h", session, 0, 0, url, sizeof(url)), "Fach 0 abgelehnt");
+  }
+
   char text[32];
   shakes::formatDuration(1, text, sizeof(text));
   expect(std::strcmp(text, "1 min") == 0, "aufgerundet");

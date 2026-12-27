@@ -309,6 +309,18 @@ void ShakesActivity::queueRequest(const Request request) {
   requestUpdate();
 }
 
+namespace {
+
+// Die Absagen beim Umlegen auf Deutsch, alles andere im Wortlaut des Servers.
+const char* serverText(const char* error) {
+  if (strcmp(error, "class cannot use this item") == 0) return toybox::localize("Your class cannot wear this.");
+  if (strcmp(error, "item does not belong here") == 0) return toybox::localize("The item does not belong there.");
+  if (strcmp(error, "target item not found") == 0) return toybox::localize("There is no such slot.");
+  return error;
+}
+
+}  // namespace
+
 std::unique_ptr<shakes::Snapshot> ShakesActivity::exchange(const char* url, int64_t* winner, const bool login,
                                                            const bool action) {
   // Erst in einen eigenen Puffer lesen: ein Fehlschlag lässt den alten Stand stehen.
@@ -376,7 +388,8 @@ std::unique_ptr<shakes::Snapshot> ShakesActivity::exchange(const char* url, int6
       showResult(toybox::localize("NOTHING TO COLLECT"), toybox::localize("No quest is open."));
       return nullptr;
     case shakes::Outcome::ServerError:
-      showNotice(toybox::localize("SERVER SAYS NO"), parser->error(), canShow() ? "OK" : toybox::localize("ACCOUNT"),
+      showNotice(toybox::localize("SERVER SAYS NO"), serverText(parser->error()),
+                 canShow() ? "OK" : toybox::localize("ACCOUNT"),
                  canShow() ? shakesui::ActionBack : shakesui::ActionAccount);
       return nullptr;
     case shakes::Outcome::BadResponse:
@@ -460,6 +473,21 @@ void ShakesActivity::runRequest() {
   auto incoming = exchange(url.get(), nullptr, request == Request::Login);
   if (!incoming) return;
 
+  if (request == Request::Move) {
+    // Umgelegt wird nur, wenn an der Stelle noch derselbe Gegenstand liegt.
+    const int from = shakes::itemOffset(item_);
+    const bool same = hasData_ && from >= 0 && shakes::sameItem(snapshot_->save, from, incoming->save, from);
+    std::unique_ptr<shakes::Snapshot> chosen = std::move(snapshot_);
+    adopt(std::move(incoming));
+    if (!same || !chosen) {
+      showResult(toybox::localize("NOTHING MOVED"),
+                 toybox::localize("Your items have changed. Look again and choose."));
+      return;
+    }
+    moveItem(chosen->save);
+    return;
+  }
+
   // Vor einer Aktion zählt der frische Stand: das Angebot kann sich am
   // anderen Gerät geändert haben.
   if (request == Request::Accept) {
@@ -480,6 +508,42 @@ void ShakesActivity::runRequest() {
   adopt(std::move(incoming));
   if (request == Request::Collect) collectQuest();
   if (request == Request::Beer) buyBeer();
+}
+
+void ShakesActivity::moveItem(const shakes::Save& chosen) {
+  const int from = shakes::itemOffset(item_);
+  const bool wear = item_ > shakes::kWorn;
+  int target = 0;
+  if (wear) {
+    const int worn = shakes::wornTap(snapshot_->save.low(from));
+    if (worn == 0 || !shakes::classFits(snapshot_->save, from)) {
+      showResult(toybox::localize("NOTHING MOVED"), toybox::localize("Your class cannot wear this."));
+      return;
+    }
+    target = shakes::itemOffset(worn);
+  } else {
+    const int free = shakes::freeCarried(snapshot_->save);
+    if (free < 0) {
+      showResult(toybox::localize("BACKPACK FULL"), toybox::localize("Taking it off needs a free backpack slot."));
+      return;
+    }
+    target = shakes::itemOffset(shakes::kWorn + 1 + free);
+  }
+  auto url = makeUniqueNoThrow<char[]>(shakes::kUrlCap);
+  if (!url || !shakes::buildMoveUrl(server_, session_, item_, wear ? 0 : shakes::freeCarried(snapshot_->save),
+                                    url.get(), shakes::kUrlCap)) {
+    return;
+  }
+  auto incoming = exchange(url.get(), nullptr, false, true);
+  if (!incoming) return;
+  adopt(std::move(incoming));
+  // Erst der neue Stand zeigt, ob der Gegenstand wirklich angekommen ist.
+  if (!shakes::sameItem(chosen, from, snapshot_->save, target)) {
+    showResult(toybox::localize("NOTHING MOVED"), toybox::localize("The server changed nothing."));
+    return;
+  }
+  showResult(toybox::localize(wear ? "PUT ON" : "TAKEN OFF"),
+             toybox::localize(wear ? "You are wearing it now." : "It is in your backpack now."));
 }
 
 void ShakesActivity::showResult(const char* headline, const char* detail) {
@@ -666,6 +730,16 @@ void ShakesActivity::handleAction(const fui::ActionId action, const int value) {
       view_ = View::Beer;
       requestUpdate();
       break;
+    case shakesui::ActionItem:
+      if (value >= 1 && value <= shakes::kWorn + shakes::kCarried) {
+        item_ = value;
+        view_ = View::Item;
+        requestUpdate();
+      }
+      break;
+    case shakesui::ActionMove:
+      startRequest(Request::Move);
+      break;
     case shakesui::ActionBuyBeer:
       startRequest(Request::Beer);
       break;
@@ -719,7 +793,7 @@ void ShakesActivity::loop() {
     runRequest();
     // Nach einer Anmeldung oder Aktion soll auch der Lesezugang aktuell sein.
     if (paired() && (request == Request::Login || request == Request::Accept || request == Request::Collect ||
-                     request == Request::Beer)) {
+                     request == Request::Beer || request == Request::Move)) {
       fetchStand(true);
     }
     requestUpdate();
@@ -817,6 +891,22 @@ void ShakesActivity::render(RenderLock&&) {
       model.data = page_.get();
       model.label = toybox::localize("PAY 1 MUSHROOM");
       model.action = shakesui::ActionBuyBeer;
+      shakesui::buildConfirmScreen(screen, model);
+      break;
+    }
+    case View::Item: {
+      shakesui::buildItem(snapshot_->save, item_, *page_);
+      const int from = shakes::itemOffset(item_);
+      const int type = from < 0 ? 0 : snapshot_->save.low(from);
+      shakesui::ConfirmModel model;
+      model.title = shakesui::itemTitle(type);
+      model.data = page_.get();
+      model.action = shakesui::ActionMove;
+      if (item_ <= shakes::kWorn) {
+        model.label = shakes::freeCarried(snapshot_->save) >= 0 ? toybox::localize("TAKE OFF") : "";
+      } else if (shakes::wornTap(type) != 0 && shakes::classFits(snapshot_->save, from)) {
+        model.label = toybox::localize("PUT ON ITEM");
+      }
       shakesui::buildConfirmScreen(screen, model);
       break;
     }

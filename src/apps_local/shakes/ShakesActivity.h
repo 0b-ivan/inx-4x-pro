@@ -30,8 +30,8 @@ class ShakesActivity final : public Activity {
   void render(RenderLock&&) override;
 
  private:
-  enum class View : uint8_t { Account, Busy, Pages, Quest, Beer, Pair, Notice };
-  enum class Request : uint8_t { None, Login, Poll, Accept, Collect, Beer, Pair, PairCheck, Stand };
+  enum class View : uint8_t { Account, Busy, Pages, Quest, Beer, Pair, Item, Notice };
+  enum class Request : uint8_t { None, Login, Poll, Accept, Collect, Beer, Pair, PairCheck, Stand, Move };
 
   void loadConfig();
   void saveConfig() const;
@@ -59,6 +59,8 @@ class ShakesActivity final : public Activity {
   void acceptQuest();
   void collectQuest();
   void buyBeer();
+  // chosen: der Stand, aus dem der Gegenstand gewählt wurde.
+  void moveItem(const shakes::Save& chosen);
   void showUnclear();
   // Meldung mit OK zurück zum Stand.
   void showResult(const char* headline, const char* detail);
@@ -89,6 +91,7 @@ class ShakesActivity final : public Activity {
   std::unique_ptr<shakesui::PageData> page_;
   shakesui::Page current_ = shakesui::Page::Now;
   int quest_ = 0;       // gewähltes Angebot, 1 bis 3
+  int item_ = 0;        // gewählter Gegenstand, 1 bis 15
   bool force_ = false;  // trotz vollem Rucksack
   bool hasData_ = false;
   std::unique_ptr<shakes::Stand> stand_;

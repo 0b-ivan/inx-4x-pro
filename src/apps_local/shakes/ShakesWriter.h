@@ -18,7 +18,12 @@ struct Writer {
     snprintf(line.label, sizeof(line.label), "%.39s", label);
     line.value[0] = '\0';
     line.heading = heading;
+    line.tap = 0;
     return &line;
+  }
+  // Macht die zuletzt geschriebene Zeile antippbar.
+  void tap(const int item) {
+    if (out.count > 0) out.lines[out.count - 1].tap = static_cast<int8_t>(item);
   }
   void heading(const char* label) { next(label, true); }
   void text(const char* label, const char* value) {

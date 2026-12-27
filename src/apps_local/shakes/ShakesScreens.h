@@ -25,6 +25,8 @@ enum : freeink::ui::ActionId {
   ActionPair,       // Kopplung beginnen
   ActionPairCheck,  // wurde der Code eingegeben?
   ActionUnpair,
+  ActionItem,  // Wert: Gegenstand 1 bis 15
+  ActionMove,
 };
 
 struct PageModel {

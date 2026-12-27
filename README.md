@@ -79,7 +79,10 @@ SD-Karte, lässt sich also auch ohne Netz ansehen. In der Taverne kannst du
 Aufträge annehmen, abholen und Bier kaufen, jeweils erst nach einer Nachfrage.
 Bier kostet 1 Pilz. Ein Auftrag wird nur abgeholt, wenn er fertig ist, Zeit
 kauft der Reader nie ab. Fehlt die Antwort auf eine Aktion, wiederholt er sie
-nicht, sondern bittet dich zu aktualisieren. Du trägst Serveradresse,
+nicht, sondern bittet dich zu aktualisieren. Unter **Items** tippst du ein Teil
+an, siehst seine Werte neben dem getragenen und legst es an oder ab. Tränke und
+Edelsteine fasst der Reader nicht an, und die zweite Waffe des Assassinen kann
+er nicht belegen. Du trägst Serveradresse,
 Figurname und Passwort ein. Eine Figur hat nur eine Sitzung, die Anmeldung am
 Reader meldet dich deshalb im Browser ab. Der Reader meldet sich nie von selbst
 neu an. Einen Server bringt das Projekt nicht mit.
