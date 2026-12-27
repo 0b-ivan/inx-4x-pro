@@ -47,6 +47,7 @@ class Regeln(unittest.TestCase):
         self.assertIsNone(j("© 1817\n© 2013"), "Sammelband mit weit auseinanderliegenden Jahren")
         self.assertIsNone(j("© 2018"), "jünger als die Datei")
         self.assertIsNone(j("Im Jahr 1944 begann alles."))
+        self.assertEqual(j("Copyright © 2012 by Rowohlt\nSchrift DejaVu Copyright © 2003 by Bitstream"), 2012)
 
     def test_autor(self):
         self.assertEqual(pflege.autor_drehen("Berg, Ellen"), "Ellen Berg")
@@ -60,6 +61,14 @@ class Regeln(unittest.TestCase):
         self.assertEqual(r("Dr. Ruth Galloway - 4 - X"), ("Dr. Ruth Galloway", "4"))
         self.assertIsNone(r("Short Stories - Sammelband 5 - X"))
         self.assertIsNone(r("101 Reisen mit der Bahn"))
+        self.assertEqual(r("Piers Anthony - Die Doppelwelt 2 - X", "M3679", ["Piers Anthony"]), ("Die Doppelwelt", "2"))
+        self.assertEqual(
+            r("Maasen, Frank - Finstere Kaiserin 03 - X", "Schuermanns", ["Schürmanns-Maasen, Frank"]),
+            ("Finstere Kaiserin", "3"),
+        )
+        self.assertEqual(
+            r("das Original - 010 - X", "STAR GATE", ["STAR GATE - das Original"]), ("STAR GATE - das Original", "10")
+        )
 
     def test_genres(self):
         self.assertEqual(pflege.genres(["Belletristik/Thriller", "moewig 3537"]), ["Thriller"])
@@ -115,6 +124,87 @@ class GoogleBooks(unittest.TestCase):
     def test_isbn(self):
         self.assertTrue(pflege.isbn_gueltig("9783161484100"))
         self.assertFalse(pflege.isbn_gueltig("9783161484101"))
+
+
+def marc(titel, autor, felder=""):
+    return (
+        '<record xmlns="http://www.loc.gov/MARC21/slim">'
+        f'<datafield tag="245"><subfield code="a">{titel}</subfield></datafield>'
+        f'<datafield tag="100"><subfield code="a">{autor}</subfield></datafield>{felder}</record>'
+    )
+
+
+def feld(tag, **unter):
+    innen = "".join(f'<subfield code="{k.lstrip("c")}">{v}</subfield>' for k, v in unter.items())
+    return f'<datafield tag="{tag}">{innen}</datafield>'
+
+
+class Nationalbibliothek(unittest.TestCase):
+    LINK = "https://services.dnb.de/plus/idn/1/blurb/"
+
+    def dnb(self, gesehen, satz):
+        def holen(url):
+            gesehen.append(url)
+            if url == self.LINK:
+                return f"<html><body><div>{BLURB}</div></body></html>".encode()
+            return f"<r>{satz}</r>".encode()
+
+        return pflege.Dnb(holen, pause=0)
+
+    def test_falsche_isbn_wird_verworfen(self):
+        g = []
+        d = self.dnb(g, marc("Herz und Fuß", "Berg, Ellen"))
+        self.assertEqual(d.suchen("9783161484100", "Am Meer", ["Ellen Berg"]), [])
+        self.assertEqual(len(g), 2, "nach der ISBN noch der Versuch über den Titel")
+        self.assertNotIn("Berg", "".join(g))
+        d = self.dnb([], marc("\x98Am\x9c Meer", "Roberts, Nora"))
+        self.assertEqual(d.suchen("9783161484100", "Am Meer", ["Ellen Berg"]), [])
+
+    def test_zerlegte_umlaute_und_reihennummer(self):
+        d = self.dnb([], marc("Die Lo\u0308sung", "Sjo\u0308wall, Maj"))
+        self.assertEqual(len(d.suchen("", "Beck 10 - Die Lösung", ["Maj Sjöwall"])), 1)
+        self.assertEqual(pflege.ohne_nummer("002 - Helden"), "Helden")
+        self.assertEqual(pflege.ohne_nummer("101 Reisen: Europa"), "101 Reisen: Europa")
+
+    def test_autor_aus_dem_ordner(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pfad = Path(tmp) / "a.epub"
+            epub(pfad, "<dc:title>Am Meer</dc:title><dc:creator>Aufbau</dc:creator>", ["<p>Text</p>"])
+            satz = marc("Am Meer", "Berg, Ellen", feld("655", a="Thriller"))
+            liste = pflege.aendern(pflege.Buch(pfad), "x", "Berg, Ellen", dnb=self.dnb([], satz))
+        self.assertIn(("Genre", "", "Thriller", "DNB"), liste)
+
+    def test_fuellt_luecken(self):
+        satz = marc(
+            "Am Meer",
+            "Berg, Ellen",
+            feld("655", a="Krimis, Thriller, Spionage") + feld("856", c3="Inhaltstext", u=self.LINK),
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            pfad = Path(tmp) / "a.epub"
+            epub(pfad, "<dc:title>Am Meer</dc:title><dc:creator>Ellen Berg</dc:creator>", ["<p>Text</p>"])
+            liste = pflege.aendern(pflege.Buch(pfad), "x", dnb=self.dnb([], satz))
+        werte = {f: (neu, h) for f, _, neu, h in liste}
+        self.assertEqual(werte["Genre"], ("Krimi", "DNB"))
+        self.assertEqual(werte["Klappentext"][1], "DNB")
+
+    def test_fremde_links_werden_nicht_geladen(self):
+        g = []
+        satz = marc("Am Meer", "Berg, Ellen", feld("856", c3="Inhaltstext", u="https://example.org/x"))
+        d = self.dnb(g, satz)
+        self.assertEqual(d.klappentext(d.suchen("", "Am Meer", ["Ellen Berg"])), "")
+        self.assertEqual(len(g), 1)
+
+    def test_sammelrubriken(self):
+        g = pflege.dnb_genres
+        self.assertEqual(g(["Erzählende Literatur"], ["historischer Kriminalroman, Krimi, Monk, Justizthriller"]), ["Krimi"])
+        self.assertEqual(g(["Krimis, Thriller, Spionage"], []), ["Krimi"])
+        self.assertEqual(g(["Krimis, Thriller, Spionage"], ["Thriller"]), ["Thriller"])
+        self.assertEqual(g(["Science Fiction, Fantasy"], []), [])
+        self.assertEqual(g(["Science Fiction, Fantasy"], ["Fantasy"]), ["Fantasy"])
+        self.assertEqual(g([], ["Liebe", "Armut", "(BISAC Subject Heading)FIC005000"]), [])
+        self.assertEqual(g(["Erzählende Literatur: Gegenwartsliteratur ab 1945"], []), ["Roman"])
+        self.assertEqual(g([], ["(VLB-WN)1121: Hardcover, Softcover / Belletristik/Krimis, Thriller, Spionage"]), ["Krimi"])
 
 
 class Lauf(unittest.TestCase):
@@ -175,6 +265,20 @@ class Lauf(unittest.TestCase):
         with mock.patch("os.scandir", scandir):
             self.assertEqual(self.run_tool("probelauf"), 0)
         self.assertIn("Unlesbar", (self.tmp / "b.csv").read_text(encoding="utf-8-sig"))
+
+    def test_genre_datei_nur_fuer_luecken(self):
+        ohne = self.tmp / "books" / "A" / "B" / "o.epub"
+        epub(ohne, "<dc:title>Ohne</dc:title>", ["<p>Text</p>"])
+        datei = self.tmp / "m.jsonl"
+        datei.write_text(
+            '{"pfad": "A/B/o.epub", "genre": "Thriller"}\n'
+            '{"pfad": "Berg, Ellen/Haus 02 - Am Meer/am-meer.epub", "genre": "Krimi"}\n',
+            encoding="utf-8",
+        )
+        self.assertEqual(self.run_tool("probelauf", "--genre-datei", str(datei)), 0)
+        with open(self.tmp / "b.csv", encoding="utf-8-sig") as f:
+            modell = [(z["Datei"], z["neu"]) for z in csv.DictReader(f, delimiter=";") if z["Hinweis"] == "Sprachmodell"]
+        self.assertEqual(modell, [(str(Path("A/B/o.epub")), "Thriller")])
 
     def test_sicherung_nicht_in_bibliothek(self):
         with self.assertRaises(SystemExit):
