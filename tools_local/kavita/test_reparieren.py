@@ -87,6 +87,10 @@ class Reparatur(unittest.TestCase):
         leer = self.lauf(opf(), NCX_KOPF + " </ncx>")[0]["toc.ncx"]
         self.assertIn('<content src="s0.xhtml"/>', leer)
 
+    def test_xml_1_1(self):
+        o = opf().replace('<?xml version="1.0"?>', '<?xml version="1.1"?>')
+        self.assertIn('<?xml version="1.0"', self.lauf(o)[0]["content.opf"])
+
     def test_fehlendes_praefix(self):
         o = opf(metadaten='<dc:title>T</dc:title><dc:identifier opf:scheme="uuid">1</dc:identifier>', paket="")
         self.assertIn("xmlns:opf=", self.lauf(o)[0]["content.opf"])

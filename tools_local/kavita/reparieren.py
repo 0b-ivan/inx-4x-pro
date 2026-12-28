@@ -56,7 +56,11 @@ def gueltig(text):
 
 
 def xml_saeubern(text, taten):
-    """Häufige Gründe, aus denen eine OPF oder NCX kein gültiges XML ist."""
+    """Häufige Gründe, aus denen Kavita eine OPF oder NCX nicht lesen kann."""
+    # XML 1.1 kann der Leser in Kavita nicht.
+    text, n = re.subn(r"""^(\s*<\?xml\s+version\s*=\s*["'])1\.1(["'])""", r"\g<1>1.0\2", text)
+    if n:
+        taten.append("XML 1.1 auf 1.0")
     if gueltig(text):
         return text
 
