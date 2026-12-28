@@ -409,7 +409,7 @@ else
 fi
 
 # Das Pflege-Skript schreibt in die eigene Bibliothek. Nur Standardbibliothek.
-if (cd "$REPO" && python3 tools_local/kavita/test_pflege.py) > "$LOGS/kavita-pflege.log" 2>&1; then
+if (cd "$REPO" && python3 tools_local/kavita/test_pflege.py && python3 tools_local/kavita/test_reparieren.py) > "$LOGS/kavita-pflege.log" 2>&1; then
   printf "  %-12s ok\n" "pflege"
 else
   printf "  %-12s FAILED\n" "pflege"
