@@ -66,3 +66,18 @@ python3 pflege.py zurueck /books --sicherung /backup/books
 - In Kavita von Hand gesperrte Felder bleiben, wie sie sind.
 
 Tests: `python3 test_pflege.py`
+
+## Kaputte EPUBs reparieren (`reparieren.py`)
+
+Behebt, woran Kavita beim Einlesen scheitert: fehlender Titel (dann aus dem Ordnernamen),
+EPUB-Version 1.0, doppelte Einträge im Manifest, Sprungmarken ohne id, unvollständiges oder
+leicht ungültiges XML. Verschlüsselte Bücher bleiben unangetastet.
+
+```
+python3 reparieren.py probelauf <Bibliothek> --liste liste.txt
+python3 reparieren.py schreiben <Bibliothek> --liste liste.txt --sicherung <Ordner>
+python3 pflege.py zurueck <Bibliothek> --sicherung <Ordner>
+```
+
+`liste.txt` nennt je Zeile ein EPUB relativ zur Bibliothek. Für die Reparatur einen eigenen
+Sicherungsordner nehmen, damit `zurueck` nur sie rückgängig macht.
