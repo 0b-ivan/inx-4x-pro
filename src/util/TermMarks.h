@@ -57,6 +57,7 @@ class TermMarks {
   }
 
   bool empty() const { return hashes.empty(); }
+  size_t size() const { return hashes.size(); }
 
   // Der bekannte Teil eines Tokens, Länge 0 ohne Treffer. Bei „DNS-Server“ ist
   // das „DNS“: erst zählt das ganze Wort, dann jedes Glied für sich.

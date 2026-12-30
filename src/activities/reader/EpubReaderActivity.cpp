@@ -3,12 +3,16 @@
 #include <Epub/Page.h>
 #include <Epub/blocks/TextBlock.h>
 #include <FontCacheManager.h>
+#include <FontDecompressor.h>
 #include <FsHelpers.h>
 #include <GfxRenderer.h>
 #include <HalStorage.h>
 #include <I18n.h>
 #include <Logging.h>
 #include <Memory.h>
+#if defined(BOARD_HAS_PSRAM) && !defined(SIMULATOR)
+#include <esp_heap_caps.h>
+#endif
 #include <esp_system.h>
 
 #include <algorithm>
@@ -44,8 +48,39 @@
 #include "util/BookmarkUtil.h"
 #include "util/ScreenshotUtil.h"
 #include "util/TermList.h"
+#include "util/TurnLog.h"
 
 namespace {
+// Puffer für eine ganze Graustufen-Ebene. Er kommt aus dem PSRAM: am internen
+// Heap gemessen reicht der Platz oft nicht, und der Weg in Streifen zeichnet die
+// Seite für jeden Streifen neu.
+struct PlaneFree {
+  void operator()(uint8_t* p) const { free(p); }
+};
+using PlaneBuffer = std::unique_ptr<uint8_t[], PlaneFree>;
+
+PlaneBuffer allocPlaneBuffer(const size_t bytes) {
+#if defined(BOARD_HAS_PSRAM) && !defined(SIMULATOR)
+  return PlaneBuffer(static_cast<uint8_t*>(heap_caps_malloc(bytes, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)));
+#else
+  constexpr size_t HEADROOM = 60000;
+  constexpr size_t MAX_ALLOC_RESERVE = 16 * 1024;
+  if (ESP.getFreeHeap() < bytes + HEADROOM || ESP.getMaxAllocHeap() < bytes + MAX_ALLOC_RESERVE) return {};
+  return PlaneBuffer(static_cast<uint8_t*>(malloc(bytes)));
+#endif
+}
+
+// Nach dem ganzen Seitenaufbau: was das Entpacken der Schrift gekostet hat.
+void noteFontStats(GfxRenderer& renderer) {
+  const auto* fcm = renderer.getFontCacheManager();
+  const auto* decompressor = fcm ? fcm->getDecompressor() : nullptr;
+  if (!decompressor) return;
+  const auto& stats = decompressor->getStats();
+  turnlog::add("GLYPHEN %u in %ums, Fehlgriffe %u, Entpacken %ums", static_cast<unsigned>(stats.getBitmapCalls),
+               static_cast<unsigned>(stats.getBitmapTimeUs / 1000), static_cast<unsigned>(stats.cacheMisses),
+               static_cast<unsigned>(stats.decompressTimeMs));
+}
+
 // Ob die Statuszeile eine Textzeile hat und nicht nur den Fortschrittsbalken.
 bool statusBarHasText() {
   const UITheme& theme = UITheme::getInstance();
@@ -232,6 +267,10 @@ bool EpubReaderActivity::loadBook() {
   }
 
   loadCachedBookmarks();
+  turnlog::add("START " CROSSPOINT_VERSION
+               " touch=%d AA=%d begriffe=%d woerterbuch=%s ausrichtung=%d schrift=%d/%d sd=%s",
+               SETTINGS.touchReaderControls, SETTINGS.textAntiAliasing, SETTINGS.markTerms, SETTINGS.dictionaryName,
+               SETTINGS.orientation, SETTINGS.fontFamily, SETTINGS.fontPointSize, SETTINGS.sdFontFamilyName);
   return true;
 }
 
@@ -388,6 +427,7 @@ void EpubReaderActivity::loop() {
             p->render(renderer, SETTINGS.getReaderFontId(), 0, 0);
             scope.endScanAndPrewarm();
             LOG_DBG("ERS", "Idle prewarm: page %d in %lums", nextPage, millis() - t0);
+            turnlog::add("VORAUS Seite %d in %lums", nextPage, millis() - t0);
           }
         }
       }
@@ -413,7 +453,10 @@ void EpubReaderActivity::loop() {
       buildTickHeapGate()) {
     RenderLock lock;
     if (section->isBuilding() && buildTickHeapGate()) {
-      if (!section->buildSomeMore(BACKGROUND_BUILD_PAGES_PER_TICK)) {
+      const auto tBuild = millis();
+      const bool built = section->buildSomeMore(BACKGROUND_BUILD_PAGES_PER_TICK);
+      turnlog::add("BAU %lu ms, Seiten %d", millis() - tBuild, static_cast<int>(section->pageCount));
+      if (!built) {
         LOG_ERR("ERS", "Background section build failed");
         section.reset();
         requestUpdate();
@@ -681,6 +724,7 @@ void EpubReaderActivity::loop() {
 
   if (turnGuardActive) {
     pendingManualTurn = prevTriggered ? -1 : 1;
+    turnlog::add("-> vorgemerkt %d (zeichnet: %d)", pendingManualTurn, RenderLock::peek() ? 1 : 0);
     return;
   }
 
@@ -1046,6 +1090,7 @@ void EpubReaderActivity::toggleAutoPageTurn(const uint8_t selectedPageTurnOption
 }
 
 bool EpubReaderActivity::pageTurn(bool isForwardTurn) {
+  turnlog::add("-> Blatt %s", isForwardTurn ? "vor" : "zurueck");
   randwelt::readerTurned(isForwardTurn, millis());
   if (!section) return false;
   {
@@ -1128,6 +1173,7 @@ bool EpubReaderActivity::skipLoopDelay() {
 void EpubReaderActivity::renderBook() {
   if (!epub) return;
   termBoxes.clear();  // filled again once a text page is drawn
+  const auto tEnter = millis();
 
   const auto showPendingSyncSaveError = [this]() {
     if (!pendingSyncSaveError) return;
@@ -1374,7 +1420,12 @@ void EpubReaderActivity::renderBook() {
   updateBookmarkFlag();
 
   {
+    const auto tLoad = millis();
     auto p = section->loadPage(section->currentPage);
+    turnlog::add("ZEICHNEN Kapitel %d Seite %d/%d baut=%d AA=%d, vorbereiten %lu, laden %lu", currentSpineIndex,
+                 section->currentPage, static_cast<int>(section->pageCount), section->isBuilding() ? 1 : 0,
+                 SETTINGS.textAntiAliasing, tLoad - tEnter, millis() - tLoad);
+    turnlog::state("VOR AUFBAU");
     if (!p) {
       LOG_ERR("ERS", "Failed to load page from SD - clearing section cache");
       automaticPageTurnActive = false;
@@ -1402,7 +1453,10 @@ void EpubReaderActivity::renderBook() {
 
     const auto start = millis();
     renderContents(std::move(p), orientedMarginTop, orientedMarginRight, orientedMarginBottom, orientedMarginLeft);
+    noteFontStats(renderer);
     LOG_DBG("ERS", "Rendered page in %dms", millis() - start);
+    turnlog::add("FERTIG nach %lu ms", millis() - tEnter);
+    turnlog::state("ENDE");
     lastRenderCompleteMs = millis();
   }
 
@@ -1629,13 +1683,20 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
     renderer.clearScreen();
   }
 
+  const auto tText = millis();
   page->render(renderer, fontId, orientedMarginLeft, orientedMarginTop);
+  const auto tPage = millis();
   // Vor der Statuszeile: sie zeigt den Hinweis, den diese Seite auslöst.
   randwelt::readerPage(renderer, *page, fontId, orientedMarginLeft, orientedMarginTop, orientedMarginRight,
                        orientedMarginBottom, currentSpineIndex, epub->getTocIndexForSpineIndex(currentSpineIndex));
+  const auto tGame = millis();
   renderStatusBar();
+  const auto tStatus = millis();
   markPageTerms(*page, fontId, orientedMarginLeft, orientedMarginTop);
   const auto tBwRender = millis();
+  turnlog::add("TEXT Seite %lu, Randwelt %lu, Status %lu, Begriffe %lu (Liste %u, Treffer %u), Bilder=%d",
+               tPage - tText, tGame - tPage, tStatus - tGame, tBwRender - tStatus, static_cast<unsigned>(terms.size()),
+               static_cast<unsigned>(termBoxes.size()), pageHasImages ? 1 : 0);
 
   if (pageHasImages) {
     // Image pages use one base refresh before the grayscale pass. FAST leaves
@@ -1651,6 +1712,9 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
     ReaderUtils::displayWithRefreshCycle(renderer, pagesUntilFullRefresh, overlapRefresh);
   }
   const auto tDisplay = millis();
+  turnlog::add("PHASEN Schrift %lu, Text %lu, Anzeige %lu ms", tPrewarm - t0, tBwRender - tPrewarm,
+               tDisplay - tBwRender);
+  turnlog::state("NACH ANZEIGE");
 
   if (tiledGrayscale) {
     constexpr int STRIP_ROWS = 80;
@@ -1668,14 +1732,8 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
       renderer.endStripTarget();
     };
 
-    constexpr size_t PLANE_BUF_HEADROOM = 60000;
-    constexpr size_t PLANE_BUF_MAX_ALLOC_RESERVE = 16 * 1024;
-    const auto planeBufFits = [planeBytes] {
-      return ESP.getFreeHeap() >= planeBytes + PLANE_BUF_HEADROOM &&
-             ESP.getMaxAllocHeap() >= planeBytes + PLANE_BUF_MAX_ALLOC_RESERVE;
-    };
-    auto lsbPlaneBuf = (overlapRefresh && planeBufFits()) ? makeUniqueNoThrow<uint8_t[]>(planeBytes) : nullptr;
-    auto msbPlaneBuf = (lsbPlaneBuf && planeBufFits()) ? makeUniqueNoThrow<uint8_t[]>(planeBytes) : nullptr;
+    auto lsbPlaneBuf = allocPlaneBuffer(planeBytes);
+    auto msbPlaneBuf = lsbPlaneBuf ? allocPlaneBuffer(planeBytes) : PlaneBuffer();
 
     if (lsbPlaneBuf) {
       renderPlaneToBuffer(true, lsbPlaneBuf.get());
@@ -1700,6 +1758,9 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
 
       renderer.cleanupGrayscaleWithFrameBuffer();
       const auto tEnd = millis();
+      turnlog::add("GRAU Puffer=%d zeichnen %lu, warten %lu, schreiben %lu, Anzeige %lu, aufraeumen %lu",
+                   msbPlaneBuf ? 2 : 1, tGrayRender - tDisplay, tWait - tGrayRender, tGrayWrite - tWait,
+                   tGrayDisplay - tGrayWrite, tEnd - tGrayDisplay);
 
       LOG_DBG("ERS",
               "Page render (tiled async): prewarm=%lums bw_render=%lums display=%lums gray_render=%lums "
@@ -1751,6 +1812,8 @@ void EpubReaderActivity::renderContents(std::unique_ptr<Page> page, const int or
         const auto tCleanup = millis();
 
         const auto tEnd = millis();
+        turnlog::add("GRAU Puffer=0 LSB %lu, MSB %lu, Anzeige %lu, aufraeumen %lu", tGrayLsb - tDisplay,
+                     tGrayMsb - tGrayLsb, tGrayDisplay - tGrayMsb, tCleanup - tGrayDisplay);
         LOG_DBG("ERS",
                 "Page render (tiled): prewarm=%lums bw_render=%lums display=%lums gray_lsb=%lums "
                 "gray_msb=%lums gray_display=%lums cleanup=%lums total=%lums",
